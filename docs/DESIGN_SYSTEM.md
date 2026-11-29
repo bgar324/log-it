@@ -77,7 +77,8 @@ The logger has a visible Finish action, an exercise switcher, and an active set 
 ### Navigation and hierarchy
 
 - Phones use one floating icon-only pill with Home, History, and Split, plus Nutrition when enabled for the account. Workout entry is Home's primary action, not a separate plus button. History uses a calendar; Split uses a clipboard. Its 20px side gutters match Home's content width. A shared, softly tinted indicator slides between tabs with breathing room around it; reduced motion switches it instantly. Controls keep a 44px minimum target.
-- Profile is reached through the header avatar; Sign out lives in Profile. The Settings gear remains at the right. There is no header ellipsis or hidden secondary navigation.
+- Profile is reached through the header avatar. The active app has no separate Settings destination.
+- Profile uses matching Change email and Change password rows, followed by pill-shaped Theme and Weight selects. Credential forms open in a sheet on phones. Sign out and permanent deletion sit below both groups.
 - The authenticated shell has no drawer layers, scrim, slide animation, or scroll lock. Desktop retains its collapsible sidebar from 900px upward.
 - Logger routes are task surfaces without the main dock. Their Back link retains the originating view. Edits opened from History return directly to the selected day; other edit entry points retain the workout-detail return.
 - The dock sits at the larger of 8px or the bottom safe-area inset, without adding another gap above the safe area. `--app-dock-height` reserves its 58px height, bottom offset, and 24px of content clearance.
@@ -99,6 +100,7 @@ The logger has a visible Finish action, an exercise switcher, and an active set 
 - The footer shows the exercise count on the left and the next exercise on the right. On the final exercise, the next button becomes Save. The exercise count opens the exercise list and Add exercise. The header tools sheet contains Reset, Reorder, Delete, and Add set.
 - The split library opens first, without Back, an active-plan heading, or explanatory subtitle. Finder-style folder graphics show the active plan with a full monochrome fill; inactive folders are quiet outlines. Names and concise counts sit below them. Tap the folder to open it; management actions are inside the split. A dashed New split folder is last. Current state is also available through `aria-current`.
 - Completed Split edits autosave. Counts commit after a short pause or blur; other fields commit when editing finishes. Inputs stay editable while saves run, and a quiet reserved header status reports progress without shifting the form. Failures preserve values and offer Retry; leaving still warns about unsaved work.
+- Split reordering keeps the dialog open. Each move updates the order immediately and saves quietly after a short pause.
 - The split editor opens directly from its folder in a bottom sheet at 75% of the viewport height. Tap outside or press Escape to return to the library without discarding edits. The sticky header contains the split name, save status, and options. Exercise and weekday reordering live in Split options; the day heading has no reorder icon. Add exercise is visible below the list and direct removal confirms. Day selection retains shared `day-selector.styles.ts`.
 
 ### Shared controls and feedback
@@ -134,7 +136,9 @@ The logger has a visible Finish action, an exercise switcher, and an active set 
 | --- | --- |
 | Menus | Origin-aware scale `.97` to `1`, 250ms in; `.99` exit over 150ms |
 | Dialogs | Scale `.96` to `1`, 250ms in and 150ms out; Radix retains presence |
-| Tabs and exercise paging | 250ms smooth-out; the dock moves a real pill with `transform` |
+| Forced owner removal | Keep an inert visual copy of the outgoing overlay or deleted row for its exit; never hold navigation, input, or mutations for motion |
+| Training bottom tabs | Fill the current icon in place. No moving tab background |
+| Exercise paging | 250ms smooth-out |
 | Split folder/editor | Immediate content; no entry fade, slide, or blur |
 | Save and rest-action state | Immediate current label and icon; no text swap animation |
 | Card and sidebar sizing | 300ms, with one geometry owner per container |
@@ -196,4 +200,4 @@ Other facts worth knowing before editing here:
 
 - Below 52rem, all surfaces suppress focus outlines and box-shadow rings, including native input focus. Focus behavior is unchanged; desktop focus-visible indicators remain. The global override intentionally takes precedence over component focus styles.
 - **What remains because it is interaction rather than semantics:** `[touch-action:manipulation]`, pointer capture where direct manipulation still requires it, body scroll locks, `Escape`-to-close, scrim click-to-dismiss, `tabIndex={-1}` on invisible scrim buttons, and the 44px/16px phone minimums.
-- Weekday and exercise ordering share select-then-destination dialogs. In Splits, choosing a destination closes the dialog and saves quietly. The logger keeps Apply order, which updates the draft until workout Save. Selected rows offer Deselect and other rows offer Move here. No drag handles or pointer-capture reordering.
+- Weekday and exercise ordering share select-then-destination dialogs. Split moves apply immediately and save quietly after a short pause, without closing the dialog. The logger keeps Apply order, which updates the draft until workout Save.

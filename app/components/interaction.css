@@ -23,13 +23,23 @@
 @keyframes t-overlay-in { from { opacity: 0; } to { opacity: 1; } }
 @keyframes t-overlay-out { from { opacity: 1; } to { opacity: 0; } }
 @media (max-width: 899px) {
-  .auth-dialog-content.history-month-sheet[data-state="open"] { animation-name: t-history-sheet-in; }
-  .auth-dialog-content.history-month-sheet[data-state="closed"] { animation-name: t-history-sheet-out; }
+  .auth-dialog-content:is(.history-month-sheet, .account-credential-sheet)[data-state="open"] { animation-name: t-history-sheet-in; }
+  .auth-dialog-content:is(.history-month-sheet, .account-credential-sheet)[data-state="closed"] { animation-name: t-history-sheet-out; }
 }
 .auth-dialog-content.split-editor-sheet[data-state="open"] { animation-name: t-history-sheet-in; }
 .auth-dialog-content.split-editor-sheet[data-state="closed"] { animation-name: t-history-sheet-out; }
+@media (width < 620px) {
+  .auth-dialog-content.move-reorder-panel[data-state="open"] { animation-name: t-history-sheet-in; }
+  .auth-dialog-content.move-reorder-panel[data-state="closed"] { animation-name: t-history-sheet-out; }
+}
+.auth-dialog-overlay[data-state="closed"]:has(> :is(.training-sheet, .move-reorder-panel)) { animation-duration: var(--ui-motion-panel); }
+.auth-dialog-content:is(.training-sheet, .move-reorder-panel)[data-state="closed"] { animation-duration: var(--ui-motion-panel); }
 @keyframes t-history-sheet-in { from { transform: translateY(100%); } to { transform: translateY(0); } }
 @keyframes t-history-sheet-out { from { transform: translateY(0); } to { transform: translateY(100%); } }
+
+/* Fill only the selected icon's silhouette; invert its interior details. */
+[data-app-nav="tabbar"] [aria-current="page"] :is(.lucide-calendar-days > rect, .lucide-apple > path:last-child, .lucide-clipboard-list > path:nth-child(2)) { fill: currentColor; }
+[data-app-nav="tabbar"] [aria-current="page"] :is(.lucide-calendar-days > path:nth-child(n+4), .lucide-clipboard-list > path:nth-child(n+3)) { stroke: var(--app-surface-raised); }
 .motion-skeleton { background: color-mix(in srgb, var(--text) 10%, transparent); animation: t-skeleton-pulse 1000ms ease-in-out infinite; }
 .motion-skeleton-static { background: color-mix(in srgb, var(--text) 10%, transparent); }
 @keyframes t-skeleton-pulse { 0%, 100% { opacity: 1; } 50% { opacity: .5; } }

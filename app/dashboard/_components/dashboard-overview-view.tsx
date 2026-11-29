@@ -7,7 +7,7 @@ import { usePacificDay } from "@/app/hooks/use-pacific-day";
 import { ArrowRight, Check, Play } from "lucide-react";
 import { formatWeightWithUnit, type WeightUnit } from "@/lib/weight-unit";
 import { toDatabaseDateFromInput } from "@/lib/workout-utils";
-import { MonthlyActivityCalendar } from "@/app/components/activity-calendar";
+// import { MonthlyActivityCalendar } from "@/app/components/activity-calendar";
 import { useStoredWorkoutDraft } from "@/app/workouts/new/_hooks/use-stored-workout-draft";
 import { formatWorkoutLoggerDateLabel } from "@/app/workouts/new/workout-logger.formatters";
 import type { DashboardClientData, DashboardView } from "../dashboard-types";
@@ -96,12 +96,14 @@ export function DashboardOverviewView({ overview, todayPlan, greetingName, weigh
           ) : null}
         </section>
 
+        {/*
         <section className={styles.activity} aria-label="Recorded activity">
           <div className={styles.sectionHead}>
             <h2>Recent activity</h2>
           </div>
           <MonthlyActivityCalendar days={overview.activityDays} endDate={overview.asOfDate} />
         </section>
+        */}
 
       </div>
 

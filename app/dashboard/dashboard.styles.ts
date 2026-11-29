@@ -92,10 +92,10 @@ export const styles = {
   sectionHead: "flex items-baseline justify-between gap-[0.6rem]",
   sectionTitle: "m-0 text-lg tracking-[-0.03em] font-[600] text-[var(--text)]",
   settingRow:
-    "m-0 flex min-h-[3.25rem] flex-wrap items-center justify-between gap-[0.75rem] [&_.theme-toggle-option]:min-h-[2.75rem] [&_.theme-toggle-option]:min-w-[2.75rem]",
+    "flex min-h-14 items-center justify-between gap-2 px-5 py-2",
   settingLabel: "text-[1rem] text-[var(--text)]",
   settingSelect:
-    `${fieldBoxed} min-h-[2.75rem] min-w-[10rem] cursor-pointer rounded-[0.52rem] px-[0.8rem] text-[1rem] disabled:cursor-progress`,
+    "min-h-11 w-32 min-w-0 cursor-pointer rounded-full border border-[var(--app-line)] bg-[var(--field-bg)] px-3 text-base text-[var(--text)] disabled:cursor-progress",
   panel: `${dashboardSurface} p-5`,
   plainSection: "min-h-0 p-0",
   panelHead:
@@ -248,14 +248,16 @@ export const styles = {
   buttonInlineIcon: "h-[0.88rem] w-[0.88rem] shrink-0",
   profileSaveButton: actionFilled,
   dialogCancelButton: actionOutline,
-  profileDeleteButton: `${actionQuiet} !text-[color-mix(in_srgb,#b13d48_76%,var(--text))]`,
-  // Account rows: label, current value, and an action that opens an inline
-  // form. No nested cards, no always-open forms.
-  accountRow:
-    "flex min-h-16 flex-wrap items-center gap-x-4 gap-y-2 border-b border-[var(--app-line)] py-3 last:border-b-0",
-  accountRowLabel: "min-w-0 flex-1 text-[1rem] text-[var(--text)]",
-  accountRowValue: "min-w-0 truncate text-[0.9375rem] text-[var(--muted)]",
-  accountRowAction: actionQuiet,
+  profileDeleteButton: `${actionOutline} !text-[color-mix(in_srgb,#b13d48_76%,var(--text))]`,
+  accountCredentials: "rounded-[var(--app-radius)] bg-[var(--surface)]",
+  accountCredentialAction:
+    "flex min-h-14 w-full cursor-pointer items-center justify-between gap-3 px-5 py-3.5 text-left text-[var(--text)] [touch-action:manipulation] focus-visible:outline-2 focus-visible:outline-offset-[-3px] disabled:cursor-not-allowed disabled:opacity-50 first:rounded-t-[var(--app-radius)] last:rounded-b-[var(--app-radius)]",
+  accountCredentialIcon: "size-[1.125rem] shrink-0 text-[var(--muted)]",
+  accountSessionActions: "mt-6 grid grid-cols-2 gap-2 [&_button]:w-full [&_button]:px-2",
+  accountEditorOverlay: "fixed inset-0 z-[90] flex items-end justify-center bg-black/40 min-[900px]:items-center min-[900px]:p-4",
+  accountEditorSheet: "training-sheet account-credential-sheet flex max-h-[90dvh] w-full max-w-[26rem] flex-col gap-4 border pt-5",
+  accountEditorForm: "flex flex-col gap-3",
+  accountEditorActions: "grid grid-cols-2 gap-2 [&>button]:min-w-0 [&>button]:px-2",
   accountDisclosure:
     "flex flex-col gap-[0.72rem] pb-[0.9rem] pt-[0.2rem] [&>button]:self-start",
   dangerTitle:

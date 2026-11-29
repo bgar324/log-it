@@ -530,7 +530,7 @@ export function useSplitLibraryState({
   }
 
   function applyDayOrder(orderedWeekdays: SplitWeekdayValue[]) {
-    if (isSaving || orderedWeekdays.length !== split.days.length) {
+    if (orderedWeekdays.length !== split.days.length) {
       return;
     }
 

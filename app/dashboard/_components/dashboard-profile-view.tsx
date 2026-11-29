@@ -3,6 +3,7 @@
 import { LogOut, Pencil } from "lucide-react";
 import { useState } from "react";
 import posthog from "posthog-js";
+import { actionOutline } from "@/app/components/action.styles";
 import { useWorkspaceNavigation } from "@/app/components/workspace-navigation";
 import { styles } from "../dashboard.styles";
 import type { DashboardProfileFormState } from "../_hooks/use-dashboard-profile-form";
@@ -10,6 +11,7 @@ import { DashboardAccountSettings } from "./dashboard-account-settings";
 import { DashboardDeleteAccount } from "./dashboard-delete-account";
 import { DashboardProfileAvatarEditor } from "./dashboard-profile-avatar-editor";
 import { DashboardProfileEditDialog } from "./dashboard-profile-edit-dialog";
+import { DashboardProfilePreferences } from "./dashboard-settings-view";
 
 export type DashboardProfileViewProps = {
   state: DashboardProfileFormState;
@@ -66,32 +68,34 @@ export function DashboardProfileView({ state }: DashboardProfileViewProps) {
       </section>
 
       <section>
-        <div className={styles.sectionHead}>
-          <h2 className={styles.sectionTitle}>Account</h2>
-        </div>
+        <h2 className="sr-only">Account</h2>
         <DashboardAccountSettings currentEmail={state.profile.email} />
-        <form
-          method="post"
-          action="/auth/signout"
-          className={styles.accountRow}
-          onSubmit={(event) => {
-            event.preventDefault();
-            const form = event.currentTarget;
-            requestNavigation(() => {
-              posthog.reset();
-              form.submit();
-            });
-          }}
-        >
-          <button type="submit" className={styles.accountRowAction}>
-            <LogOut className={styles.buttonInlineIcon} strokeWidth={1.9} />
-            Sign out
-          </button>
-        </form>
-        <DashboardDeleteAccount
-          username={state.profile.username}
-          className={styles.profileDeleteButton}
-        />
+        <div className="mt-4">
+          <DashboardProfilePreferences state={state} />
+        </div>
+        <div className={styles.accountSessionActions}>
+          <form
+            method="post"
+            action="/auth/signout"
+            onSubmit={(event) => {
+              event.preventDefault();
+              const form = event.currentTarget;
+              requestNavigation(() => {
+                posthog.reset();
+                form.submit();
+              });
+            }}
+          >
+            <button type="submit" className={`${actionOutline} w-full`}>
+              <LogOut aria-hidden="true" className={styles.buttonInlineIcon} strokeWidth={1.9} />
+              Sign out
+            </button>
+          </form>
+          <DashboardDeleteAccount
+            username={state.profile.username}
+            className={styles.profileDeleteButton}
+          />
+        </div>
       </section>
 
       <DashboardProfileEditDialog

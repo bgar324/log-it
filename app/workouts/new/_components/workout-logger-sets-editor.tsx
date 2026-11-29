@@ -6,6 +6,7 @@ import { formatLoggedSetSnapshot } from "../workout-logger.formatters";
 import type { ExerciseInsight } from "../workout-logger.types";
 import { useRef, useState } from "react";
 import { useReorderMotion } from "@/app/hooks/use-reorder-motion";
+import { retainMotionExit } from "@/app/components/retain-motion-exit";
 import { Popover, PopoverContent, PopoverTrigger } from "@/app/components/ui/popover";
 import { WorkoutLoggerSwipeableSet } from "./workout-logger-swipeable-set";
 import { styles } from "../workout-logger.styles";
@@ -62,6 +63,8 @@ export function WorkoutLoggerSetsEditor({
       return;
     }
 
+    const row = listRef.current?.children[pendingRemoval.index + 1];
+    if (row instanceof HTMLElement && row.dataset.motionId === pendingRemoval.id) retainMotionExit(row, "row");
     captureMotion();
     onRemoveSet(pendingRemoval.id);
     setPendingRemoval({ ...pendingRemoval, open: false });

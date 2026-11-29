@@ -1,5 +1,6 @@
 "use client";
 
+import { useExitOnOwnerRemoval } from "../retain-motion-exit";
 import { Dialog as DialogPrimitive } from "radix-ui";
 import { Fragment, useRef, useState, type ReactNode } from "react";
 import { useDisclosureKeyboard } from "@/app/hooks/use-disclosure-keyboard";
@@ -31,6 +32,7 @@ export function LegacyDialog({
   children,
 }: LegacyDialogProps) {
   const contentRef = useRef<HTMLDivElement>(null);
+  useExitOnOwnerRemoval(contentRef, "dialog");
   const [session, setSession] = useState({ open, id: 0 });
   if (session.open !== open) {
     setSession({ open, id: session.id + (open ? 1 : 0) });

@@ -3,6 +3,7 @@
 import * as PopoverPrimitive from "@radix-ui/react-popover";
 import { createContext, useContext, useRef, useState, type ComponentPropsWithoutRef } from "react";
 import { useDisclosureKeyboard } from "@/app/hooks/use-disclosure-keyboard";
+import { useExitOnOwnerRemoval } from "../retain-motion-exit";
 
 const PopoverOpenContext = createContext(false);
 
@@ -54,6 +55,7 @@ export function PopoverContent({
 }: PopoverContentProps) {
   const open = useContext(PopoverOpenContext);
   const contentRef = useRef<HTMLDivElement>(null);
+  useExitOnOwnerRemoval(contentRef, "popover");
   useDisclosureKeyboard(open, contentRef);
 
   return (

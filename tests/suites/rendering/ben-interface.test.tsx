@@ -26,7 +26,7 @@ test("the owner header has no drawer trigger or hidden navigation dialog", async
     assert.equal(mounted.container.querySelector('button[aria-label="Open navigation"]'), null);
     assert.equal(mounted.container.querySelector('[role="dialog"][aria-label="Navigation"]'), null);
     assert.ok(mounted.container.querySelector('header a[aria-label="Profile"]'));
-    assert.ok(mounted.container.querySelector('header a[aria-label="Settings"]'));
+    assert.equal(mounted.container.querySelector('header a[aria-label="Settings"]'), null);
   } finally { mounted.unmount(); }
 });
 

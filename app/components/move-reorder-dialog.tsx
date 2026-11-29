@@ -36,8 +36,11 @@ export function MoveReorderDialog<Id extends ReorderId>({ open, ...props }: Move
 // Draft order and selection belong to the mounted dialog, not the saved list.
 function MoveReorderContent<Id extends ReorderId>({ kind, items, slotLabels, onCancel, onSave, commitOnMove = false }: Omit<MoveReorderProps<Id>, "open">) {
   const [orderedIds, setOrderedIds] = useState(() => items.map(item => item.id));
+  // Split IDs are slots in the saved plan, but identify cards during this dialog session.
+  const [initialItems] = useState(items);
+  const displayItems = commitOnMove ? initialItems : items;
   const [selectedId, setSelectedId] = useState<Id | null>(null);
-  const itemById = useMemo(() => new Map(items.map(item => [item.id, item])), [items]);
+  const itemById = useMemo(() => new Map(displayItems.map(item => [item.id, item])), [displayItems]);
   const selected = selectedId === null ? null : itemById.get(selectedId);
   const listRef = useRef<HTMLDivElement>(null);
   const captureMotion = useReorderMotion(listRef, JSON.stringify(orderedIds));
@@ -48,12 +51,12 @@ function MoveReorderContent<Id extends ReorderId>({ kind, items, slotLabels, onC
       return;
     }
     if (selectedId !== id) {
-      if (commitOnMove) {
-        onSave(reorderItems(orderedIds, orderedIds.indexOf(selectedId), destination));
-        return;
-      }
+      const next = reorderItems(orderedIds, orderedIds.indexOf(selectedId), destination);
       captureMotion();
-      setOrderedIds(current => reorderItems(current, current.indexOf(selectedId), destination));
+      setOrderedIds(next);
+      if (commitOnMove) {
+        onSave(next.map(card => items[orderedIds.indexOf(card)].id));
+      }
     }
     setSelectedId(null);
   }

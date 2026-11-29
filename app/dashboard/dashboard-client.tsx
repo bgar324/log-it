@@ -19,7 +19,6 @@ import { createExerciseInsightRequestContext } from "@/lib/workouts/insight-requ
 import { loadWorkoutInsight } from "@/app/workouts/new/workout-insight-cache";
 import { DashboardOverviewView } from "./_components/dashboard-overview-view";
 import { DashboardProfileView } from "./_components/dashboard-profile-view";
-import { DashboardSettingsView } from "./_components/dashboard-settings-view";
 import { DashboardShell } from "./_components/dashboard-shell";
 import { DashboardViewSkeleton } from "./_components/dashboard-view-skeleton";
 import {
@@ -112,7 +111,9 @@ function createInitialLoadedDashboardViews(initialView: DashboardView) {
  * normalize onto it — resolves to Home instead of an empty panel.
  */
 function resolveSupportedView(view: DashboardView, workspaceEnabled: boolean): DashboardView {
-  return !workspaceEnabled && view === "progress" ? "dashboard" : view;
+  if (workspaceEnabled) return view;
+  if (view === "settings") return "profile";
+  return view === "progress" ? "dashboard" : view;
 }
 
 function workoutFiltersMatch(
@@ -160,7 +161,6 @@ export function DashboardClient({
   const NutritionPanel = workspaceEnabled ? WorkspaceNutritionPanel : DashboardNutritionPanel;
   const SplitView = workspaceEnabled ? WorkspaceSplitManager : SplitManager;
   const ProfileView = workspaceEnabled ? WorkspaceProfileView : DashboardProfileView;
-  const SettingsView = workspaceEnabled ? WorkspaceSettingsView : DashboardSettingsView;
   const ViewSkeleton = workspaceEnabled ? WorkspaceViewSkeleton : DashboardViewSkeleton;
   const ViewError = workspaceEnabled ? WorkspaceViewError : LegacyViewError;
   const viewClassName = workspaceEnabled ? "space-y-6" : "view-transition-shell";
@@ -713,9 +713,9 @@ export function DashboardClient({
         </div>
       ) : null}
 
-      {activeView === "settings" ? (
+      {workspaceEnabled && activeView === "settings" ? (
         <div key="settings" className={viewClassName}>
-          <SettingsView state={profileFormState} />
+          <WorkspaceSettingsView state={profileFormState} />
         </div>
       ) : null}
     </Shell>

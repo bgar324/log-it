@@ -11,7 +11,7 @@ export const moveReorderStyles = {
   // panel, so there is no separate backdrop element to click through any more.
   overlay: `${borderTokens} fixed inset-0 z-[90] flex items-end justify-center bg-[color-mix(in_srgb,#000_28%,transparent)] p-[0.78rem] pb-[calc(0.78rem+env(safe-area-inset-bottom))] backdrop-blur-[8px] min-[620px]:items-center min-[620px]:p-[1rem]`,
   dialog:
-    "relative z-[1] flex w-full max-w-[28rem] flex-col gap-[0.68rem] rounded-[0.68rem] border border-[var(--move-border)] bg-[var(--bg)] p-[0.82rem] shadow-[0_18px_42px_color-mix(in_srgb,#000_20%,transparent)]",
+    "move-reorder-panel relative z-[1] flex w-full max-w-[28rem] flex-col gap-[0.68rem] rounded-[0.68rem] border border-[var(--move-border)] bg-[var(--bg)] p-[0.82rem] shadow-[0_18px_42px_color-mix(in_srgb,#000_20%,transparent)]",
   title:
     "m-0 text-[1rem] font-[560] leading-[1.15] tracking-[-0.03em] text-[var(--text)]",
   body: "m-0 text-[0.84rem] leading-[1.45] text-[var(--muted)]",

@@ -6,7 +6,6 @@ import {
   ClipboardList,
   House,
   ArrowLeft,
-  Settings,
   UserRound,
 } from "lucide-react";
 import Link from "next/link";
@@ -35,7 +34,6 @@ export type AppNavUser = {
 const AppNavContext = createContext<{
   user: AppNavUser;
   onNavigate: NavigateHandler;
-  activeView: DashboardView | null | undefined;
 } | null>(null);
 
 function initialsFor(displayName: string, username: string) {
@@ -82,9 +80,6 @@ export function AppTopBar({ title, accessory, onBack }: { title: string; accesso
         <Link href={toViewHref("profile")} prefetch={nav?.onNavigate ? false : undefined} className={navStyles.identityLink} aria-label="Profile" onClick={viewClickHandler(nav?.onNavigate, "profile")}>
           {nav?.user ? <Avatar user={nav.user} /> : <UserRound className={navStyles.utilityIcon} />}
         </Link>
-        <Link href={toViewHref("settings")} prefetch={nav?.onNavigate ? false : undefined} className={navStyles.utilityButton} aria-label="Settings" aria-current={nav?.activeView === "settings" ? "page" : undefined} onClick={viewClickHandler(nav?.onNavigate, "settings")}>
-          <Settings className={navStyles.utilityIcon} strokeWidth={1.7} />
-        </Link>
       </div>
       {title !== "Home" || accessory ? (
         <div className={navStyles.titleRow}>
@@ -108,21 +103,9 @@ export function AppTabBar({ activeView, onNavigate, benEnabled = false }: {
   benEnabled?: boolean;
 }) {
   const tabs = benEnabled ? BEN_TABS : STANDARD_TABS;
-  const activeIndex = tabs.findIndex(item => item.view === activeView);
-  const indicatorIndex = Math.max(0, activeIndex);
 
   return (
     <nav className={navStyles.tabBar} data-app-nav="tabbar" aria-label="Primary">
-      <span
-        aria-hidden="true"
-        data-app-nav-indicator="true"
-        className={navStyles.tabIndicator}
-        style={{
-          width: `calc((100% - 0.5rem) / ${tabs.length} - 4px)`,
-          transform: `translateX(calc(${indicatorIndex} * (100% + 4px)))`,
-          opacity: activeIndex < 0 ? 0 : 1,
-        }}
-      />
       {tabs.map((item) => {
         const Icon = item.icon;
         return (
@@ -136,7 +119,12 @@ export function AppTabBar({ activeView, onNavigate, benEnabled = false }: {
             aria-label={item.label}
             onClick={viewClickHandler(onNavigate, item.view)}
           >
-            <Icon className={navStyles.tabIcon} strokeWidth={1.9} />
+            {item.view === "dashboard" && activeView === item.view ? (
+              <svg aria-hidden="true" viewBox="0 0 24 24" className={navStyles.tabIcon}>
+                <path fill="currentColor" d="M2 10a3 3 0 0 1 1-2.3l7-6a3 3 0 0 1 4 0l7 6a3 3 0 0 1 1 2.3v9a3 3 0 0 1-3 3H5a3 3 0 0 1-3-3z" />
+                <path fill="var(--app-surface-raised)" d="M9 22v-8a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v8z" />
+              </svg>
+            ) : <Icon className={navStyles.tabIcon} strokeWidth={1.9} aria-hidden="true" />}
           </Link>
         );
       })}
@@ -154,7 +142,7 @@ export function AppShell({ user, analyticsUser, activeView, onNavigate, benEnabl
 }) {
   useIdentifyPostHogUser(analyticsUser);
   return (
-    <AppNavContext.Provider value={{ user, onNavigate, activeView }}>
+    <AppNavContext.Provider value={{ user, onNavigate }}>
       <div className={navStyles.stage} data-training-design="true">
         {children}
         <AppTabBar activeView={activeView} onNavigate={onNavigate} benEnabled={benEnabled} />

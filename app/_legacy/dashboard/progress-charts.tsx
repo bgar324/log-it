@@ -78,6 +78,7 @@ export function ProgressCharts({ weeklySeries, weightUnit }: ProgressChartsProps
                 labelFormatter={formatWeekTooltipLabel}
               />
               <Bar
+                isAnimationActive={false}
                 dataKey="sessions"
                 fill="var(--text)"
                 radius={[4, 4, 0, 0]}
@@ -131,6 +132,7 @@ export function ProgressCharts({ weeklySeries, weightUnit }: ProgressChartsProps
                 }}
               />
               <Bar
+                isAnimationActive={false}
                 dataKey="volume"
                 fill="var(--text)"
                 radius={[4, 4, 0, 0]}

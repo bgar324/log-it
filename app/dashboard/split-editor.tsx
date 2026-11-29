@@ -1,5 +1,6 @@
 "use client";
 
+import { retainMotionExit } from "@/app/components/retain-motion-exit";
 import { Plus } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { useReorderMotion } from "@/app/hooks/use-reorder-motion";
@@ -211,6 +212,8 @@ export function SplitEditor({
             ? exercise.id === removeTarget.id
             : exercise.order === removeTarget.order);
           if (index >= 0) {
+            const row = listRef.current?.children[index];
+            if (row instanceof HTMLElement) retainMotionExit(row, "row");
             captureMotion();
             onRemoveExercise(index);
             onCommitChanges?.();

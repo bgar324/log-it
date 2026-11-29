@@ -5,7 +5,6 @@ import {
   Copy,
   ListOrdered,
   Pencil,
-  RotateCcw,
   Trash2,
 } from "lucide-react";
 import { useCallback, useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from "react";
@@ -117,7 +116,14 @@ export function SplitManager({
     }
   });
   useEffect(() => {
-    if (saveRequests.length > 0 && !state.isSaving && !isAutosaving) void persistNext();
+    const request = saveRequests[0];
+    if (!request || state.isSaving || isAutosaving) return;
+    if (!request.quiet) {
+      void persistNext();
+      return;
+    }
+    const timer = window.setTimeout(() => void persistNext(), 300);
+    return () => window.clearTimeout(timer);
   }, [saveRequests, state.isSaving, isAutosaving]);
   useEffect(() => {
     if (!refreshPending || state.isSaving || isAutosaving || saveRequests.length > 0) return;
@@ -153,7 +159,7 @@ export function SplitManager({
   useWorkspaceUnsavedChanges(
     state.unsavedSplitIds.length > 0,
     "split library",
-    state.isSaving,
+    state.isSaving || saveRequests.length > 0,
     state.discardAllChanges,
   );
 
@@ -349,7 +355,7 @@ export function SplitManager({
                 <button
                   type="button"
                   className={splitStyles.actionMenuItem}
-                  disabled={!state.selectedDay || state.selectedDay.exercises.length < 2 || state.isSaving}
+                  disabled={!state.selectedDay || state.selectedDay.exercises.length < 2 || editorBusy}
                   onClick={() => { setIsReorderExercisesOpen(true); close(); }}
                 >
                   <ListOrdered className={splitStyles.inlineIcon} strokeWidth={1.9} />
@@ -363,7 +369,7 @@ export function SplitManager({
                     setIsReorderDaysOpen(true);
                     close();
                   }}
-                  disabled={state.split.days.length < 2 || state.isSaving}
+                  disabled={state.split.days.length < 2 || editorBusy}
                 >
                   <ListOrdered
                     className={splitStyles.inlineIcon}
@@ -397,28 +403,6 @@ export function SplitManager({
                   <Copy className={splitStyles.inlineIcon} strokeWidth={1.9} />
                   Copy as text
                 </button>
-                {state.hasUnsavedChanges ? (
-                  <>
-                    <div className={splitStyles.actionMenuDivider} />
-                    <button
-                      type="button"
-                      className={splitStyles.actionMenuItem}
-                      onClick={() => {
-                        state.discardChanges();
-                        setFailedSaveKey(null);
-                        setFeedback(null);
-                        close();
-                      }}
-                      disabled={state.isSaving}
-                    >
-                      <RotateCcw
-                        className={splitStyles.inlineIcon}
-                        strokeWidth={1.9}
-                      />
-                      Discard current changes
-                    </button>
-                  </>
-                ) : null}
                 {state.split.id ? (
                   <>
                     <div className={splitStyles.actionMenuDivider} />
@@ -473,7 +457,6 @@ export function SplitManager({
         onSave={(orderedWeekdays) => {
           state.applyDayOrder(orderedWeekdays);
           requestSave(undefined, true);
-          setIsReorderDaysOpen(false);
         }}
       />
       <SplitExerciseReorderDialog
@@ -483,7 +466,6 @@ export function SplitManager({
         onSave={order => {
           state.reorderExercises(order);
           requestSave(undefined, true);
-          setIsReorderExercisesOpen(false);
         }}
       />
     </div>
