@@ -19,7 +19,6 @@ import { WorkspaceWorkoutDetail } from "@/app/workspace/details/workspace-workou
 import { WorkspaceWorkoutDetailActions } from "@/app/workspace/details/workspace-workout-detail-actions";
 import { loadWorkspaceWorkoutDetail } from "@/app/workspace/details/workspace-workout-detail.data";
 import { WorkoutDetailActions } from "@/app/_legacy/workouts/[workoutId]/workout-detail-actions";
-import { WorkoutPersonalRecords } from "@/app/workouts/workout-personal-records";
 import { styles } from "@/app/_legacy/workouts/[workoutId]/workout-detail.styles";
 
 type WorkoutPageParams = Promise<{ workoutId: string }>;
@@ -71,7 +70,6 @@ export default async function WorkoutDetailPage({
         }
       >
         <WorkspaceWorkoutDetail detail={detail} />
-        <WorkoutPersonalRecords userId={user.id} workoutId={detail.id} weightUnit={user.preferredWeightUnit} />
       </WorkspaceFrame>
     );
   }
@@ -189,7 +187,6 @@ export default async function WorkoutDetailPage({
           <h1 className={styles.title}>{workout.title}</h1>
           <p className={styles.summaryLine}>{summarySentence}</p>
           <p className={styles.summaryMeta}>{summaryMeta}</p>
-          <WorkoutPersonalRecords userId={user.id} workoutId={workout.id} weightUnit={user.preferredWeightUnit} />
         </section>
 
         <section className={styles.exerciseList}>

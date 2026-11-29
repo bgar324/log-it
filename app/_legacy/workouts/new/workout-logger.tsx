@@ -10,7 +10,6 @@ import type {
 } from "@/app/workspace/logger/workspace-logger-notices";
 import type { WorkspaceWorkoutLoggerProps } from "@/app/workspace/logger/workspace-workout-logger";
 import type { Feedback } from "@/app/components/inline-feedback";
-import { rememberWorkoutPersonalRecords } from "@/app/workouts/workout-personal-records";
 import posthog from "posthog-js";
 import { BackButton } from "@/app/_legacy/components/back-button";
 import { useExerciseSuggestions } from "@/app/hooks/use-exercise-suggestions";
@@ -396,12 +395,6 @@ export function WorkoutLogger({
         ),
         personal_record_count: data.personalRecords?.length ?? 0,
         used_rest_day_override: hasRestDayOverride,
-      });
-      rememberWorkoutPersonalRecords({
-        userId: analyticsUser.id,
-        workoutId: resolvedWorkoutId ?? "",
-        title: draft.title.trim() || draft.workoutType.trim() || "Untitled workout",
-        records: resolvedWorkoutId ? data.personalRecords ?? [] : [],
       });
 
       if (isEditMode && resolvedWorkoutId) {

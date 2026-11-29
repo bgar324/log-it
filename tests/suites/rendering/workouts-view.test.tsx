@@ -158,10 +158,28 @@ function dayCards(mounted: Mounted) {
   return mounted.all("button[aria-pressed]");
 }
 
-function monthArrow(mounted: Mounted, label: "Previous month" | "Next month") {
-  const [button] = mounted.all(`button[aria-label="${label}"]`);
-  assert.ok(button, `expected a ${label} control`);
+async function openMonthPicker(mounted: Mounted) {
+  const [trigger] = mounted.all('button[aria-haspopup="dialog"]');
+  assert.ok(trigger);
+  await mounted.click(trigger);
+  assert.ok(document.querySelector('[role="dialog"][data-state="open"]'));
+}
+
+function monthChoice(label: string) {
+  const button = document.querySelector<HTMLButtonElement>(`[role="dialog"] button[aria-label^="${label}"]`);
+  assert.ok(button, `expected a ${label} choice`);
   return button;
+}
+
+function yearChoice(year: string) {
+  return [...document.querySelectorAll<HTMLButtonElement>('[role="dialog"] button')]
+    .find((button) => button.textContent === year);
+}
+
+async function chooseMonth(mounted: Mounted, label: string) {
+  await openMonthPicker(mounted);
+  await mounted.click(monthChoice(label));
+  await settle();
 }
 
 test("shows one month of recorded days, oldest left and newest right", async () => {
@@ -182,13 +200,12 @@ test("shows one month of recorded days, oldest left and newest right", async () 
   mounted.unmount();
 });
 
-test("counts the selected month rather than the whole history", async () => {
+test("History omits workout and set totals beneath the month", async () => {
   const mounted = await render(view(buildMonths(8, 10)));
   await settle();
 
   const text = mounted.text();
-  assert.match(text, /10 workouts, 120 sets this month/);
-  assert.doesNotMatch(text, /80 workouts/, "lifetime totals do not belong to a month");
+  assert.doesNotMatch(text, /\d+ workouts?, \d+ sets? this month/);
 
   mounted.unmount();
 });
@@ -230,14 +247,17 @@ test("selecting a day switches the sessions and is recoverable from the address 
   mounted.unmount();
 });
 
-test("the month arrows walk the calendar and open the newest day of the month", async () => {
+test("the month sheet jumps to a month and opens its newest recorded day", async () => {
   const mounted = await render(
     view(buildMonths(2, 10), emptyWorkoutFilters, { asOfDate: "2025-12-18" }),
   );
   await settle();
+  const [firstDay] = dayCards(mounted);
+  assert.ok(firstDay);
+  await mounted.click(firstDay);
+  assert.match(window.location.search, /day=2025-12-01/);
 
-  await mounted.click(monthArrow(mounted, "Previous month"));
-  await settle();
+  await chooseMonth(mounted, "November 2025");
 
   assert.match(mounted.text(), /November 2025/);
   const cards = dayCards(mounted);
@@ -246,13 +266,11 @@ test("the month arrows walk the calendar and open the newest day of the month", 
   assert.equal(
     cards[9]?.getAttribute("aria-pressed"),
     "true",
-    "a month arrow lands on the newest session in the month it opens",
+    "a month choice lands on the newest session in the month it opens",
   );
   assert.match(window.location.search, /month=2025-11/);
-  assert.doesNotMatch(window.location.search, /day=/, "the arrows clear the bookmarked day");
-
-  await mounted.click(monthArrow(mounted, "Next month"));
-  await settle();
+  assert.doesNotMatch(window.location.search, /day=/, "changing months clears the bookmarked day");
+  await chooseMonth(mounted, "December 2025");
 
   assert.match(mounted.text(), /December 2025/);
 
@@ -261,27 +279,79 @@ test("the month arrows walk the calendar and open the newest day of the month", 
 
 test("month navigation is bounded by today and by the start of the history", async () => {
   const mounted = await render(
-    view([{ month: "December 2025", entries: [row("dec", "2025-12-04")] }], emptyWorkoutFilters, {
-      asOfDate: "2025-12-18",
+    view([{ month: "October 2025", entries: [row("oct", "2025-10-04")] }], emptyWorkoutFilters, {
+      asOfDate: "2025-11-18",
     }),
   );
-  await settle();
-
-  assert.equal(
-    monthArrow(mounted, "Next month").hasAttribute("disabled"),
-    true,
-    "there is no history in front of today",
-  );
-  assert.equal(
-    monthArrow(mounted, "Previous month").hasAttribute("disabled"),
-    true,
-    "an exhausted history has nothing before its oldest month",
-  );
+  await openMonthPicker(mounted);
+  assert.equal(yearChoice("2024"), undefined);
+  assert.equal(yearChoice("2026"), undefined);
+  assert.equal(document.querySelector('[role="dialog"] [aria-live="polite"]')?.textContent, "2025");
+  assert.equal(monthChoice("December 2025").disabled, true, "future months are unavailable");
+  assert.equal(monthChoice("September 2025").disabled, true, "months before history are unavailable");
+  assert.equal(monthChoice("October 2025").getAttribute("aria-current"), "date");
+  assert.match(monthChoice("October 2025").getAttribute("aria-label") ?? "", /workouts recorded/);
 
   mounted.unmount();
 });
 
-test("a month with nothing in it is still a month you can walk through", async () => {
+test("the month sheet jumps across years without changing History until a month is chosen", async () => {
+  const mounted = await render(view([
+    { month: "January 2026", entries: [row("jan", "2026-01-05")] },
+    { month: "October 2025", entries: [row("oct", "2025-10-04")] },
+  ], emptyWorkoutFilters, { asOfDate: "2026-01-18" }));
+  await openMonthPicker(mounted);
+  const previousYear = yearChoice("2025");
+  assert.ok(previousYear);
+  await mounted.click(previousYear);
+  assert.ok(yearChoice("2026"), "the newer destination shows its year");
+  assert.equal(document.querySelector('[role="dialog"] [aria-live="polite"]')?.textContent, "2025");
+  assert.match(mounted.text(), /January 2026/);
+  await mounted.click(monthChoice("October 2025"));
+  await settle();
+  assert.match(window.location.search, /month=2025-10/);
+  assert.match(mounted.text(), /October 2025/);
+  mounted.unmount();
+});
+
+test("the month sheet skips empty years and can jump to a year not yet loaded", async () => {
+  function PagedHistory() {
+    const [loadedOlder, setLoadedOlder] = useState(false);
+    const months: WorkoutMonths = [
+      { month: "February 2026", entries: [row("feb", "2026-02-05")] },
+      { month: "January 2026", entries: [row("jan", "2026-01-05")] },
+    ];
+    if (loadedOlder) {
+      months.push({ month: "December 2024", entries: [row("dec", "2024-12-04")] });
+    }
+    return view(months, emptyWorkoutFilters, {
+      asOfDate: "2026-02-18",
+      recordedMonthKeys: ["2024-12", "2026-01", "2026-02"],
+      hasMore: !loadedOlder,
+      onLoadMore: () => setLoadedOlder(true),
+    });
+  }
+  const mounted = await render(createElement(PagedHistory));
+  try {
+    await openMonthPicker(mounted);
+    assert.equal(yearChoice("2025"), undefined, "there were no workouts in 2025");
+    const previousYear = yearChoice("2024");
+    assert.ok(previousYear);
+    await mounted.click(previousYear);
+    assert.ok(yearChoice("2026"));
+    assert.equal(yearChoice("2025"), undefined);
+    assert.equal(new URLSearchParams(window.location.search).has("month"), false);
+    assert.match(monthChoice("December 2024").getAttribute("aria-label") ?? "", /workouts recorded/);
+    await mounted.click(monthChoice("December 2024"));
+    await settle();
+    assert.match(window.location.search, /month=2024-12/);
+    assert.match(mounted.text(), /Session dec/);
+  } finally {
+    mounted.unmount();
+  }
+});
+
+test("the month sheet can open an empty month within the history range", async () => {
   const months: WorkoutMonths = [
     { month: "December 2025", entries: [row("dec", "2025-12-04")] },
     { month: "October 2025", entries: [row("oct", "2025-10-21")] },
@@ -291,16 +361,14 @@ test("a month with nothing in it is still a month you can walk through", async (
   );
   await settle();
 
-  await mounted.click(monthArrow(mounted, "Previous month"));
-  await settle();
+  await chooseMonth(mounted, "November 2025");
 
   assert.match(mounted.text(), /November 2025/);
   assert.match(mounted.text(), /Nothing logged this month/);
   assert.equal(dayCards(mounted).length, 0, "an empty month draws no days");
   assert.match(window.location.search, /month=2025-11/, "the empty month survives a reload");
 
-  await mounted.click(monthArrow(mounted, "Previous month"));
-  await settle();
+  await chooseMonth(mounted, "October 2025");
 
   assert.match(mounted.text(), /October 2025/);
   assert.equal(dayCards(mounted).length, 1);
@@ -352,7 +420,7 @@ test("a failed detail load can be retried without leaving the day", async () => 
   mounted.unmount();
 });
 
-test("a half-loaded month reports no totals until the rest of it arrives", async () => {
+test("a half-loaded month fetches the remaining recorded days", async () => {
   // December straddles two server pages: the loader has to reach November
   // before the month below it can be called finished.
   const firstPage: WorkoutMonths = [
@@ -380,17 +448,13 @@ test("a half-loaded month reports no totals until the rest of it arrives", async
   await settle();
 
   assert.equal(loads, 1, "an unfinished month asks the loader for the page below it");
-  assert.doesNotMatch(
-    mounted.text(),
-    /2 workouts, 24 sets/,
-    "half of a month must not be presented as the month's total",
-  );
+  assert.match(mounted.text(), /Still loading this month/);
   assert.equal(dayCards(mounted).length, 2);
 
   await mounted.rerender(view(bothPages, emptyWorkoutFilters, { hasMore: false }));
   await settle();
 
-  assert.match(mounted.text(), /3 workouts, 36 sets this month/);
+  assert.doesNotMatch(mounted.text(), /Still loading this month/);
   assert.equal(dayCards(mounted).length, 3);
   assert.equal(loads, 1, "a finished month stops asking");
 
@@ -448,7 +512,7 @@ test("restores a bookmarked day beyond the first history page", async () => {
   }
 });
 
-test("a bookmarked month is paged in before it is counted", async () => {
+test("a bookmarked month loads its recorded days from older pages", async () => {
   window.history.replaceState(null, "", "/dashboard?view=workouts&month=2025-10");
   function PagedHistory() {
     const [pages, setPages] = useState(1);
@@ -463,11 +527,6 @@ test("a bookmarked month is paged in before it is counted", async () => {
 
     assert.match(mounted.text(), /October 2025/);
     assert.equal(dayCards(mounted).length, 2, "the requested month arrives from the older pages");
-    assert.match(
-      mounted.text(),
-      /2 workouts, 24 sets this month/,
-      "the month is only counted once the loader has reached past it",
-    );
   } finally {
     mounted.unmount();
   }
@@ -515,6 +574,7 @@ test("an empty history renders the empty state rather than a strip", async () =>
 
   assert.match(mounted.text(), /No workouts logged yet/);
   assert.equal(dayCards(mounted).length, 0);
+  assert.equal(mounted.all('button[aria-haspopup="dialog"]').length, 0);
   assert.equal(requestedUrls.length, 0, "nothing to fetch with no day selected");
 
   mounted.unmount();

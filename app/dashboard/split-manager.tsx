@@ -5,7 +5,6 @@ import {
   Copy,
   ListOrdered,
   Pencil,
-  Plus,
   RotateCcw,
   Trash2,
 } from "lucide-react";
@@ -13,6 +12,7 @@ import { useCallback, useEffect, useEffectEvent, useLayoutEffect, useRef, useSta
 import { useRouter } from "next/navigation";
 import { DeleteConfirmDialog } from "@/app/components/delete-confirm-dialog";
 import { InlineFeedback, type Feedback } from "@/app/components/inline-feedback";
+import { LegacyDialog } from "@/app/components/ui/legacy-dialog";
 import { useWorkspaceUnsavedChanges } from "@/app/components/workspace-navigation";
 import {
   useSplitLibraryState,
@@ -36,11 +36,7 @@ export type SplitManagerProps = {
 type RenameDraft = { key: string; value: string };
 
 /**
- * The library is the root view. Opening a folder drops straight into that
- * split's day editor on every width; Back returns to the library, which never
- * shows its own Back control. There is no intermediate week page and no
- * stacked overlay: the page header owns Back, this manager owns the split name,
- * and autosave feedback, and the editor owns the day.
+ * The library stays mounted behind the split editor sheet.
  *
  * Opening a split and activating one are deliberately different actions. Only
  * the activate controls call the activation endpoint, and the store refuses to
@@ -137,27 +133,18 @@ export function SplitManager({
   const [renameDraft, setRenameDraft] = useState<RenameDraft | null>(null);
   const renameDraftRef = useRef<RenameDraft | null>(null);
   const layoutRef = useRef<HTMLDivElement>(null);
+  const openerRef = useRef<HTMLElement | null>(null);
 
   if (isLibraryOpen && renameDraft) {
     setRenameDraft(null);
   }
 
-  // Whichever element actually scrolls is the one to reset: the shell owns a
-  // scroll container on desktop while the phone scrolls the document. Walking
-  // to the nearest scrollable ancestor covers both without an overlay.
+  // Reset only the editor, never the library behind it.
   useLayoutEffect(() => {
     if (isLibraryOpen) renameDraftRef.current = null;
-    window.scrollTo({ top: 0, left: 0, behavior: "instant" });
-
-    for (
-      let node = layoutRef.current?.parentElement ?? null;
-      node;
-      node = node.parentElement
-    ) {
-      if (node.scrollHeight > node.clientHeight + 1) {
-        node.scrollTop = 0;
-        break;
-      }
+    else {
+      const sheet = layoutRef.current?.closest(".split-editor-sheet");
+      if (sheet) sheet.scrollTop = 0;
     }
   }, [isLibraryOpen, state.selectedWeekday]);
 
@@ -264,16 +251,19 @@ export function SplitManager({
 
   function openSplit(target: WorkoutSplitTemplate) {
     cancelRename();
+    const focused = document.activeElement;
+    openerRef.current = focused instanceof HTMLElement && focused.matches("button[data-split-folder]") ? focused : null;
     state.selectSplit(target.id);
     setIsReorderDaysOpen(false);
     setIsLibraryOpen(false);
   }
 
-  function renameFromLibrary(target: WorkoutSplitTemplate) {
-    state.selectSplit(target.id);
-    setIsLibraryOpen(false);
-    startRename(target);
+  function closeSplit() {
+    setIsLibraryOpen(true);
+    const opener = openerRef.current;
+    requestAnimationFrame(() => opener?.focus({ preventScroll: true }));
   }
+
   const saveFeedbackAction = failedSaveKey ? {
     label: feedback?.tone === "info" ? "Review changes" : "Retry",
     onClick: () => requestSave(failedSaveKey),
@@ -303,29 +293,7 @@ export function SplitManager({
     />
   );
 
-  if (isLibraryOpen) {
-    return (
-      <div ref={layoutRef}>
-      <InlineFeedback feedback={feedback} action={saveFeedbackAction} className="mb-4" />
-      <SplitLibrary
-        splits={state.splits}
-        activeSplitId={state.activeSplitId}
-        unsavedSplitIds={state.unsavedSplitIds}
-        isBusy={state.isSaving}
-        onOpen={openSplit}
-        onActivate={(target) => void state.activateSplit(target.id ?? "")}
-        onRename={renameFromLibrary}
-        onCopy={(target) => void state.copySplit(target)}
-        onDelete={requestDeleteSplit}
-        onCreate={() => void state.createSplit()}
-      />
-      {deleteDialog}
-      {restConfirmation}
-      </div>
-    );
-  }
-
-  return (
+  const editor = (
     <div ref={layoutRef} className={splitStyles.splitLayout}>
       <section aria-label="Weekly split" className={splitStyles.splitSummary}>
         {/* Completed edits save automatically; the header only reports progress. */}
@@ -400,18 +368,6 @@ export function SplitManager({
                     strokeWidth={1.9}
                   />
                   Reorder days
-                </button>
-                <button
-                  type="button"
-                  className={splitStyles.actionMenuItem}
-                  onClick={() => {
-                    void state.createSplit();
-                    close();
-                  }}
-                  disabled={state.isSaving}
-                >
-                  <Plus className={splitStyles.inlineIcon} strokeWidth={1.9} />
-                  New split
                 </button>
                 <div className={splitStyles.actionMenuDivider} />
                 {!isSelectedActive ? (
@@ -528,8 +484,31 @@ export function SplitManager({
           setIsReorderExercisesOpen(false);
         }}
       />
+    </div>
+  );
+
+  return (
+    <>
+      {isLibraryOpen ? <InlineFeedback feedback={feedback} action={saveFeedbackAction} className="mb-4" /> : null}
+      <SplitLibrary
+        splits={state.splits}
+        activeSplitId={state.activeSplitId}
+        unsavedSplitIds={state.unsavedSplitIds}
+        isBusy={state.isSaving}
+        onOpen={openSplit}
+        onCreate={() => void state.createSplit()}
+      />
+      <LegacyDialog
+        open={!isLibraryOpen}
+        onOpenChange={(open) => { if (!open) closeSplit(); }}
+        title={selectedName}
+        overlayClassName="fixed inset-0 z-[74] flex items-end justify-center bg-black/40"
+        contentClassName="training-sheet split-editor-sheet h-[75dvh] w-full max-w-[54rem] border"
+      >
+        {editor}
+      </LegacyDialog>
       {restConfirmation}
       {deleteDialog}
-    </div>
+    </>
   );
 }

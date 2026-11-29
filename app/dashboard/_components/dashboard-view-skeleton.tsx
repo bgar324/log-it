@@ -102,10 +102,6 @@ export function DashboardViewSkeleton({ kind }: DashboardViewSkeletonProps) {
                 </div>
               ))}
             </div>
-            <p className={homeStyles.activityNote}>
-              <SkeletonLine className="h-[1lh] w-full" />
-              <SkeletonLine className="h-[1lh] w-1/3 min-[380px]:hidden" />
-            </p>
           </section>
         </div>
         <section className={homeStyles.plan}>
@@ -199,13 +195,10 @@ export function DashboardViewSkeleton({ kind }: DashboardViewSkeletonProps) {
         <ul className={splitStyles.libraryGrid}>
           {Array.from({ length: 3 }, (_, index) => (
             <li key={index} className={splitStyles.folderShell}>
-              <div className={splitStyles.folderBody}>
-                <div className={splitStyles.folderOpen}>
-                  <SplitFolderArtwork variant="inactive" />
-                  <span className={splitStyles.folderName}><SkeletonLine className="h-[1lh] w-20" /></span>
-                  <span className={splitStyles.folderMeta}><SkeletonLine className="h-[1lh] w-24" /></span>
-                </div>
-                <span className={splitStyles.folderMenuButton}><SkeletonLine className="h-4 w-4" /></span>
+              <div className={splitStyles.folderOpen}>
+                <SplitFolderArtwork variant="inactive" />
+                <span className={splitStyles.folderName}><SkeletonLine className="h-[1lh] w-20" /></span>
+                <span className={splitStyles.folderMeta}><SkeletonLine className="h-[1lh] w-24" /></span>
               </div>
             </li>
           ))}
@@ -227,18 +220,9 @@ export function HistorySkeleton() {
   return (
     <div className={historyStyles.root} aria-hidden="true">
       <div className={historyStyles.header}>
-        <div className={historyStyles.monthHeaderRow}>
-          <h2 className={historyStyles.monthTitle}><SkeletonLine className="h-[1lh] w-[7em] max-w-full" /></h2>
-          <div className={historyStyles.monthNavigation}>
-            <span
-              className={`${styles.skeletonBlock} ${historyStyles.skeletonMonthButton}`}
-            />
-            <span
-              className={`${styles.skeletonBlock} ${historyStyles.skeletonMonthButton}`}
-            />
-          </div>
-        </div>
-        <p className={historyStyles.contextLine}><SkeletonLine className="h-[1lh] w-[15rem] max-w-full" /></p>
+        <h2 className={historyStyles.monthTitle}>
+          <span className={historyStyles.monthTrigger}><SkeletonLine className="h-[1lh] w-[8em] max-w-full" /></span>
+        </h2>
       </div>
       <div className={historyStyles.skeletonStrip}>
         <div className={historyStyles.stripContent}>

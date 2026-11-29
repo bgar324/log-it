@@ -53,25 +53,6 @@ export function monthKeyLabel(monthKey: string) {
     : monthKey;
 }
 
-/**
- * Calendar arithmetic on the key itself. Stepping a month has to cross year
- * boundaries and land on months with nothing recorded in them, which is why
- * the walk is over month numbers rather than over a `Date` built from a day.
- */
-export function shiftMonthKey(monthKey: string, months: number) {
-  const [year, month] = monthKey.split("-").map(Number);
-
-  if (!year || !month) {
-    return monthKey;
-  }
-
-  const absolute = year * 12 + (month - 1) + months;
-  const shiftedYear = Math.floor(absolute / 12);
-  const shiftedMonth = absolute - shiftedYear * 12 + 1;
-
-  return `${String(shiftedYear).padStart(4, "0")}-${String(shiftedMonth).padStart(2, "0")}`;
-}
-
 export function monthYearLabel(dateKey: string) {
   const date = toDate(dateKey);
 

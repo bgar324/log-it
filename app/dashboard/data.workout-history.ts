@@ -90,18 +90,33 @@ export async function loadWorkoutLifetimeTotals(userId: string) {
   }
 }
 
+async function loadRecordedMonthKeys(userId: string) {
+  const rows = await prisma.$queryRaw<{ monthKey: string }[]>`
+    SELECT DISTINCT to_char("performedAt", 'YYYY-MM') AS "monthKey"
+    FROM "WorkoutLog"
+    WHERE "userId" = ${userId}
+    ORDER BY "monthKey"
+  `;
+  return rows.map(({ monthKey }) => monthKey);
+}
+
 export async function loadWorkoutHistorySection(
   userId: string,
   weightUnit: WeightUnit,
   request: WorkoutHistoryRequest = EMPTY_WORKOUT_HISTORY_REQUEST,
 ) {
-  const [page, lifetime] = await Promise.all([
+  const [page, lifetime, recordedMonthKeys] = await Promise.all([
     loadWorkoutLogPage(userId, {
       offset: request.offset,
       limit: WORKOUT_HISTORY_PAGE_SIZE,
       filters: request.filters,
     }),
     loadWorkoutLifetimeTotals(userId),
+    // The training picker needs the full month index, not the full workout
+    // history. Subsequent pages retain the index from the first response.
+    request.offset === 0 && !hasWorkoutHistoryFilters(request.filters)
+      ? loadRecordedMonthKeys(userId)
+      : undefined,
   ]);
   const logSummaries = mapWorkoutSummaries(page.logs, weightUnit, {
     monthLabel,
@@ -145,6 +160,7 @@ export async function loadWorkoutHistorySection(
       nextOffset,
       hasMore: nextOffset < page.totalCount,
       workoutTypes: page.workoutTypes,
+      recordedMonthKeys,
       // Lifetime totals travel with this view so the workouts summary is never
       // blank on a direct link; `totalCount` above follows the active filters.
       lifetime,

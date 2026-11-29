@@ -70,6 +70,24 @@
   background: var(--surface);
 }
 
+.training-sheet {
+  --sheet-top-inset: 0.5rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding-inline: 1rem;
+  padding-bottom: calc(1rem + env(safe-area-inset-bottom));
+}
+
+:root:has([data-training-design="true"]) .split-editor-sheet {
+  border-radius: var(--app-radius) var(--app-radius) 0 0;
+}
+
+@media (width < 900px) {
+  :root:has([data-training-design="true"]) .training-sheet {
+    border-radius: var(--app-radius) var(--app-radius) 0 0;
+  }
+}
+
 :root:has([data-training-design="true"]) .auth-popover-content {
   border-radius: 16px;
   border-color: var(--app-line);

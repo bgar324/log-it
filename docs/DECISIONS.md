@@ -172,4 +172,4 @@ The October 4, 2026 recorded-data replay had 277 held-out targets across 79 exer
 
 The owner removed Sonner after reviewing the top-positioned workout-save feedback. Request progress belongs on the initiating control, ordinary success is visible in updated data or the unchanged return navigation, and errors remain beside the relevant form. Workout and split deletion use the existing dialog boundary instead of transient confirmation notifications; pending requests block dismissal and failed deletion remains retryable.
 
-PR feedback survives successful navigation as one compact account/workout-associated browser-session summary. It uses the API's actual returned records, converts pounds only for display, and cannot make an accepted save fail when storage is unavailable. The next accepted save replaces it even when there are no new records. This adds no backend model or durable PR history.
+Workout saves do not show a browser-session personal-record summary. The normal return route confirms a successful save.

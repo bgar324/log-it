@@ -2,12 +2,22 @@ import "./dom";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { act, useLayoutEffect, useState } from "react";
-import { AppTopBar } from "@/app/components/app-nav";
 import { SplitManager } from "@/app/dashboard/split-manager";
 import { createDefaultSplit } from "@/app/dashboard/data.empty";
 import type { WorkoutSplitTemplate } from "@/lib/workout-splits/shared";
 import { useSplitLibraryState, type SplitLibraryState } from "@/app/hooks/use-split-library-state";
-import { render, type Mounted } from "./render";
+import { render as renderRoot, type Mounted } from "./render";
+
+async function render(element: Parameters<typeof renderRoot>[0]): Promise<Mounted> {
+  const mounted = await renderRoot(element);
+  const all = (selector: string) => Array.from(document.body.querySelectorAll<HTMLElement>(selector));
+  return {
+    ...mounted,
+    container: document.body,
+    all,
+    findByText: (selector, text) => all(selector).find(node => node.textContent?.includes(text)),
+  };
+}
 
 /** A split whose every day is a real workout, so the editor is not a rest day. */
 function trainingSplit(
@@ -28,11 +38,15 @@ function trainingSplit(
 
 function SplitScreen({ initialSplit, initialSplits, persistChanges = false }: { initialSplit: WorkoutSplitTemplate; initialSplits: WorkoutSplitTemplate[]; persistChanges?: boolean }) {
   const [libraryOpen, setLibraryOpen] = useState(true);
-  return <>
-    <AppTopBar title="Splits" onBack={libraryOpen ? undefined : () => setLibraryOpen(true)} />
-    <SplitManager initialSplit={initialSplit} initialSplits={initialSplits} persistChanges={persistChanges}
-      libraryOpen={libraryOpen} onLibraryOpenChange={setLibraryOpen} />
-  </>;
+  return (
+    <SplitManager
+      initialSplit={initialSplit}
+      initialSplits={initialSplits}
+      persistChanges={persistChanges}
+      libraryOpen={libraryOpen}
+      onLibraryOpenChange={setLibraryOpen}
+    />
+  );
 }
 
 test("the split library is the root, with creation last and opening separate from activation", async () => {
@@ -49,15 +63,15 @@ test("the split library is the root, with creation last and opening separate fro
     await mounted.click(otherFolder);
 
     // Opening a folder lands directly in its day editor.
-    assert.ok(mounted.container.querySelector('[aria-label="Weekly split"]'));
+    assert.ok(mounted.container.querySelector('[role="dialog"] [aria-label="Weekly split"]'));
+    assert.ok(mounted.container.contains(otherFolder), "opening the sheet does not replace the folder grid");
     assert.ok(mounted.findByText("h2", "Plan B"));
     assert.ok(mounted.container.querySelector('nav[aria-label="Choose a day to edit"]'));
     assert.equal(mounted.container.querySelector("[data-split-day]"), null);
     assert.equal(mounted.container.querySelector('button[aria-label="Back to week"]'), null);
 
-    const back = mounted.container.querySelector<HTMLButtonElement>('header button[aria-label="Back to splits"]');
-    assert.ok(back);
-    await mounted.click(back);
+    await act(async () => document.dispatchEvent(new window.KeyboardEvent("keydown", { key: "Escape", bubbles: true })));
+    assert.equal(mounted.container.querySelector('.split-editor-sheet[data-state="open"]'), null);
     assert.equal(mounted.container.querySelector('[data-split-folder][aria-current="true"]')?.getAttribute("data-split-folder"), "plan-a");
   } finally { mounted.unmount(); }
 });
@@ -75,7 +89,7 @@ test("day edits stay dirty across a trip back to the library and only the open s
     const exerciseCount = mounted.all('input[aria-label="Exercise name"]').length;
     assert.equal(exerciseCount, 1);
 
-    await mounted.click(mounted.container.querySelector<HTMLButtonElement>('header button[aria-label="Back to splits"]')!);
+    await act(async () => document.dispatchEvent(new window.KeyboardEvent("keydown", { key: "Escape", bubbles: true })));
     const dirtyFolder = mounted.container.querySelector('[data-split-folder="plan-b"]');
     const cleanFolder = mounted.container.querySelector('[data-split-folder="plan-a"]');
     assert.match(dirtyFolder?.getAttribute("aria-label") ?? "", /Unsaved changes\./);
@@ -298,7 +312,7 @@ test("Apply order from Split options immediately persists moved workouts", async
   await withAutosave(async ({ mounted, submitted }) => {
     await mounted.click(requiredElement<HTMLButtonElement>(mounted.container, 'button[aria-label="Split options"]'));
     await mounted.click(visibleButton("Reorder days"));
-    const dialog = requiredElement<HTMLElement>(document.body, '[role="dialog"]');
+    const dialog = requiredElement<HTMLElement>(document.body, '[role="dialog"]:not(.split-editor-sheet)');
     await mounted.click(requiredElement<HTMLButtonElement>(dialog, 'button[aria-label="Select Push from Monday to move"]'));
     await mounted.click(requiredElement<HTMLButtonElement>(dialog, 'button[aria-label="Move Push to Tuesday"]'));
     assert.equal(submitted.length, 0, "dialog changes stay local until Apply order");
@@ -313,7 +327,7 @@ test("Apply order from Split options immediately persists reordered exercises", 
   await withAutosave(async ({ mounted, submitted }) => {
     await mounted.click(requiredElement<HTMLButtonElement>(mounted.container, 'button[aria-label="Split options"]'));
     await mounted.click(visibleButton("Reorder exercises"));
-    const dialog = requiredElement<HTMLElement>(document.body, '[role="dialog"]');
+    const dialog = requiredElement<HTMLElement>(document.body, '[role="dialog"]:not(.split-editor-sheet)');
     await mounted.click(requiredElement<HTMLButtonElement>(dialog, 'button[aria-label="Select Bench press from position 1 to move"]'));
     await mounted.click(requiredElement<HTMLButtonElement>(dialog, 'button[aria-label="Move Bench press to position 2"]'));
     assert.equal(submitted.length, 0);
@@ -406,7 +420,7 @@ test("moving a day preserves a stored exercise whose name is temporarily empty",
     await blurInput(input);
     await mounted.click(requiredElement<HTMLButtonElement>(mounted.container, 'button[aria-label="Split options"]'));
     await mounted.click(visibleButton("Reorder days"));
-    const dialog = requiredElement<HTMLElement>(document.body, '[role="dialog"]');
+    const dialog = requiredElement<HTMLElement>(document.body, '[role="dialog"]:not(.split-editor-sheet)');
     await mounted.click(requiredElement<HTMLButtonElement>(dialog, 'button[aria-label="Select Push from Monday to move"]'));
     await mounted.click(requiredElement<HTMLButtonElement>(dialog, 'button[aria-label="Move Push to Tuesday"]'));
     await mounted.click(visibleButton("Apply order", dialog));

@@ -1,12 +1,13 @@
 "use client";
 
-import { ChevronLeft, ChevronRight } from "lucide-react";
-import { useEffect, useMemo, useRef, useSyncExternalStore } from "react";
+import { ChevronDown, X } from "lucide-react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { LegacyDialog } from "@/app/components/ui/legacy-dialog";
 import type {
   DashboardClientData,
   DashboardWorkoutFilters,
 } from "../dashboard-types";
-import { countLabel, type WorkoutTableRow } from "../dashboard-client.shared";
+import type { WorkoutTableRow } from "../dashboard-client.shared";
 import { DashboardDaySessions } from "./dashboard-day-sessions";
 import { DashboardDayStrip, type RecordedDay } from "./dashboard-day-strip";
 import {
@@ -14,7 +15,6 @@ import {
   MONTH_KEY_PATTERN,
   monthKeyLabel,
   monthKeyOf,
-  shiftMonthKey,
 } from "./dashboard-history.dates";
 import { historyStyles } from "./dashboard-history.styles";
 import { HistorySkeleton } from "./dashboard-view-skeleton";
@@ -30,12 +30,14 @@ export type WorkoutFiltersControlProps = {
 
 export type DashboardWorkoutsViewProps = {
   workoutMonths: DashboardClientData["workoutMonths"];
+  /** All months with a workout, including months not yet paged in. */
+  recordedMonthKeys?: readonly string[];
   lifetime: DashboardClientData["workoutHistory"]["lifetime"];
   displayWeightUnit: DashboardClientData["user"]["preferredWeightUnit"];
   /** The signed-in account, so cached session details stay account-scoped. */
   userId: string;
   filters: DashboardWorkoutFilters;
-  /** The user's today, so "next month" stops at the month they live in. */
+  /** The user's today, so the picker cannot open future months. */
   asOfDate?: string;
   isLoading?: boolean;
   isLoadingMore?: boolean;
@@ -188,6 +190,8 @@ function indexLoadedHistory(
 
 const NO_DAYS: readonly RecordedDay[] = [];
 
+const MONTH_LABELS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
 const HISTORY_SELECTION_CHANGE = "logit-history-selection-change";
 
 function subscribeToHistorySelection(notify: () => void) {
@@ -210,11 +214,8 @@ function bookmarkedMonthSnapshot() {
 }
 
 /**
- * History as one month of the days you actually trained: the month you are
- * looking at with an arrow either side of it, its recorded days in a
- * horizontal scroller running oldest to newest, and everything logged on the
- * selected one. Days with nothing in them are not drawn, so scrolling moves
- * through sessions instead of through empty squares.
+ * History shows one month at a time. The month picker jumps between months;
+ * the day strip only includes days with recorded sessions.
  *
  * The month and the day live in the address bar and nowhere else, so reloading,
  * returning from an edit, or the loader delivering another page all land on the
@@ -222,6 +223,7 @@ function bookmarkedMonthSnapshot() {
  */
 export function DashboardWorkoutsView({
   workoutMonths,
+  recordedMonthKeys,
   displayWeightUnit,
   userId,
   asOfDate,
@@ -233,6 +235,10 @@ export function DashboardWorkoutsView({
   onRetry,
 }: DashboardWorkoutsViewProps) {
   const history = useMemo(() => indexLoadedHistory(workoutMonths), [workoutMonths]);
+  const recordedMonths = useMemo(
+    () => recordedMonthKeys ? new Set(recordedMonthKeys) : history.byMonth,
+    [recordedMonthKeys, history.byMonth],
+  );
   const bookmarkedDay = useSyncExternalStore(
     subscribeToHistorySelection,
     bookmarkedDaySnapshot,
@@ -257,6 +263,9 @@ export function DashboardWorkoutsView({
     (bookmarkedDay ? monthKeyOf(bookmarkedDay) : null) ??
     history.newestMonth ??
     latestMonth;
+  const [pickerYear, setPickerYear] = useState<string | null>(null);
+  const [monthPickerOpen, setMonthPickerOpen] = useState(false);
+  const monthTrigger = useRef<HTMLButtonElement>(null);
 
   // Older months live on later server pages, so a month is only finished when
   // the loader has nothing left or has already reached past it. Anything less
@@ -321,26 +330,7 @@ export function DashboardWorkoutsView({
   const selectedDay =
     monthDays.find((day) => day.date === bookmarkedDay) ?? monthDays.at(-1) ?? null;
 
-  let monthWorkouts = 0;
-  let monthSets = 0;
-
-  for (const day of monthDays) {
-    for (const workout of day.workouts) {
-      monthWorkouts += 1;
-      monthSets += workout.setCount;
-    }
-  }
-
-  let contextLine: string | null = null;
-
-  if (!monthComplete) {
-    contextLine = monthWorkouts > 0 ? "Still loading this month." : null;
-  } else if (monthWorkouts > 0) {
-    contextLine = `${countLabel(monthWorkouts, "workout")}, ${countLabel(
-      monthSets,
-      "set",
-    )} this month.`;
-  }
+  const isLoadingRemainingDays = !monthComplete && monthDays.length > 0;
 
   let emptyMessage: string | null = null;
 
@@ -354,9 +344,24 @@ export function DashboardWorkoutsView({
     }
   }
 
-  // With pages still to come an earlier month may yet arrive; once the loader
-  // is exhausted its oldest month is where the history starts.
-  const earliestMonth = hasMore ? null : (history.oldestMonth ?? selectedMonth);
+  const earliestMonth = recordedMonthKeys?.[0] ?? (hasMore ? null : history.oldestMonth);
+  const selectedYear = selectedMonth.slice(0, 4);
+  const years: string[] = [];
+  for (const key of recordedMonths.keys()) {
+    if (key > latestMonth) break;
+    const year = key.slice(0, 4);
+    if (years.at(-1) !== year) years.push(year);
+  }
+  const openingYear = years.includes(selectedYear) ? selectedYear : years.at(-1);
+  const displayedYear = pickerYear ?? openingYear;
+  const yearIndex = displayedYear ? years.indexOf(displayedYear) : -1;
+  const previousYear = yearIndex > 0 ? years[yearIndex - 1] : undefined;
+  const nextYear = yearIndex >= 0 ? years[yearIndex + 1] : undefined;
+
+  function closeMonthPicker() {
+    setMonthPickerOpen(false);
+    requestAnimationFrame(() => monthTrigger.current?.focus({ preventScroll: true }));
+  }
 
   function select(monthKey: string, day: string | null) {
     // `replaceState` keeps the month and day recoverable on reload or on
@@ -378,45 +383,81 @@ export function DashboardWorkoutsView({
   return (
     <div className={historyStyles.root}>
       <header className={historyStyles.header}>
-        <div className={historyStyles.monthHeaderRow}>
-          <h2 className={historyStyles.monthTitle}>
-            <span key={selectedMonth} className={historyStyles.monthTitleMotion}>
+        <h2 className={historyStyles.monthTitle}>
+          {openingYear ? (
+            <button
+              ref={monthTrigger}
+              type="button"
+              className={historyStyles.monthTrigger}
+              aria-label={`Choose month: ${monthKeyLabel(selectedMonth)}`}
+              aria-haspopup="dialog"
+              aria-expanded={monthPickerOpen}
+              onClick={() => {
+                setPickerYear(openingYear);
+                setMonthPickerOpen(true);
+              }}
+            >
               {monthKeyLabel(selectedMonth)}
-            </span>
-          </h2>
-          <div className={historyStyles.monthNavigation}>
-            <button
-              type="button"
-              aria-label="Previous month"
-              className={historyStyles.monthButton}
-              disabled={earliestMonth !== null && selectedMonth <= earliestMonth}
-              onClick={() => select(shiftMonthKey(selectedMonth, -1), null)}
-            >
-              <ChevronLeft
-                aria-hidden="true"
-                className={historyStyles.monthIcon}
-                strokeWidth={1.9}
-              />
+              <ChevronDown aria-hidden="true" className="size-4 shrink-0 text-[var(--muted)]" />
             </button>
-            <button
-              type="button"
-              aria-label="Next month"
-              className={historyStyles.monthButton}
-              disabled={selectedMonth >= latestMonth}
-              onClick={() => select(shiftMonthKey(selectedMonth, 1), null)}
-            >
-              <ChevronRight
-                aria-hidden="true"
-                className={historyStyles.monthIcon}
-                strokeWidth={1.9}
-              />
-            </button>
-          </div>
-        </div>
-        {contextLine ? (
-          <p className={historyStyles.contextLine}>{contextLine}</p>
+          ) : (
+            <span className="inline-flex min-h-11 items-center">{monthKeyLabel(selectedMonth)}</span>
+          )}
+        </h2>
+        {isLoadingRemainingDays ? (
+          <p className={historyStyles.contextLine}>Still loading this month.</p>
         ) : null}
       </header>
+
+      <LegacyDialog
+        open={monthPickerOpen}
+        onOpenChange={(open) => { if (!open) closeMonthPicker(); }}
+        title="Choose month"
+        overlayClassName={historyStyles.monthSheetOverlay}
+        contentClassName={historyStyles.monthSheet}
+      >
+        <div className="grid grid-cols-[2.75rem_1fr_2.75rem] items-center">
+          <div className="col-start-2 grid grid-cols-3 items-center justify-items-center">
+            {previousYear ? (
+              <button type="button" className={`${historyStyles.monthYearAction} col-start-1 row-start-1`}
+                onClick={() => setPickerYear(previousYear)}>{previousYear}</button>
+            ) : null}
+            <span className="col-start-2 row-start-1 text-lg font-medium tabular-nums" aria-live="polite">{displayedYear}</span>
+            {nextYear ? (
+              <button type="button" className={`${historyStyles.monthYearAction} col-start-3 row-start-1`}
+                onClick={() => setPickerYear(nextYear)}>{nextYear}</button>
+            ) : null}
+          </div>
+          <button type="button" className={historyStyles.monthSheetClose} aria-label="Close month picker" onClick={closeMonthPicker}>
+            <X aria-hidden="true" className="size-5" />
+          </button>
+        </div>
+        {displayedYear ? (
+          <div className="grid grid-cols-3 gap-2">
+            {MONTH_LABELS.map((label, index) => {
+              const key = `${displayedYear}-${String(index + 1).padStart(2, "0")}`;
+              const hasWorkouts = recordedMonths.has(key);
+              return (
+                <button
+                  key={key}
+                  type="button"
+                  className={historyStyles.monthChoice}
+                  aria-label={`${monthKeyLabel(key)}${hasWorkouts ? ", workouts recorded" : ""}`}
+                  aria-current={key === selectedMonth ? "date" : undefined}
+                  disabled={key > latestMonth || (earliestMonth !== null && key < earliestMonth)}
+                  onClick={() => {
+                    if (key !== selectedMonth) select(key, null);
+                    closeMonthPicker();
+                  }}
+                >
+                  {label}
+                  {hasWorkouts ? <span aria-hidden="true" className="absolute bottom-1.5 size-1 rounded-full bg-current" /> : null}
+                </button>
+              );
+            })}
+          </div>
+        ) : null}
+      </LegacyDialog>
 
       {monthDays.length > 0 ? (
         <DashboardDayStrip

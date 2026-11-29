@@ -11,7 +11,6 @@ import {
 } from "@/app/components/ui/popover";
 import { InlineFeedback, type Feedback } from "@/app/components/inline-feedback";
 import { DeleteConfirmDialog } from "@/app/components/delete-confirm-dialog";
-import { forgetWorkoutPersonalRecords } from "@/app/workouts/workout-personal-records";
 import { invalidateWorkoutDetails } from "@/app/dashboard/workout-detail-cache";
 import posthog from "posthog-js";
 import { copyTextToClipboard } from "@/lib/clipboard";
@@ -80,7 +79,6 @@ export function WorkoutDetailActions({
         throw new Error(payload && typeof payload === "object" && "error" in payload && typeof payload.error === "string" ? payload.error : "Unable to delete workout.");
       }
       invalidateWorkoutDetails(workoutId);
-      forgetWorkoutPersonalRecords(workoutId);
       posthog.capture("workout_deleted");
       router.push("/dashboard?view=workouts");
       router.refresh();

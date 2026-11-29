@@ -4,7 +4,6 @@ import Link from "next/link";
 import { Pencil } from "lucide-react";
 import type { WeightUnit } from "@/lib/weight-unit";
 import { workoutReturnQueryForDay } from "@/app/workouts/workout-return";
-import { WorkoutPersonalRecords } from "@/app/workouts/workout-personal-records";
 import { styles } from "../dashboard.styles";
 import { useWorkoutDetails } from "../_hooks/use-workout-details";
 import type { WorkoutDetailState } from "../workout-detail-cache";
@@ -50,7 +49,6 @@ export function DashboardDaySessions({ day, weightUnit, userId }: DashboardDaySe
                 />
               </Link>
             </header>
-            <WorkoutPersonalRecords userId={userId} workoutId={workout.id} weightUnit={weightUnit} />
 
             <div aria-busy={!details[workout.id] || details[workout.id].status === "loading"}>
             {!details[workout.id] || details[workout.id].status === "loading" ? <span role="status" className="sr-only">Loading session details…</span> : null}

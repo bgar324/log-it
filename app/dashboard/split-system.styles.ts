@@ -2,7 +2,6 @@ import {
   actionChip,
   actionIcon,
   actionIconDanger,
-  actionIconQuiet,
   actionMenuRow,
   actionMenuRowDanger,
 } from "@/app/components/action.styles";
@@ -31,8 +30,6 @@ const splitTokens =
  * base of the same family, it does so through a `data-` or `aria-` variant,
  * whose selector carries the specificity to win.
  */
-const splitPanel =
-  `${splitTokens} rounded-[var(--split-radius)] border border-[var(--split-border)] bg-[var(--split-raised)]`;
 /** A tinted well: the quiet fill used for inline fields inside a panel. */
 const splitWell = "bg-[color-mix(in_srgb,var(--text)_5%,transparent)]";
 
@@ -42,23 +39,20 @@ export const splitStyles = {
   libraryGrid:
     "m-0 grid list-none grid-cols-2 gap-x-6 gap-y-8 p-0 min-[620px]:grid-cols-3 min-[1100px]:grid-cols-4",
   folderShell: "relative flex min-w-0 flex-col items-center",
-  folderBody: "relative w-full max-w-[14rem]",
   folderOpen:
     "mx-auto flex w-full max-w-[14rem] min-w-0 cursor-pointer select-none flex-col items-center gap-2 border-0 bg-transparent p-0 pb-1 text-center [touch-action:manipulation] [-webkit-touch-callout:none] disabled:cursor-wait disabled:opacity-50",
   folderArtwork: "block h-auto w-full overflow-visible",
   folderName: "max-w-full truncate text-[1rem] font-[520] leading-[1.3] text-[var(--text)]",
   folderMeta: "min-h-4 text-[0.75rem] leading-[1.35] text-[var(--muted)]",
-  folderMenuButton:
-    `${actionIconQuiet} absolute right-0 top-[1.4rem] data-[active=true]:text-[var(--bg)]`,
 
   // ------------------------------------------------------------------- plan
   // One column at every width: opening a folder lands straight in the day
   // editor, so there is no second column to place and no week page in between.
   splitLayout:
-    `${splitTokens} mx-auto flex w-full min-w-0 max-w-[52rem] flex-col gap-[0.85rem]`,
+    `${splitTokens} mx-auto flex w-full min-w-0 max-w-[52rem] flex-col`,
   // Split identity and options stay reachable; completed edits autosave.
   splitSummary:
-    "sticky top-0 z-20 flex min-w-0 flex-col gap-[0.35rem] bg-[var(--bg)] pb-[0.55rem] pt-[0.3rem]",
+    "sticky top-0 z-20 flex min-w-0 flex-col gap-[0.35rem] bg-[var(--surface)] pb-3 pt-5",
   /** Title (or rename field) left, options right. */
   splitSummaryHead: "flex min-w-0 items-center justify-between gap-[0.6rem]",
   planTitle:
@@ -73,15 +67,14 @@ export const splitStyles = {
   // one soft group for the day you picked. No dialog, no scroll lock, no save
   // of its own — the header above owns saving.
   dayEditor: "flex min-w-0 flex-col gap-[0.7rem]",
-  dayStrip: `relative ${daySelectorStyles.strip}`,
+  dayStrip: `relative ${daySelectorStyles.strip} [mask-image:linear-gradient(to_right,transparent,black_var(--day-fade-left,0px),black_calc(100%_-_var(--day-fade-right,0px)),transparent)]`,
   dayStripContent: daySelectorStyles.track,
   // Same History control, wider only to accommodate workout names.
   dayStripItem: `${daySelectorStyles.button} min-w-[4.5rem] max-w-[9rem] px-3`,
   dayStripWeekday: daySelectorStyles.weekday,
   dayStripTitle: `${daySelectorStyles.value} max-w-full truncate`,
 
-  dayPanel:
-    `${splitPanel} flex min-w-0 flex-col gap-[0.6rem] p-[0.85rem] min-[620px]:p-[1rem]`,
+  dayPanel: "flex min-w-0 flex-col",
   dayPanelHead: "flex min-w-0 items-center gap-[0.4rem]",
   dayPanelIdentity: "flex min-w-0 flex-1 flex-col gap-[0.12rem]",
   // The workout name is the day's title and its only text field: it looks like
@@ -118,8 +111,6 @@ export const splitStyles = {
   actionMenuItem: actionMenuRow,
   actionMenuDangerItem: actionMenuRowDanger,
   actionMenuDivider: "my-[0.1rem] h-px bg-[var(--split-border)]",
-  actionMenuNote:
-    "m-0 px-[0.85rem] py-[0.3rem] text-[0.75rem] leading-[1.3] text-[var(--muted)]",
 
   inlineIcon: "h-[0.92rem] w-[0.92rem]",
   emptyState:

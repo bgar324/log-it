@@ -417,7 +417,9 @@ export function DashboardClient({
           workoutMonths: options.append
             ? mergeWorkoutMonthPages(current.workoutMonths, pageMonths)
             : pageMonths,
-          workoutHistory: pageHistory,
+          workoutHistory: options.append
+            ? { ...pageHistory, recordedMonthKeys: current.workoutHistory.recordedMonthKeys }
+            : pageHistory,
         }));
         setAppliedWorkoutFilters(options.filters);
         loadedViewsRef.current.add("workouts");
@@ -586,8 +588,6 @@ export function DashboardClient({
       sidebarCollapsed={sidebarCollapsed}
       onToggleSidebar={() => setSidebarCollapsed((collapsed) => !collapsed)}
       onNavigate={navigateToView}
-      onHeaderBack={!workspaceEnabled && activeView === "split" && !splitLibraryOpen
-        ? () => setSplitLibraryOpen(true) : undefined}
       renderHeaderAccessory={() =>
         workspaceEnabled && activeView === "workouts" ? (
           <WorkspaceWorkoutFiltersControl
@@ -627,6 +627,7 @@ export function DashboardClient({
           {!workspaceEnabled && activeViewIsLoading && !loadedViews.has("workouts") ? <span role="status" className="sr-only">Loading history…</span> : null}
           <WorkoutsView
             workoutMonths={dashboardData.workoutMonths}
+            recordedMonthKeys={dashboardData.workoutHistory.recordedMonthKeys}
             asOfDate={dashboardData.overview.asOfDate}
             lifetime={dashboardData.workoutHistory.lifetime}
             displayWeightUnit={displayWeightUnit}

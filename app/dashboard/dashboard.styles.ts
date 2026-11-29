@@ -226,18 +226,13 @@ export const styles = {
   nutritionMobileStatSecondary:
     "text-[0.72rem] text-[var(--muted)]",
   profileIdentity:
-    "flex items-center gap-4 rounded-[var(--app-radius)] bg-[var(--surface)] p-5",
+    "flex items-center gap-4 py-2",
   profileIdentityText: "min-w-0 flex-1",
   profileName:
     "m-0 text-[1.5rem] leading-[1.15] tracking-[-0.03em] font-[600] text-[var(--text)]",
   profileMeta: "m-[0.4rem_0_0] text-sm leading-relaxed text-[var(--muted)]",
   profileNameRow: "flex min-w-0 items-center gap-[0.35rem]",
   profileEditButton: actionIconQuiet,
-  dangerZone:
-    "flex flex-col items-start gap-2 rounded-[var(--app-radius)] border border-[color-mix(in_srgb,#b13d48_18%,transparent)] bg-[var(--surface)] p-5",
-  dangerZoneTitle:
-    "m-0 text-[1.0625rem] tracking-[-0.02em] font-[540] text-[color-mix(in_srgb,#b13d48_88%,var(--text))]",
-  dangerZoneText: "m-0 text-[0.9375rem] leading-[1.45] text-[var(--muted)]",
   profilePhotoButton:
     "relative flex h-[4.5rem] w-[4.5rem] shrink-0 cursor-pointer items-center justify-center overflow-hidden rounded-[999px] border border-[var(--dashboard-border)] bg-[var(--calendar-active-bg)] bg-cover bg-center text-[var(--text)] disabled:cursor-not-allowed disabled:opacity-60 [&>svg]:h-[1.3rem] [&>svg]:w-[1.3rem]",
   // The label rides on the photo the way social apps do it, clipped by the
@@ -253,7 +248,7 @@ export const styles = {
   buttonInlineIcon: "h-[0.88rem] w-[0.88rem] shrink-0",
   profileSaveButton: actionFilled,
   dialogCancelButton: actionOutline,
-  profileDeleteButton: `${actionDanger} ml-auto`,
+  profileDeleteButton: `${actionQuiet} !text-[color-mix(in_srgb,#b13d48_76%,var(--text))]`,
   // Account rows: label, current value, and an action that opens an inline
   // form. No nested cards, no always-open forms.
   accountRow:

@@ -1,7 +1,6 @@
 .home { display: grid; gap: 24px; min-width: 0; }
 .dateRow { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
 .day { display: flex; align-items: center; gap: 10px; margin: 0; font-size: clamp(32px,8vw,42px); font-weight: 650; line-height: 1.06; letter-spacing: -0.035em; }
-.date { margin: 0; color: var(--muted); text-align: right; font-size: 13px; line-height: 1.4; }
 .mainColumn { display: flex; min-width: 0; flex-direction: column; gap: 24px; }
 .today { display: flex; flex-direction: column; align-items: stretch; gap: 14px; }
 .lead { margin: 0; color: var(--muted); font-size: clamp(25px,6.8vw,33px); line-height: 1.27; font-weight: 450; letter-spacing: -0.03em; }
@@ -15,7 +14,6 @@
 .activity { display: flex; flex-direction: column; gap: 14px; padding: 18px 20px; border-radius: var(--app-radius); background: var(--app-surface); }
 .sectionHead { display: flex; min-height: 32px; align-items: center; justify-content: space-between; gap: 12px; }
 .sectionHead h2 { margin: 0; color: var(--text); font-size: 18px; line-height: 1.2; font-weight: 550; }
-.activityNote { margin: 0; color: var(--muted); font-size: 12px; line-height: 1.5; }
 .plan { display: flex; min-width: 0; flex-direction: column; gap: 14px; align-self: start; border-radius: var(--app-radius); background: var(--surface); padding: 20px; }
 .planList { display: flex; flex-direction: column; }
 .exercise { display: flex; min-width: 0; flex-direction: column; align-items: flex-start; gap: 6px; padding: 14px 0; border-bottom: 1px solid var(--app-line); }

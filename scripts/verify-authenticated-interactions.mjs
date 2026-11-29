@@ -105,8 +105,11 @@ export async function verifyAuthenticatedInteractions(page, { origin, sessionTok
     await go("/dashboard?view=workouts");
     await page.waitForSelector('[aria-label="Recorded days"] button[aria-pressed="true"]');
     assert.equal(await page.$('button[aria-label="Filter workouts"]'), null);
-    assert.ok(await page.$('button[aria-label="Previous month"]'));
-    assert.ok(await page.$('button[aria-label="Next month"]'));
+    await page.click('button[aria-label^="Choose month:"]');
+    await page.waitForSelector('[role="dialog"][data-state="open"]');
+    assert.equal(await page.$$eval('[role="dialog"] button[aria-current="date"]', nodes => nodes.length), 1);
+    await page.keyboard.press("Escape");
+    await page.waitForSelector('[role="dialog"][data-state="open"]', { hidden: true });
     await page.evaluate(() => [...document.querySelectorAll('[aria-label="Recorded days"] button[aria-pressed]')].at(-1)?.click());
     await page.waitForFunction(() => document.querySelector('a[href*="/edit?from=workouts"]'));
     const history = await page.evaluate(() => ({ day: new URLSearchParams(location.search).get("day"), edit: document.querySelector('a[href*="/edit?from=workouts"]').getAttribute("href") }));
@@ -221,6 +224,11 @@ export async function verifyAuthenticatedInteractions(page, { origin, sessionTok
     await page.waitForSelector('.auth-popover-content[data-state="open"]');
     assert.equal(await page.evaluate(() => [...document.querySelectorAll(".auth-popover-content button")].find(node => node.textContent.includes("Rename split"))?.disabled), true);
     await closeMenu();
+    const closeSplit = async () => {
+      await page.keyboard.press("Escape");
+      await page.waitForSelector(".split-editor-sheet", { hidden: true });
+    };
+    await closeSplit();
     await page.click('[data-app-nav="tabbar"] a[href="/dashboard"]');
     await page.waitForSelector('.training-guard-panel[data-state="open"]');
     assert.equal(await page.evaluate(() => document.querySelector(".training-guard-panel").textContent.includes("Discard changes")), false);
@@ -230,20 +238,22 @@ export async function verifyAuthenticatedInteractions(page, { origin, sessionTok
     pending = undefined;
     mode = "fail";
     await page.waitForFunction(() => !document.querySelector(".training-guard-panel"));
-    await page.click('header button[aria-label="Back to splits"]');
     const folders = await page.evaluate(() => [...document.querySelectorAll("button[data-split-folder]")].map(node => ({ id: node.dataset.splitFolder, active: node.getAttribute("aria-current") === "true" })));
     assert.ok(folders.length >= 2, "cross-folder proof requires two existing saved splits");
     const inactive = folders.find(folder => !folder.active);
     const active = folders.find(folder => folder.active);
     await page.click(`button[data-split-folder="${inactive.id}"]`);
+    await closeSplit();
     await page.click('[data-app-nav="tabbar"] a[href="/dashboard"]');
     await page.waitForSelector('.training-guard-panel[data-state="open"]');
     assert.ok(await page.evaluate(() => document.querySelector(".training-guard-panel").textContent.includes("split library")));
     await clickText("Keep editing", ".training-guard-panel");
     await pause(240);
-    await page.click('header button[aria-label="Back to splits"]');
+    await page.tap(`button[data-split-folder="${inactive.id}"]`);
+    await closeSplit();
     await page.click(`button[data-split-folder="${active.id}"]`);
     assert.equal(await page.$eval(workoutField, node => node.value), `${originalType} check`);
+    await closeSplit();
     await page.click('[data-app-nav="tabbar"] a[href="/dashboard"]');
     await page.waitForSelector('.training-guard-panel[data-state="open"]');
     await clickText("Discard changes", ".training-guard-panel");
@@ -253,23 +263,17 @@ export async function verifyAuthenticatedInteractions(page, { origin, sessionTok
     await go("/dashboard?view=split");
     await capture("split-folders");
     const folderSelector = `button[data-split-folder="${inactive.id}"]`;
-    await page.$eval(folderSelector, node => node.scrollIntoView({ block: "center" }));
-    const point = await page.$eval(folderSelector, node => { const b = node.getBoundingClientRect(); return { x: b.x + b.width / 2, y: b.y + b.height / 2 }; });
-    const cdp = await page.target().createCDPSession();
-    try {
-      await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ ...point, radiusX: 2, radiusY: 2 }] });
-      await pause(600);
-      await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
-    } finally { await cdp.detach(); }
+    await page.tap(folderSelector);
+    await page.click('button[aria-label="Split options"]');
     await page.waitForSelector('.auth-popover-content[data-state="open"]');
-    assert.ok(await page.$('[aria-label="Saved splits"]'));
     await clickText("Set active", ".auth-popover-content");
     await page.waitForFunction(() => document.body.textContent.includes("Verification blocked this write."));
     const activation = writes.find(write => write.path === "/api/workout-split" && write.method === "PATCH");
     assert.ok(activation, "Set active must send its own activation request");
     assert.deepEqual(JSON.parse(activation.body), { id: inactive.id, action: "activate" });
+    await closeSplit();
     assert.ok(await page.$eval(`button[data-split-folder="${active.id}"]`, node => node.getAttribute("aria-current") === "true"));
-    record("touch-folder-long-press-and-explicit-activation-failure");
+    record("split-editor-explicit-activation-failure");
 
     for (const width of [390, 1440, 320]) {
       await viewport(width);

@@ -88,16 +88,6 @@ export function DashboardProfileView({ state }: DashboardProfileViewProps) {
             Sign out
           </button>
         </form>
-      </section>
-
-      {/* Irreversible actions get their own tinted, bordered zone so they read
-          as a different class of control from everything above. */}
-      <section className={styles.dangerZone}>
-        <h2 className={styles.dangerZoneTitle}>Danger zone</h2>
-        <p className={styles.dangerZoneText}>
-          Deleting your account removes every workout, split, and nutrition entry.
-          This cannot be undone.
-        </p>
         <DashboardDeleteAccount
           username={state.profile.username}
           className={styles.profileDeleteButton}

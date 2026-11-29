@@ -98,10 +98,9 @@ export async function verifyFeedback(page, { origin, sessionToken, workoutId, ar
     await respond(pending, 200, { id: workoutId, personalRecords: [{ name: "Verification bench press", e1rmLb: 225 }] });
     pending = undefined;
     await page.waitForFunction(() => !location.pathname.endsWith("/edit"));
-    await page.waitForFunction(() => document.body.textContent.includes("Verification bench press"));
+    assert.equal(await page.evaluate(() => document.body.textContent.includes("Verification bench press")), false);
     await assertNoToast();
-    evidence.push({ case: "simulated-save-returns-with-workout-pr-summary" });
-    await page.screenshot({ path: `${artifactDir}/saved-pr.png`, fullPage: true });
+    evidence.push({ case: "simulated-save-returns-without-pr-summary" });
 
     await go("/dashboard");
     await page.evaluate(() => {
@@ -219,24 +218,24 @@ export async function verifyFeedback(page, { origin, sessionToken, workoutId, ar
     evidence.push({ case: "failed-split-save-retains-day-input" });
 
     await go("/dashboard?view=split");
-    await page.waitForSelector('button[aria-label^="Options for "]');
-    await page.click('button[aria-label^="Options for "]');
+    await page.click("button[data-split-folder]");
+    await page.click('button[aria-label="Split options"]');
     await clickText("Delete split");
-    await page.waitForSelector('[role="dialog"]');
+    await page.waitForSelector('[role="dialog"]:not(.split-editor-sheet)');
     await pause(300);
     const beforeSplitCancel = writes.length;
-    await clickText("Cancel", '[role="dialog"]');
+    await clickText("Cancel", '[role="dialog"]:not(.split-editor-sheet)');
     assert.equal(writes.length, beforeSplitCancel);
-    await page.waitForFunction(() => !document.querySelector('[role="dialog"]'));
-    await page.click('button[aria-label^="Options for "]');
+    await page.waitForSelector('[role="dialog"]:not(.split-editor-sheet)', { hidden: true });
+    await page.click('button[aria-label="Split options"]');
     await clickText("Delete split");
-    await page.waitForSelector('[role="dialog"]');
+    await page.waitForSelector('[role="dialog"]:not(.split-editor-sheet)');
     await pause(300);
-    await clickText("Delete", '[role="dialog"]');
+    await clickText("Delete", '[role="dialog"]:not(.split-editor-sheet)');
     await assertFailure();
-    assert.ok(await page.$('[role="dialog"]'));
+    assert.ok(await page.$('[role="dialog"]:not(.split-editor-sheet)'));
     evidence.push({ case: "split-delete-cancel-and-retryable-dialog-error" });
-    await clickText("Cancel", '[role="dialog"]');
+    await clickText("Cancel", '[role="dialog"]:not(.split-editor-sheet)');
     assert.equal(errors.length, 0, `uncaught browser errors: ${errors.join("; ")}`);
     const proof = { evidence, interceptedWrites: writes, uncaughtErrors: errors, forwardedAppWrites: 0 };
     await writeFile(`${artifactDir}/proof.json`, JSON.stringify(proof, null, 2));

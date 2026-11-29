@@ -11,7 +11,7 @@ export const navStyles = {
   titleBack: `${actionIconQuiet} -ml-2 shrink-0`,
   topBarTitle: "m-0 min-w-0 flex-1 text-[2.1rem] font-[650] leading-[1.1] tracking-[-0.03em] min-[900px]:text-[2.5rem]",
   topBarAccessory: "flex shrink-0 items-center gap-2",
-  utilityButton: `${actionIconQuiet} bg-[var(--app-surface)]`,
+  utilityButton: actionIconQuiet,
   utilityIcon: "size-[1.25rem]",
   // Direct destinations retain 44px targets at 320px without a second row.
   tabBar: "fixed left-5 right-5 bottom-[var(--app-dock-bottom)] z-30 isolate flex items-center overflow-x-auto rounded-full border border-[var(--app-line)] bg-[color-mix(in_srgb,var(--app-surface-raised)_94%,transparent)] p-1 shadow-[0_8px_35px_color-mix(in_srgb,#000_14%,transparent)] backdrop-blur-xl [scrollbar-width:none] [&::-webkit-scrollbar]:hidden min-[900px]:hidden",

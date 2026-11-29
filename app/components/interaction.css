@@ -22,6 +22,14 @@
 @keyframes t-modal-out { from { opacity: 1; transform: scale(1); } to { opacity: 0; transform: scale(.96); } }
 @keyframes t-overlay-in { from { opacity: 0; } to { opacity: 1; } }
 @keyframes t-overlay-out { from { opacity: 1; } to { opacity: 0; } }
+@media (max-width: 899px) {
+  .auth-dialog-content.history-month-sheet[data-state="open"] { animation-name: t-history-sheet-in; }
+  .auth-dialog-content.history-month-sheet[data-state="closed"] { animation-name: t-history-sheet-out; }
+}
+.auth-dialog-content.split-editor-sheet[data-state="open"] { animation-name: t-history-sheet-in; }
+.auth-dialog-content.split-editor-sheet[data-state="closed"] { animation-name: t-history-sheet-out; }
+@keyframes t-history-sheet-in { from { transform: translateY(100%); } to { transform: translateY(0); } }
+@keyframes t-history-sheet-out { from { transform: translateY(0); } to { transform: translateY(100%); } }
 .motion-skeleton { background: color-mix(in srgb, var(--text) 10%, transparent); animation: t-skeleton-pulse 1000ms ease-in-out infinite; }
 .motion-skeleton-static { background: color-mix(in srgb, var(--text) 10%, transparent); }
 @keyframes t-skeleton-pulse { 0%, 100% { opacity: 1; } 50% { opacity: .5; } }

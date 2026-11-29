@@ -12,14 +12,10 @@ type SplitLibraryProps = {
   unsavedSplitIds: readonly string[];
   isBusy: boolean;
   onOpen: (split: WorkoutSplitTemplate) => void;
-  onActivate: (split: WorkoutSplitTemplate) => void;
-  onRename: (split: WorkoutSplitTemplate) => void;
-  onCopy: (split: WorkoutSplitTemplate) => void;
-  onDelete: (split: WorkoutSplitTemplate) => void;
   onCreate: () => void;
 };
 
-export function SplitLibrary({ splits, activeSplitId, unsavedSplitIds, isBusy, onOpen, onActivate, onRename, onCopy, onDelete, onCreate }: SplitLibraryProps) {
+export function SplitLibrary({ splits, activeSplitId, unsavedSplitIds, isBusy, onOpen, onCreate }: SplitLibraryProps) {
   return (
     <section aria-label="Saved splits" aria-busy={isBusy} className={splitStyles.libraryStage}>
       <ul className={splitStyles.libraryGrid}>
@@ -31,10 +27,6 @@ export function SplitLibrary({ splits, activeSplitId, unsavedSplitIds, isBusy, o
             hasUnsavedChanges={unsavedSplitIds.includes(split.id ?? DRAFT_SPLIT_LIBRARY_KEY)}
             isBusy={isBusy}
             onOpen={() => onOpen(split)}
-            onActivate={() => onActivate(split)}
-            onRename={() => onRename(split)}
-            onCopy={() => onCopy(split)}
-            onDelete={() => onDelete(split)}
           />
         ))}
         <li className={splitStyles.folderShell}>

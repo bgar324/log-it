@@ -164,7 +164,7 @@ function DashboardDeleteAccountForm({
           />
         </label>
         <InlineFeedback feedback={feedback} />
-        <div className={styles.avatarModalFooter}>
+        <div className="flex justify-end gap-2 [&>button]:min-w-0 [&>button]:shrink [&>button]:px-3">
           <button
             type="button"
             className={styles.dialogCancelButton}

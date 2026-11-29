@@ -67,6 +67,12 @@ export function SplitEditor({
   const listRef = useRef<HTMLDivElement>(null);
   const captureMotion = useReorderMotion(listRef, day.exercises.map(exercise => exercise.id).join("\0"));
 
+  function updateStripFade(strip: HTMLElement) {
+    const remaining = strip.scrollWidth - strip.clientWidth - strip.scrollLeft;
+    strip.style.setProperty("--day-fade-left", strip.scrollLeft > 1 ? "16px" : "0px");
+    strip.style.setProperty("--day-fade-right", remaining > 1 ? "16px" : "0px");
+  }
+
   // The selected day is brought into the strip's own scroll box, never through
   // scrollIntoView: that would scroll the page under the sticky header too.
   useEffect(() => {
@@ -80,11 +86,17 @@ export function SplitEditor({
       selected.offsetLeft - (strip.clientWidth - selected.offsetWidth) / 2;
     const maxScroll = strip.scrollWidth - strip.clientWidth;
     strip.scrollLeft = Math.max(0, Math.min(target, maxScroll));
+    updateStripFade(strip);
+    const observer = new ResizeObserver(() => updateStripFade(strip));
+    observer.observe(strip);
+    if (strip.firstElementChild) observer.observe(strip.firstElementChild);
+    return () => observer.disconnect();
   }, [day.weekday]);
 
   return (
     <section aria-label="Day editor" className={splitStyles.dayEditor}>
-      <nav aria-label="Choose a day to edit" className={splitStyles.dayStrip} ref={stripRef}>
+      <nav aria-label="Choose a day to edit" className={splitStyles.dayStrip} ref={stripRef}
+        onScroll={(event) => updateStripFade(event.currentTarget)}>
         <div className={splitStyles.dayStripContent}>
         {days.map((item) => {
           const label = getSplitWeekdayLabel(item.weekday);

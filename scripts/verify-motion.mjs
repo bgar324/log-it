@@ -62,16 +62,16 @@ export async function verifyMotion(page, { origin, sessionToken, artifactDir }) 
 
     await go("/dashboard?view=split");
     await page.waitForSelector('button[data-split-folder][aria-current="true"]');
-    const folderFrames = await sample('[aria-label="Day editor"]', () => page.click('button[data-split-folder][aria-current="true"]'));
-    assert.ok(folderFrames.length > 0);
-    assert.ok(folderFrames.every(frame => frame.opacity === 1 && frame.filter === "none"), "ready editor must remain fully visible");
-    record("split-opens-without-reentry", { frames: folderFrames });
+    const folderFrames = await sample('.split-editor-sheet', () => page.click('button[data-split-folder][aria-current="true"]'));
+    assert.ok(changing(folderFrames, "transform"), "the split sheet must slide up");
+    assert.ok(folderFrames.every(frame => frame.opacity === 1 && frame.filter === "none"));
+    record("split-sheet-slide", { frames: folderFrames });
     const menuFrames = await sample('.auth-popover-content[data-state="open"]', () => page.click('button[aria-label="Split options"]'));
     assert.ok(changing(menuFrames, "opacity"), "menu entry must animate");
     record("reference-origin-menu", { frames: menuFrames });
     await page.keyboard.press("Escape");
     await pause(180);
-    const backFrames = await sample('[aria-label="Saved splits"]', () => page.click('header button[aria-label="Back to splits"]'));
+    const backFrames = await sample('[aria-label="Saved splits"]', () => page.keyboard.press("Escape"));
     assert.ok(backFrames.length > 0 && backFrames.every(frame => frame.opacity === 1 && frame.filter === "none"));
     record("split-back-without-reentry", { frames: backFrames });
 

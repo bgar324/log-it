@@ -10,7 +10,6 @@ import { toDatabaseDateFromInput } from "@/lib/workout-utils";
 import { MonthlyActivityCalendar } from "@/app/components/activity-calendar";
 import { useStoredWorkoutDraft } from "@/app/workouts/new/_hooks/use-stored-workout-draft";
 import { formatWorkoutLoggerDateLabel } from "@/app/workouts/new/workout-logger.formatters";
-import { WorkoutPersonalRecords } from "@/app/workouts/workout-personal-records";
 import type { DashboardClientData, DashboardView } from "../dashboard-types";
 import { countLabel } from "../dashboard-client.shared";
 import styles from "../home.module.css";
@@ -47,7 +46,6 @@ export type DashboardOverviewViewProps = {
 };
 
 const weekdayFormat = new Intl.DateTimeFormat("en-US", { weekday: "long", timeZone: "UTC" });
-const dateFormat = new Intl.DateTimeFormat("en-US", { month: "long", day: "numeric", timeZone: "UTC" });
 
 export function DashboardOverviewView({ overview, todayPlan, greetingName, weightUnit, onNavigateToView, userId }: DashboardOverviewViewProps) {
   const currentDay = usePacificDay();
@@ -61,8 +59,6 @@ export function DashboardOverviewView({ overview, todayPlan, greetingName, weigh
   const date = toDatabaseDateFromInput(overview.asOfDate);
   const hasPlan = todayPlan.workoutTypeSlug !== null && !todayPlan.isRestDay;
   const completed = overview.loggedWorkoutId;
-  const plannedSets = overview.todaySession.reduce((sum, exercise) => sum + exercise.plannedSets, 0);
-  const recordedDays = new Set(overview.activityDays.filter((day) => day.count > 0).map((day) => day.date)).size;
   const primary = draft
     ? { label: recovery.status === "unsaved" ? `Continue ${draftDate}` : "Review workout", href: "/workouts/new?from=dashboard" }
     : completed
@@ -73,7 +69,6 @@ export function DashboardOverviewView({ overview, todayPlan, greetingName, weigh
     <div className={styles.home}>
       <div className={styles.dateRow}>
         <h1 className={styles.day}>{weekdayFormat.format(date)}</h1>
-        <p className={styles.date}>{dateFormat.format(date)}<br />{date.getUTCFullYear()}</p>
       </div>
 
       <div className={styles.mainColumn}>
@@ -93,11 +88,8 @@ export function DashboardOverviewView({ overview, todayPlan, greetingName, weigh
                     : <>Your next workout <strong>starts here.</strong></>}
           </p>
           {draft && hasPlan ? <p className={styles.context}>Today&apos;s plan is <strong>{todayPlan.workoutType}</strong>.</p> : null}
-          {!draft && !completed && !todayPlan.isRestDay ? (
-            <p className={styles.context}>
-              {hasPlan ? <><strong>{countLabel(overview.todaySession.length, "exercise")}</strong> and <strong>{countLabel(plannedSets, "planned set")}</strong> from your split.</>
-                  : "Choose a split, or log without one."}
-            </p>
+          {!hasPlan && !draft && !completed && !todayPlan.isRestDay ? (
+            <p className={styles.context}>Choose a split, or log without one.</p>
           ) : null}
           <Link href={primary.href} prefetch={true} className={styles.primary} data-completed={Boolean(completed) && !draft}>
             <span>{primary.label}</span>
@@ -107,14 +99,12 @@ export function DashboardOverviewView({ overview, todayPlan, greetingName, weigh
             <button type="button" className={styles.quiet} onClick={() => onNavigateToView("split")}>Set up a split <ArrowRight size={16} /></button>
           ) : null}
         </section>
-        {userId ? <WorkoutPersonalRecords userId={userId} weightUnit={weightUnit} /> : null}
 
         <section className={styles.activity} aria-label="Recorded activity">
           <div className={styles.sectionHead}>
             <h2>Recent activity</h2>
           </div>
           <MonthlyActivityCalendar days={overview.activityDays} endDate={overview.asOfDate} />
-          <p className={styles.activityNote}>{recordedDays ? `${countLabel(recordedDays, "day")} with a recorded workout in the past three months.` : "Your recorded training days will appear here."}</p>
         </section>
 
       </div>

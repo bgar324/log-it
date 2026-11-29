@@ -6,7 +6,6 @@ import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import { InlineFeedback, type Feedback } from "@/app/components/inline-feedback";
 import { DeleteConfirmDialog } from "@/app/components/delete-confirm-dialog";
-import { forgetWorkoutPersonalRecords } from "@/app/workouts/workout-personal-records";
 import posthog from "posthog-js";
 import { Button } from "@/app/components/workspace-ui/button";
 import {
@@ -72,7 +71,6 @@ export function WorkspaceWorkoutDetailActions({
         throw new Error(payload && typeof payload === "object" && "error" in payload && typeof payload.error === "string" ? payload.error : "Unable to delete workout.");
       }
       invalidateWorkoutDetails(workoutId);
-      forgetWorkoutPersonalRecords(workoutId);
       posthog.capture("workout_deleted");
       router.push("/dashboard?view=workouts");
       router.refresh();

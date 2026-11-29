@@ -141,6 +141,8 @@ export type DashboardClientData = {
     nextOffset: number;
     hasMore: boolean;
     workoutTypes: string[];
+    /** Ascending YYYY-MM keys, included on the first unfiltered page. */
+    recordedMonthKeys?: string[];
     lifetime: {
       workouts: number;
       sets: number;
