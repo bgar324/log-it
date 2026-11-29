@@ -5,18 +5,17 @@
 .today { display: flex; flex-direction: column; align-items: stretch; gap: 14px; }
 .lead { margin: 0; color: var(--muted); font-size: clamp(25px,6.8vw,33px); line-height: 1.27; font-weight: 450; letter-spacing: -0.03em; }
 .lead strong { color: var(--text); font-weight: 580; }
-.context { margin: 0; color: var(--muted); font-size: 15px; line-height: 1.55; }
-.context strong { color: var(--text); font-weight: 450; }
 .primary { position: relative; display: inline-flex; min-height: 52px; align-items: center; justify-content: space-between; gap: 20px; padding: 0 22px; border-radius: 999px; background: var(--button-bg); color: var(--button-text); font-size: 16px; font-weight: 500; text-decoration: none; touch-action: manipulation; transition: transform 160ms var(--ui-motion-ease), opacity 160ms; }
 .primary[data-completed="true"] { background: #21834d; color: #fafaf8; }
 .primary:active { transform: scale(.985); opacity: .9; }
 .quiet { display: flex; min-height: 44px; align-items: center; justify-content: center; gap: 8px; border: 0; background: transparent; color: var(--muted); font-size: 14px; cursor: pointer; touch-action: manipulation; }
-.activity { display: flex; flex-direction: column; gap: 14px; padding: 18px 20px; border-radius: var(--app-radius); background: var(--app-surface); }
+.activity, .plan { display: flex; min-width: 0; flex-direction: column; gap: 14px; padding: 20px; border-radius: var(--app-radius); background: var(--surface); }
 .sectionHead { display: flex; min-height: 32px; align-items: center; justify-content: space-between; gap: 12px; }
 .sectionHead h2 { margin: 0; color: var(--text); font-size: 18px; line-height: 1.2; font-weight: 550; }
-.plan { display: flex; min-width: 0; flex-direction: column; gap: 14px; align-self: start; border-radius: var(--app-radius); background: var(--surface); padding: 20px; }
+.plan { align-self: start; }
 .planList { display: flex; flex-direction: column; }
 .exercise { display: flex; min-width: 0; flex-direction: column; align-items: flex-start; gap: 6px; padding: 14px 0; border-bottom: 1px solid var(--app-line); }
+.exercise:first-child { padding-top: 0; }
 .exercise:last-child { border-bottom: 0; }
 .exerciseName { margin: 0; font-size: 15px; font-weight: 600; line-height: 1.35; }
 .exerciseSentence { margin: 0; color: var(--muted); font-size: 14px; line-height: 1.55; }
@@ -26,7 +25,6 @@
   .dateRow { grid-column: 1 / -1; }
   .today { gap: 20px; }
   .primary { align-self: flex-start; min-width: 220px; }
-  .activity { padding: 20px 24px; }
-  .plan { padding: 24px; }
+  .activity, .plan { padding: 24px; }
 }
 @media (prefers-reduced-motion: reduce) { .primary { transition: none; } }

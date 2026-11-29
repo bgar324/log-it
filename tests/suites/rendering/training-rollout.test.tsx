@@ -36,13 +36,13 @@ test("all users receive the training dashboard without changing Nutrition access
   }
 });
 
-test("all users receive the focused logger with tools and direct exercise addition", async () => {
+test("all users receive the focused logger with progress and workout tools", async () => {
   for (const benEnabled of [false, true]) {
     const mounted = await render(shell(benEnabled, <WorkoutLogger weightUnit="LB" analyticsUser={user} workoutTypeOptions={["Pull"]} benEnabled={benEnabled} />));
     try {
-      assert.ok(mounted.container.querySelector('button[aria-label="Next exercise"]'));
+      assert.ok(mounted.container.querySelector('[role="progressbar"]'));
       assert.ok(mounted.container.querySelector('button[aria-label="Workout tools"]'));
-      assert.ok(mounted.container.querySelector('button[aria-label="Add another exercise"]'));
+      assert.ok(mounted.findByText("button", "Ex. 1 of 1"));
       assert.equal(Boolean(mounted.container.querySelector('[aria-label="Rest timer"]')), !benEnabled);
       assert.equal(Boolean(mounted.container.querySelector('input[aria-label="Set 1 time in seconds"]')), !benEnabled);
     } finally { mounted.unmount(); }

@@ -24,6 +24,7 @@ function Probe({ name = "Bench", userId = "owner" }: { name?: string; userId?: s
 function response(name: string, weight: number) {
   return Response.json({
     exerciseName: name, normalizedName: name.toLowerCase(), sessionsCount: 1,
+    recentTopWeights: [],
     lastPerformedAt: "2026-10-20", allTimeBestWeight: weight, prediction: null,
     lastSession: { workoutId: "past", workoutTitle: "Upper", performedAt: "2026-10-20", setCount: 1, totalReps: 8, bestWeight: weight, bestWeightReps: 8, totalVolume: weight * 8, sets: [{ reps: 8, weightLb: weight, durationSeconds: null }] },
   } satisfies ExerciseInsight);

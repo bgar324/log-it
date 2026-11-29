@@ -9,7 +9,7 @@ import type { WorkoutLoggerExerciseEntry } from "../workout-logger.types";
 import type { RestTimer } from "../_hooks/use-rest-timer";
 import { styles } from "../workout-logger.styles";
 import { WorkoutLoggerExerciseCard } from "./workout-logger-exercise-card";
-import { WorkoutLoggerGuidance } from "./workout-logger-guidance";
+import { WorkoutLoggerPerformance } from "./workout-logger-performance";
 
 const modules = [A11y];
 const SLIDE_MS = 250;
@@ -18,13 +18,11 @@ export function WorkoutLoggerExerciseCarousel({
   entries,
   focusedId,
   restTimer,
-  onRetryInsight,
 }: {
   entries: WorkoutLoggerExerciseEntry[];
   focusedId: string | null;
   /** Owned by the logger, so a rest survives moving between exercises. */
   restTimer?: RestTimer;
-  onRetryInsight: (exerciseId: string, exerciseName: string) => void;
 }) {
   const swiperRef = useRef<SwiperInstance | null>(null);
   const reducedMotion = useReducedMotion();
@@ -103,12 +101,9 @@ export function WorkoutLoggerExerciseCarousel({
         >
           <fieldset className={styles.exerciseSlideContent} disabled={entry.exercise.id !== focusedId}>
             <WorkoutLoggerExerciseCard {...entry} active={entry.exercise.id === focusedId} restTimer={restTimer} />
-            <WorkoutLoggerGuidance
-              exercise={entry.exercise}
-              insightState={entry.insightState}
-              weightUnit={entry.weightUnit}
-              onRetry={() => onRetryInsight(entry.exercise.id, entry.exercise.name)}
-            />
+            {entry.insightState?.status === "ready" && entry.insightState.data?.recentTopWeights ? (
+              <WorkoutLoggerPerformance points={entry.insightState.data.recentTopWeights} weightUnit={entry.weightUnit} />
+            ) : null}
           </fieldset>
         </SwiperSlide>
       ))}

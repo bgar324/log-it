@@ -11,6 +11,7 @@ const originalNow = Date.now;
 const context = createExerciseInsightRequestContext("Bench press", "2026-10-23", 1)!;
 const insight: ExerciseInsight = {
   exerciseName: "Bench press", normalizedName: "bench press", sessionsCount: 0,
+  recentTopWeights: [],
   lastPerformedAt: null, lastSession: null, allTimeBestWeight: null, prediction: null,
 };
 

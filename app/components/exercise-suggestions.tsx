@@ -27,6 +27,7 @@ export function ExerciseSuggestions({
   const [dismissedResults, setDismissedResults] = useState<string[] | null>(null);
   const [visibleSuggestions, setVisibleSuggestions] = useState(suggestions);
   const cancelGesture = useRef<(() => void) | null>(null);
+  const handledPointer = useRef(false);
   useEffect(() => () => cancelGesture.current?.(), [fieldKey]);
   const hasSuggestions = suggestions.length > 0;
   if (hasSuggestions && visibleSuggestions !== suggestions) {
@@ -40,17 +41,19 @@ export function ExerciseSuggestions({
   }
 
   function startSelection(event: ReactPointerEvent<HTMLButtonElement>, suggestion: string) {
+    handledPointer.current = false;
     if (event.button !== 0 || !event.isPrimary) return;
+    handledPointer.current = true;
     event.preventDefault();
     cancelGesture.current?.();
-    const { pointerId, screenX, screenY } = event;
+    const { pointerId, clientX, clientY } = event;
     const input = document.activeElement instanceof HTMLElement
       && document.activeElement.matches("input, textarea") ? document.activeElement : null;
     let moved = false;
 
     function track(pointer: PointerEvent) {
       if (pointer.pointerId === pointerId
-        && Math.hypot(pointer.screenX - screenX, pointer.screenY - screenY) > 10) moved = true;
+        && Math.hypot(pointer.clientX - clientX, pointer.clientY - clientY) > 10) moved = true;
     }
     function stop() {
       document.removeEventListener("pointermove", track, true);
@@ -110,8 +113,9 @@ export function ExerciseSuggestions({
                 className={suggestionStyles.row}
                 onPointerDown={(event) => startSelection(event, suggestion)}
                 onClick={(event) => {
-                  // Keyboard and assistive activation has no pointer sequence.
-                  if (event.detail === 0) selectSuggestion(suggestion);
+                  // Some browsers emit a click without a usable primary pointer sequence.
+                  if (event.detail === 0 || !handledPointer.current) selectSuggestion(suggestion);
+                  handledPointer.current = false;
                 }}
               >
                 {suggestion}

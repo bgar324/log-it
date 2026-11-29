@@ -123,8 +123,10 @@ export async function verifyAuthenticatedInteractions(page, { origin, sessionTok
     const oldReps = await page.$eval('[data-exercise-active="true"] input[aria-label="Set 1 reps"]', node => node.value);
     const newReps = String(Number(oldReps || 8) + 1);
     await replaceInput('[data-exercise-active="true"] input[aria-label="Set 1 reps"]', newReps);
-    await page.click('button[aria-label="Next exercise"]');
-    await page.click('button[aria-label="Previous exercise"]');
+    await page.click("[data-next-exercise]");
+    await page.click("[data-exercise-list]");
+    await page.click("[data-exercise-choice]");
+    await page.waitForSelector("[data-exercise-choice]", { hidden: true });
     assert.equal(await page.$eval('[data-exercise-active="true"] input[aria-label="Exercise name"]', node => node.value), firstName);
     assert.equal(await page.$eval('[data-exercise-active="true"] input[aria-label="Set 1 reps"]', node => node.value), newReps);
     record("focused-exercise-switch-preserves-typed-set");
@@ -161,6 +163,9 @@ export async function verifyAuthenticatedInteractions(page, { origin, sessionTok
       record("flashcard-drag-keeps-current-exercise");
     } finally { await touch.detach(); }
 
+    await page.click("[data-exercise-list]");
+    await (await page.$$("[data-exercise-choice]")).at(-1).click();
+    await page.waitForSelector("[data-exercise-choice]", { hidden: true });
     const actions = await page.evaluate(() => [...document.querySelectorAll('[aria-label="Workout actions"] button')].map(node => {
       const box = node.getBoundingClientRect();
       return { label: node.getAttribute("aria-label"), x: box.x, y: box.y, width: box.width, height: box.height };
@@ -172,7 +177,7 @@ export async function verifyAuthenticatedInteractions(page, { origin, sessionTok
     record("direct-floating-actions", { actions });
     await page.click('[aria-label="Workout actions"] button[aria-label="Save changes"]');
     await page.waitForFunction(() => document.body.textContent.includes("Verification blocked this write."));
-    assert.equal(await page.$eval('[data-exercise-active="true"] input[aria-label="Set 1 reps"]', node => node.value), newReps);
+    assert.equal(await page.$eval('[data-exercise-active="false"] input[aria-label="Set 1 reps"]', node => node.value), newReps);
     const savedAttempt = writes.find(write => write.path === "/api/workouts" && write.method === "PUT");
     assert.ok(savedAttempt);
     assert.equal(JSON.parse(savedAttempt.body).workoutId, workoutId);

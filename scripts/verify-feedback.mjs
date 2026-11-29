@@ -77,6 +77,11 @@ export async function verifyFeedback(page, { origin, sessionToken, workoutId, ar
     await page.click(reps);
     await page.$eval(reps, node => node.select());
     await page.keyboard.type("9");
+    if (await page.$("[data-next-exercise]")) {
+      await page.click("[data-exercise-list]");
+      await (await page.$$("[data-exercise-choice]")).at(-1).click();
+      await page.waitForSelector("[data-exercise-choice]", { hidden: true });
+    }
     mode = "hold";
     await page.click('button[aria-label="Save changes"]');
     await page.waitForFunction(() => document.querySelector('button[aria-label="Save changes"]')?.disabled);
@@ -86,7 +91,7 @@ export async function verifyFeedback(page, { origin, sessionToken, workoutId, ar
     await respond(pending, 503, { error: failure });
     pending = undefined;
     await assertFailure();
-    assert.equal(await page.$eval(reps, node => node.value), "9");
+    assert.equal(await page.$eval('input[aria-label="Set 1 reps"]', node => node.value), "9");
     await geometry("phone-save-error-retains-inputs");
     await page.screenshot({ path: `${artifactDir}/save-error.png`, fullPage: true });
     evidence.push({ case: "pending-save-on-control-without-toast" });

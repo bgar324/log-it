@@ -92,6 +92,28 @@ test.afterEach(() => {
   prismaMutable.exerciseSummary.findUnique = originalFindUnique;
 });
 
+test("recent performance keeps six weighted days and combines workouts on the same date", async () => {
+  prismaMutable.workoutExercise.findMany = async () => Array.from({ length: 10 }, (_, index) => ({
+    order: 1,
+    workoutLog: {
+      id: `workout-${index}`,
+      title: "Push",
+      performedAt: new Date(Date.UTC(2026, 3, index === 8 ? 16 : index + 9, 12)),
+    },
+    sets: [{ reps: 8, weightLb: index === 9 ? null : 100 + index, durationSeconds: null }],
+  }));
+  const response = await GET(new NextRequest("http://localhost/api/workouts/insights?exercise=Bench&unit=KG"));
+  assert.equal(response.status, 200);
+  assert.deepEqual((await response.json()).recentTopWeights, [
+    { performedAt: "2026-04-11", weightLb: 102 },
+    { performedAt: "2026-04-12", weightLb: 103 },
+    { performedAt: "2026-04-13", weightLb: 104 },
+    { performedAt: "2026-04-14", weightLb: 105 },
+    { performedAt: "2026-04-15", weightLb: 106 },
+    { performedAt: "2026-04-16", weightLb: 108 },
+  ]);
+});
+
 test("workout insights route returns comparison data with a fixed generous prediction depth", async () => {
   const response = await GET(
     new NextRequest(
@@ -100,6 +122,7 @@ test("workout insights route returns comparison data with a fixed generous predi
   );
   const payload = (await response.json()) as {
     sessionsCount: number;
+    recentTopWeights: { performedAt: string; weightLb: number }[];
     lastSession: {
       setCount: number;
       sets: Array<{
@@ -120,6 +143,11 @@ test("workout insights route returns comparison data with a fixed generous predi
 
   assert.equal(response.status, 200);
   assert.equal(payload.sessionsCount, 3);
+  assert.deepEqual(payload.recentTopWeights, [
+    { performedAt: "2026-04-05", weightLb: 185 },
+    { performedAt: "2026-04-10", weightLb: 190 },
+    { performedAt: "2026-04-15", weightLb: 190 },
+  ]);
   assert.equal(payload.lastSession?.setCount, 3);
   // Timed sets must survive the trip so the per-set ghost line reads correctly.
   assert.equal(payload.lastSession?.sets[2]?.durationSeconds, 45);

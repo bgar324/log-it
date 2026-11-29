@@ -1,5 +1,9 @@
 "use client";
 
+import { Check, Square } from "lucide-react";
+import { formatWeightInputValueFromPounds, type WeightUnit } from "@/lib/weight-unit";
+import { formatLoggedSetSnapshot } from "../workout-logger.formatters";
+import type { ExerciseInsight } from "../workout-logger.types";
 import { useRef, useState } from "react";
 import { useReorderMotion } from "@/app/hooks/use-reorder-motion";
 import { Popover, PopoverContent, PopoverTrigger } from "@/app/components/ui/popover";
@@ -16,6 +20,9 @@ import { WorkoutLoggerConfirmDialog } from "./workout-logger-confirm-dialog";
 
 export type WorkoutLoggerSetsEditorProps = {
   exercise: ExerciseDraft;
+  insight?: ExerciseInsight;
+  weightUnit: WeightUnit;
+  allowPrefill?: boolean;
   weightUnitLabel: string;
   bodyWeightDisplay: number | null;
   showOptionalSetControls: boolean;
@@ -29,6 +36,7 @@ export type WorkoutLoggerSetsEditorProps = {
 
 export function WorkoutLoggerSetsEditor({
   exercise,
+  insight, weightUnit, allowPrefill,
   weightUnitLabel,
   bodyWeightDisplay,
   showOptionalSetControls,
@@ -37,6 +45,8 @@ export function WorkoutLoggerSetsEditor({
 }: WorkoutLoggerSetsEditorProps) {
   const bodyWeightLabel =
     bodyWeightDisplay === null ? null : `${Number(bodyWeightDisplay.toFixed(1))}`;
+  const grid = styles.loggingSetGrid;
+  const prediction = insight?.prediction;
   const [pendingRemoval, setPendingRemoval] = useState<{
     id: string;
     index: number;
@@ -60,14 +70,29 @@ export function WorkoutLoggerSetsEditor({
 
   return (
     <div ref={listRef} className={styles.setsStack}>
-      <div className={`${showOptionalSetControls ? styles.setRow : styles.setRowWithoutDuration} ${styles.setHeader}`} aria-hidden="true">
-        <span className="order-1" />
-        <span className={styles.setFieldWeight}>Weight ({weightUnitLabel})</span>
-        <span className={styles.setFieldReps}>Reps</span>
-        {showOptionalSetControls ? <span className={styles.setFieldDuration}>Sec</span> : null}
+      <div className={`${grid} text-xs text-[var(--muted)]`} aria-hidden="true">
+        <span>Set / Last</span>
+        <span>Weight ({weightUnitLabel})</span>
+        <span>Reps</span>
+        <span className="text-center">Done</span>
       </div>
       {exercise.sets.map((setItem, setIndex) => {
         const isBodyweight = setItem.usesBodyweight;
+        const last = insight?.lastSession?.sets[setIndex];
+        const target = allowPrefill && !setItem.edited && !setItem.reps && !setItem.weightLb &&
+          !setItem.durationSeconds && !isBodyweight && prediction?.confidence !== "low" ? prediction?.predictedSets[setIndex] : undefined;
+        const weight = target?.weightLb != null ? formatWeightInputValueFromPounds(target.weightLb, weightUnit) : setItem.weightLb;
+        const reps = target?.reps != null ? String(target.reps) : setItem.reps;
+        const done = Boolean(setItem.done);
+        function update<K extends keyof ExerciseSetDraft>(field: K, value: ExerciseSetDraft[K]) {
+          if (target) {
+            onUpdateSet(setItem.id, "weightLb", weight);
+            onUpdateSet(setItem.id, "reps", reps);
+          }
+          onUpdateSet(setItem.id, "edited", true);
+          onUpdateSet(setItem.id, "done", false);
+          onUpdateSet(setItem.id, field, value);
+        }
         const bodyweightPlaceholder = bodyWeightLabel
           ? `BW (${bodyWeightLabel})`
           : "BW";
@@ -82,11 +107,13 @@ export function WorkoutLoggerSetsEditor({
             onDelete={() => setPendingRemoval({ id: setItem.id, index: setIndex, open: true })}
           >
             <div
-              className={showOptionalSetControls ? styles.setRow : styles.setRowWithoutDuration}
+              className={`${grid} rounded-xl py-1 data-[done=true]:bg-[color-mix(in_srgb,#70bc90_18%,transparent)]`}
+              data-done={done}
             >
               <Popover>
-                <PopoverTrigger data-set-menu className={styles.setNumber} aria-label={`Set ${setIndex + 1} actions`} disabled={exercise.sets.length === 1}>
+                <PopoverTrigger data-set-menu className="flex min-h-11 min-w-0 flex-col justify-center text-left text-sm font-medium" aria-label={`Set ${setIndex + 1} actions`} disabled={exercise.sets.length === 1}>
                   {setIndex + 1}
+                  {last ? <span className="text-xs font-normal text-[var(--muted)]">{formatLoggedSetSnapshot(last, weightUnit).replace(` ${weightUnitLabel}`, "").replace(" x ", " × ")}</span> : null}
                 </PopoverTrigger>
                 <PopoverContent className={styles.exerciseMenu} align="start" preserveInputFocus>
                   <button type="button" className={styles.exerciseMenuDangerItem}
@@ -96,7 +123,7 @@ export function WorkoutLoggerSetsEditor({
                 </PopoverContent>
               </Popover>
               <label
-                className={`${styles.setField} ${styles.setFieldWeight}`}
+                className={styles.setField}
                 htmlFor={`${exercise.id}-${setItem.id}-weight`}
               >
                 <span className={styles.setFieldLabel}>
@@ -122,15 +149,11 @@ export function WorkoutLoggerSetsEditor({
                     placeholder={
                       isBodyweight ? bodyweightPlaceholder : undefined
                     }
-                    value={setItem.weightLb}
+                    value={weight}
                     disabled={showOptionalSetControls && isBodyweight}
                     onChange={(event) => {
                       onUpdateSet(setItem.id, "usesBodyweight", false);
-                      onUpdateSet(
-                        setItem.id,
-                        "weightLb",
-                        sanitizeWeightInput(event.target.value),
-                      );
+                      update("weightLb", sanitizeWeightInput(event.target.value));
                     }}
                   />
                   {showOptionalSetControls ? (
@@ -146,7 +169,7 @@ export function WorkoutLoggerSetsEditor({
                           return;
                         }
 
-                        onUpdateSet(setItem.id, "weightLb", "");
+                        update("weightLb", "");
                         onUpdateSet(setItem.id, "usesBodyweight", true);
                       }}
                     >
@@ -155,7 +178,7 @@ export function WorkoutLoggerSetsEditor({
                   ) : null}
                 </span>
               </label>
-              <label className={`${styles.setField} ${styles.setFieldReps}`}>
+              <label className={styles.setField}>
                 <span className={styles.setFieldLabel}>Reps</span>
                 <input
                   id={`${exercise.id}-${setItem.id}-reps`}
@@ -168,18 +191,23 @@ export function WorkoutLoggerSetsEditor({
                   spellCheck={false}
                   enterKeyHint="done"
                   className={styles.setInput}
-                  value={setItem.reps}
-                  onChange={(event) =>
-                    onUpdateSet(
-                      setItem.id,
-                      "reps",
-                      sanitizeRepsInput(event.target.value),
-                    )
-                  }
+                  value={reps}
+                  onChange={(event) => update("reps", sanitizeRepsInput(event.target.value))}
                 />
               </label>
+              <button type="button" aria-label={`Set ${setIndex + 1} done`} aria-pressed={done}
+                className="flex size-[3.25rem] items-center justify-center rounded-[14px] bg-[color-mix(in_srgb,var(--text)_7%,transparent)] text-[var(--muted)] [touch-action:manipulation] aria-pressed:bg-[#a6dfb8] aria-pressed:text-[#172e22]"
+                disabled={!done && (!(Number(reps) > 0 || Number(setItem.durationSeconds) > 0) || (weight !== "" && !Number.isFinite(Number(weight))))}
+                onClick={() => {
+                  if (!done && target) {
+                    onUpdateSet(setItem.id, "weightLb", weight);
+                    onUpdateSet(setItem.id, "reps", reps);
+                  }
+                  onUpdateSet(setItem.id, "done", !done);
+                }}
+              >{done ? <Check aria-hidden="true" size={20} /> : <Square aria-hidden="true" size={21} strokeWidth={1.75} />}</button>
               {showOptionalSetControls ? (
-                <label className={`${styles.setField} ${styles.setFieldDuration}`}>
+                <label className={`${styles.setField} col-start-2 col-span-2`}>
                   <span className={styles.setFieldLabel}>Time (sec)</span>
                   <input
                     id={`${exercise.id}-${setItem.id}-duration`}
@@ -194,13 +222,7 @@ export function WorkoutLoggerSetsEditor({
                     className={styles.setInput}
                     placeholder="Sec"
                     value={setItem.durationSeconds}
-                    onChange={(event) =>
-                      onUpdateSet(
-                        setItem.id,
-                        "durationSeconds",
-                        sanitizeDurationInput(event.target.value),
-                      )
-                    }
+                    onChange={(event) => update("durationSeconds", sanitizeDurationInput(event.target.value))}
                   />
                 </label>
               ) : null}

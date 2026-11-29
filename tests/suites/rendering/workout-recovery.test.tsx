@@ -60,10 +60,14 @@ test("a delayed saved-copy check cannot clear a set edited in another mounted lo
 
 test("older unsaved work requires a dated choice, and starting today confirms discarding it", async () => {
   seed();
-  globalThis.fetch = async input => String(input).endsWith("/draft-status") ? Response.json({ status: "unsaved" })
+  const check = Promise.withResolvers<Response>();
+  globalThis.fetch = async input => String(input).endsWith("/draft-status") ? check.promise
     : Response.json({ normalizedName: "hack squat", lastSession: null, prediction: null });
   const mounted = await render(<WorkoutLogger analyticsUser={user} benEnabled weightUnit="LB" initialData={{ title: "Lower", workoutType: "Lower", performedAt: today, exercises: [{ name: "Hack Squat", sets: [{ reps: "", weightLb: "", durationSeconds: "" }] }] }} />);
   try {
+    assert.ok(mounted.container.querySelector('main[aria-hidden="true"] .motion-skeleton'));
+    assert.equal(mounted.container.querySelector('[aria-label="Workout recovery"]'), null);
+    await act(async () => { check.resolve(Response.json({ status: "unsaved" })); });
     assert.equal(mounted.container.querySelector("form"), null);
     assert.match(mounted.text(), /2026/);
     const start = mounted.findByText("button", "Start Lower for today"); assert.ok(start);
@@ -91,7 +95,7 @@ test("an unavailable status check does not trap entered sets behind the network"
     assert.ok(continueWorkout);
     await mounted.click(continueWorkout);
     assert.ok(mounted.container.querySelector("form"));
-    assert.match(mounted.container.querySelector("header")?.textContent ?? "", /Jan 2/);
+    assert.doesNotMatch(mounted.container.querySelector("header")?.textContent ?? "", /Jan 2/);
     assert.match(mounted.container.querySelector("header")?.textContent ?? "", /Upper/);
     assert.equal(window.localStorage.getItem(WORKOUT_DRAFT_STORAGE_KEY), before);
   } finally { mounted.unmount(); }
@@ -153,7 +157,7 @@ test("an explicitly dated historical workout is not moved to today", async () =>
   const mounted = await render(<WorkoutLogger analyticsUser={user} benEnabled weightUnit="LB" followToday={false} initialData={old} />);
   try {
     assert.ok(mounted.container.querySelector("form"));
-    assert.match(mounted.container.querySelector("header")?.textContent ?? "", /Jan 2/);
+    assert.doesNotMatch(mounted.container.querySelector("header")?.textContent ?? "", /Jan 2/);
     assert.match(mounted.container.querySelector("header")?.textContent ?? "", /Upper/);
     assert.equal(window.localStorage.getItem(WORKOUT_DRAFT_STORAGE_KEY), null);
   } finally { mounted.unmount(); }
@@ -170,20 +174,23 @@ test("Pacific midnight refreshes an untouched plan but never re-dates entered wo
       const mounted = await render(<WorkoutLogger analyticsUser={user} benEnabled weightUnit="LB" followToday initialData={upper} />);
       try {
         if (entered) {
-          const addSet = mounted.findByText("button", "Add set"); assert.ok(addSet);
+          const tools = mounted.container.querySelector<HTMLButtonElement>('button[aria-label="Workout tools"]');
+          assert.ok(tools);
+          await mounted.click(tools);
+          const addSet = [...document.querySelectorAll<HTMLButtonElement>('[role="dialog"] button')].find(button => button.textContent === "Add set");
+          assert.ok(addSet);
           await mounted.click(addSet);
         }
         context.mock.timers.setTime(new Date("2026-10-24T07:01:00Z").getTime());
         await act(async () => { window.dispatchEvent(new window.Event("pageshow")); });
         if (entered) {
           assert.ok(mounted.container.querySelector("form"));
-          assert.match(mounted.container.querySelector("header")?.textContent ?? "", /Oct 23/);
+          assert.ok(mounted.container.querySelector('[aria-label="Completed sets"]'));
           assert.match(window.localStorage.getItem(WORKOUT_DRAFT_STORAGE_KEY) ?? "", /2026-10-23/);
         } else {
           assert.equal(mounted.container.querySelector("form"), null);
           await mounted.rerender(<WorkoutLogger analyticsUser={user} benEnabled weightUnit="LB" followToday initialData={{ title: "Lower", workoutType: "Lower", performedAt: "2026-10-24", exercises: [] }} />);
-          assert.match(mounted.container.querySelector("header")?.textContent ?? "", /Oct 24/);
-          assert.match(mounted.container.querySelector("header")?.textContent ?? "", /Lower/);
+          assert.match(mounted.container.querySelector("main")?.textContent ?? "", /Lower/);
         }
       } finally { mounted.unmount(); }
     }

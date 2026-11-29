@@ -308,30 +308,27 @@ test("completing a workout-name edit persists that day's new name", async () => 
   });
 });
 
-test("Apply order from Split options immediately persists moved workouts", async () => {
+test("choosing a destination immediately persists moved workouts", async () => {
   await withAutosave(async ({ mounted, submitted }) => {
     await mounted.click(requiredElement<HTMLButtonElement>(mounted.container, 'button[aria-label="Split options"]'));
     await mounted.click(visibleButton("Reorder days"));
     const dialog = requiredElement<HTMLElement>(document.body, '[role="dialog"]:not(.split-editor-sheet)');
     await mounted.click(requiredElement<HTMLButtonElement>(dialog, 'button[aria-label="Select Push from Monday to move"]'));
     await mounted.click(requiredElement<HTMLButtonElement>(dialog, 'button[aria-label="Move Push to Tuesday"]'));
-    assert.equal(submitted.length, 0, "dialog changes stay local until Apply order");
-    await mounted.click(visibleButton("Apply order", dialog));
     assert.equal(submitted.length, 1);
     assert.equal(monday(submitted[0]).workoutType, "Pull");
     assert.equal(submitted[0].days.find(day => day.weekday === "TUESDAY")?.workoutType, "Push");
   });
 });
 
-test("Apply order from Split options immediately persists reordered exercises", async () => {
+test("choosing a destination immediately persists reordered exercises", async () => {
   await withAutosave(async ({ mounted, submitted }) => {
     await mounted.click(requiredElement<HTMLButtonElement>(mounted.container, 'button[aria-label="Split options"]'));
     await mounted.click(visibleButton("Reorder exercises"));
     const dialog = requiredElement<HTMLElement>(document.body, '[role="dialog"]:not(.split-editor-sheet)');
     await mounted.click(requiredElement<HTMLButtonElement>(dialog, 'button[aria-label="Select Bench press from position 1 to move"]'));
+    assert.equal(submitted.length, 0, "selecting an exercise does not save");
     await mounted.click(requiredElement<HTMLButtonElement>(dialog, 'button[aria-label="Move Bench press to position 2"]'));
-    assert.equal(submitted.length, 0);
-    await mounted.click(visibleButton("Apply order", dialog));
     assert.equal(submitted.length, 1);
     assert.deepEqual(monday(submitted[0]).exercises.map(exercise => exercise.exerciseDisplayName), ["Cable fly", "Bench press"]);
     assert.deepEqual(mounted.all('input[aria-label="Exercise name"]').map(node => node instanceof HTMLInputElement ? node.value : null), ["Cable fly", "Bench press"]);
@@ -423,7 +420,6 @@ test("moving a day preserves a stored exercise whose name is temporarily empty",
     const dialog = requiredElement<HTMLElement>(document.body, '[role="dialog"]:not(.split-editor-sheet)');
     await mounted.click(requiredElement<HTMLButtonElement>(dialog, 'button[aria-label="Select Push from Monday to move"]'));
     await mounted.click(requiredElement<HTMLButtonElement>(dialog, 'button[aria-label="Move Push to Tuesday"]'));
-    await mounted.click(visibleButton("Apply order", dialog));
     const movedDay = submitted.at(-1)?.days.find(day => day.weekday === "TUESDAY");
     assert.ok(movedDay);
     assert.deepEqual(movedDay.exercises.map(exercise => exercise.exerciseDisplayName), ["Bench press", "Cable fly"]);

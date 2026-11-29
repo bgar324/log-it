@@ -74,23 +74,19 @@ export function DashboardOverviewView({ overview, todayPlan, greetingName, weigh
       <div className={styles.mainColumn}>
         <section className={styles.today} aria-label="Today's workout">
           <p className={styles.lead}>
-            Hi, <strong>{greetingName}</strong>.<br />
+            Hi, <strong>{greetingName}</strong>.{draft || completed || todayPlan.isRestDay || hasPlan ? <br /> : null}
             {draft ? recovery.status === "checking"
               ? <>Checking your <strong>{draftName}</strong> workout from {draftDate}.</>
               : recovery.status === "conflict"
                 ? <><strong>{draftName}</strong> is saved for {draftDate}. You also have unsaved changes.</>
                 : recovery.status === "error"
                   ? <>Review your <strong>{draftName}</strong> workout from {draftDate}.</>
-                : <>You have unsaved <strong>{draftName}</strong> sets from {draftDate}.</>
+                  : <>You have unsaved <strong>{draftName}</strong> sets from {draftDate}.</>
               : completed ? <>Your training is <strong>logged for today.</strong></>
                 : todayPlan.isRestDay ? <>Today is a <strong>rest day.</strong></>
                   : hasPlan ? <>You have <strong>{todayPlan.workoutType}</strong> today.</>
-                    : <>Your next workout <strong>starts here.</strong></>}
+                    : null}
           </p>
-          {draft && hasPlan ? <p className={styles.context}>Today&apos;s plan is <strong>{todayPlan.workoutType}</strong>.</p> : null}
-          {!hasPlan && !draft && !completed && !todayPlan.isRestDay ? (
-            <p className={styles.context}>Choose a split, or log without one.</p>
-          ) : null}
           <Link href={primary.href} prefetch={true} className={styles.primary} data-completed={Boolean(completed) && !draft}>
             <span>{primary.label}</span>
             {completed && !draft ? <Check size={19} strokeWidth={1.8} /> : <Play size={17} strokeWidth={1.8} />}

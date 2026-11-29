@@ -24,7 +24,7 @@ export const styles = {
   // Reserve both floating rows so the last inputs and guidance can clear them.
   loggerShell: cn(
     "flex min-h-dvh justify-center px-[1rem] pt-[0.85rem] max-[380px]:px-[0.85rem]",
-    "pb-[calc(10rem+env(safe-area-inset-bottom))]",
+    "pb-[calc(5.5rem+env(safe-area-inset-bottom))]",
     "min-[620px]:px-[1.5rem] min-[620px]:pt-[1.4rem]",
   ),
   // Narrower than the browsing screens on purpose: one exercise at a time is a
@@ -76,11 +76,10 @@ export const styles = {
   confirmSecondaryButton: `${actionOutline} w-full`,
   confirmPrimaryButton: `${actionDanger} w-full`,
 
-  // The identity field: no box, one bottom edge that darkens on focus.
+  // Exercise name stays editable without a permanent underline.
   nameInput: cn(
-    fieldUnderline,
-    "w-full min-h-[2.75rem] rounded-none px-0 py-[0.45rem]",
-    "text-[clamp(1.375rem,6vw,1.625rem)] leading-[1.2] tracking-[-0.03em] font-[600]",
+    "w-full min-h-14 border-0 bg-transparent px-0 py-2 text-[var(--text)] focus-visible:outline-2 focus-visible:outline-[var(--focus-ring)]",
+    "text-[clamp(1.625rem,7vw,2rem)] leading-[1.2] tracking-[-0.03em] font-[600]",
   ),
 
   // One exercise at a time. The pager is the only way position is shown, so it
@@ -130,7 +129,7 @@ export const styles = {
   exerciseSlideContent: "m-0 flex min-w-0 flex-col gap-4 border-0 p-0",
   exerciseCard: cn(
     panelSurface,
-    "flex flex-col gap-[0.75rem] p-[0.875rem]",
+    "flex flex-col gap-2 p-4",
   ),
   // Add set sits left; the rest timer, when the account has one, sits opposite
   // it rather than taking a sixth floating circle the 320px row cannot hold.
@@ -150,7 +149,7 @@ export const styles = {
   icon: "h-4 w-4 shrink-0 stroke-current",
   compareHint: "mt-[-0.1rem] text-[0.9375rem] leading-[1.5] text-[var(--muted)]",
   // Compact rows keep all touch targets at least 44px tall.
-  setsStack: "-ml-3 flex flex-col gap-2 overflow-x-visible py-[2px]",
+  setsStack: "flex flex-col gap-2 overflow-x-visible py-[2px]",
   setRowGroup: "flex flex-col gap-[0.15rem]",
   swipeSet: "w-full min-w-0 [&>.swiper-wrapper]:items-stretch! [&>.swiper-wrapper]:ease-[var(--ui-motion-ease)]! motion-reduce:[&>.swiper-wrapper]:duration-0!",
   swipeSetContent: "bg-[var(--app-surface-raised)]",
@@ -173,6 +172,7 @@ export const styles = {
     "min-[620px]:min-w-[1.5rem] min-[620px]:font-normal",
   ),
   setField: "min-w-0 flex flex-col gap-[0.3rem] min-[620px]:gap-0",
+  loggingSetGrid: "grid grid-cols-[minmax(3.4rem,0.85fr)_minmax(0,1.15fr)_minmax(0,0.85fr)_52px] items-center gap-2 px-1",
   setFieldWeight: "order-2",
   setFieldReps: "order-3",
   setFieldDuration: "order-4",
@@ -180,7 +180,7 @@ export const styles = {
     "sr-only",
   setInput: cn(
     fieldBoxed,
-    "w-full min-h-[3rem] px-[0.65rem] py-[0.375rem] text-[1.375rem] tabular-nums disabled:opacity-100 data-[compact=true]:text-base",
+    "w-full min-h-16 px-[0.65rem] py-[0.5rem] text-[1.625rem] tabular-nums disabled:opacity-100 data-[compact=true]:text-base",
     "max-[380px]:px-[0.45rem]",
   ),
   setWeightControl: "relative block min-w-0",

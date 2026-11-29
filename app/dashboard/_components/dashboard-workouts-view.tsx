@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronDown, X } from "lucide-react";
+import { ChevronDown } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { LegacyDialog } from "@/app/components/ui/legacy-dialog";
 import type {
@@ -416,21 +416,16 @@ export function DashboardWorkoutsView({
         overlayClassName={historyStyles.monthSheetOverlay}
         contentClassName={historyStyles.monthSheet}
       >
-        <div className="grid grid-cols-[2.75rem_1fr_2.75rem] items-center">
-          <div className="col-start-2 grid grid-cols-3 items-center justify-items-center">
-            {previousYear ? (
-              <button type="button" className={`${historyStyles.monthYearAction} col-start-1 row-start-1`}
-                onClick={() => setPickerYear(previousYear)}>{previousYear}</button>
-            ) : null}
-            <span className="col-start-2 row-start-1 text-lg font-medium tabular-nums" aria-live="polite">{displayedYear}</span>
-            {nextYear ? (
-              <button type="button" className={`${historyStyles.monthYearAction} col-start-3 row-start-1`}
-                onClick={() => setPickerYear(nextYear)}>{nextYear}</button>
-            ) : null}
-          </div>
-          <button type="button" className={historyStyles.monthSheetClose} aria-label="Close month picker" onClick={closeMonthPicker}>
-            <X aria-hidden="true" className="size-5" />
-          </button>
+        <div className="grid min-h-11 grid-cols-3 items-center justify-items-center">
+          {previousYear ? (
+            <button type="button" className={`${historyStyles.monthYearAction} col-start-1 row-start-1`}
+              onClick={() => setPickerYear(previousYear)}>{previousYear}</button>
+          ) : null}
+          <span className="col-start-2 row-start-1 text-lg font-medium tabular-nums" aria-live="polite">{displayedYear}</span>
+          {nextYear ? (
+            <button type="button" className={`${historyStyles.monthYearAction} col-start-3 row-start-1`}
+              onClick={() => setPickerYear(nextYear)}>{nextYear}</button>
+          ) : null}
         </div>
         {displayedYear ? (
           <div className="grid grid-cols-3 gap-2">

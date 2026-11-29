@@ -30,5 +30,5 @@ export function SplitDayReorderDialog({ days, open, onCancel, onSave }: SplitDay
         meta: rest ? "Rest day" : `${day.exercises.length} ${day.exercises.length === 1 ? "exercise" : "exercises"}`,
       };
     });
-  return <MoveReorderDialog kind="workout" items={items} slotLabels={slotLabels} open={open} onCancel={onCancel} onSave={onSave} />;
+  return <MoveReorderDialog kind="workout" items={items} slotLabels={slotLabels} open={open} onCancel={onCancel} onSave={onSave} commitOnMove />;
 }

@@ -102,6 +102,8 @@ export function createWorkoutDraftSnapshot(
               weightLb: sanitizeWeightInput(toSafeString(setItem.weightLb)),
               usesBodyweight: setItem.usesBodyweight,
               durationSeconds: sanitizeDurationInput(toSafeString(setItem.durationSeconds)),
+              ...(setItem.done ? { done: true } : {}),
+              ...(setItem.edited ? { edited: true } : {}),
             }))
           : [{ reps: "", weightLb: "", usesBodyweight: false, durationSeconds: "" }],
     })),
@@ -200,12 +202,14 @@ export function parseStoredWorkoutDraft(
               weightLb: sanitizeWeightInput(toSafeString(rawSet.weightLb)),
               usesBodyweight: rawSet.usesBodyweight === true,
               durationSeconds: sanitizeDurationInput(toSafeString(rawSet.durationSeconds)),
+              ...(rawSet.done === true ? { done: true } : {}),
+              ...(rawSet.edited === true ? { edited: true } : {}),
             };
           })
           .filter(
             (
               setItem,
-            ): setItem is { reps: string; weightLb: string; usesBodyweight: boolean; durationSeconds: string } =>
+            ): setItem is NonNullable<typeof setItem> =>
               setItem !== null,
           );
 
@@ -252,6 +256,8 @@ export function hydrateExercisesFromSnapshot(
         weightLb: setItem.weightLb,
         usesBodyweight: setItem.usesBodyweight === true,
         durationSeconds: setItem.durationSeconds,
+        done: setItem.done,
+        edited: setItem.edited,
       };
     }),
   }));

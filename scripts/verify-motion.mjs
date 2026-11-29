@@ -81,14 +81,21 @@ export async function verifyMotion(page, { origin, sessionToken, artifactDir }) 
     const repsSelector = '[data-exercise-active="true"] input[aria-label="Set 1 reps"]';
     const reps = await page.$eval(repsSelector, node => node.value);
     await page.focus(repsSelector);
-    const heightFrames = await sample('[data-exercise-carousel] > .swiper-wrapper', () => page.$eval('[data-exercise-active="true"]', node => [...node.querySelectorAll("button")].find(button => button.textContent.trim() === "Add set").click()));
+    await page.click('button[aria-label="Workout tools"]');
+    const heightFrames = await sample('[data-exercise-carousel] > .swiper-wrapper', async () => {
+      const add = await page.waitForSelector('aria/Add set');
+      await add.click();
+    });
     assert.ok(changing(heightFrames, "height"), "adding a set must resize through intermediate heights");
     assert.equal(await page.$eval(repsSelector, node => node.value), reps);
     record("reference-card-resize-preserves-values", { frames: heightFrames });
 
     await page.click('button[aria-label="Workout tools"]');
-    await page.waitForSelector('.auth-popover-content[data-state="open"]');
-    const dialogFrames = await sample('.auth-dialog-content[data-state="open"]', () => page.click('button[aria-label="Reorder exercises"]'));
+    await page.waitForSelector('.training-sheet[data-state="open"]');
+    const dialogFrames = await sample('.auth-dialog-content:not(.training-sheet)[data-state="open"]', async () => {
+      const reorder = await page.waitForSelector('aria/Reorder');
+      await reorder.click();
+    });
     assert.ok(changing(dialogFrames, "opacity"), "dialog entry must animate");
     const rows = await page.$$('[data-reorder-card]');
     assert.ok(rows.length >= 2, "owner workout needs at least two exercises for reorder proof");
@@ -103,7 +110,7 @@ export async function verifyMotion(page, { origin, sessionToken, artifactDir }) 
     await pause(200);
     assert.equal(await page.$eval(repsSelector, node => node.value), reps);
 
-    await page.click('button[aria-label="Next exercise"]');
+    await page.click("[data-next-exercise]");
     await pause(35);
     await page.emulateMediaFeatures([{ name: "prefers-reduced-motion", value: "reduce" }]);
     const interrupted = await page.evaluate(async () => {
@@ -117,14 +124,19 @@ export async function verifyMotion(page, { origin, sessionToken, artifactDir }) 
     });
     assert.ok(Math.abs(interrupted.delta) < 1, "reduced motion must settle the active exercise immediately");
     assert.equal(interrupted.running, 0, "changing CSS duration alone must not leave an existing transition running");
-    await page.click('button[aria-label="Previous exercise"]');
+    await page.click("[data-exercise-list]");
+    await page.click("[data-exercise-choice]");
+    await page.waitForSelector("[data-exercise-choice]", { hidden: true });
     await page.emulateMediaFeatures([{ name: "prefers-reduced-motion", value: "no-preference" }]);
     assert.equal(await page.$eval(repsSelector, node => node.value), reps);
     record("reduced-motion-interrupts-paging", interrupted);
 
+    await page.click("[data-exercise-list]");
+    await (await page.$$("[data-exercise-choice]")).at(-1).click();
+    await page.waitForSelector("[data-exercise-choice]", { hidden: true });
     const saveFrames = await sample('[aria-label="Workout actions"] button[aria-label="Save changes"]', () => page.click('button[aria-label="Save changes"]'), 650);
     await page.waitForFunction(() => document.body.textContent.includes("Motion verification blocked this write."));
-    assert.equal(await page.$eval(repsSelector, node => node.value), reps);
+    assert.equal(await page.$eval('input[aria-label="Set 1 reps"]', node => node.value), reps);
     assert.ok(writes.some(write => write.path === "/api/workouts" && write.method === "PUT"));
     assert.ok(saveFrames.every(frame => frame.filter === "none"), "save state must not blur");
     record("save-error-keeps-values", { frames: saveFrames });

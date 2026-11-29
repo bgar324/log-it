@@ -1,4 +1,4 @@
-import { actionIconQuiet, actionOutline, actionQuiet } from "@/app/components/action.styles";
+import { actionOutline, actionQuiet } from "@/app/components/action.styles";
 import { daySelectorStyles } from "@/app/components/day-selector.styles";
 
 export const historyStyles = {
@@ -11,7 +11,6 @@ export const historyStyles = {
   monthTrigger: "inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-md text-left [touch-action:manipulation] focus-visible:outline-2 focus-visible:outline-offset-2",
   monthSheetOverlay: "fixed inset-0 z-[90] flex items-end justify-center bg-black/40 min-[900px]:items-center min-[900px]:p-4",
   monthSheet: "training-sheet history-month-sheet flex max-h-[90dvh] w-full max-w-[26rem] flex-col gap-3 border pt-[var(--sheet-top-inset)]",
-  monthSheetClose: actionIconQuiet,
   monthYearAction: actionQuiet,
   monthChoice: "relative flex min-h-12 cursor-pointer items-center justify-center rounded-xl bg-[var(--app-surface-raised)] text-[var(--text)] [touch-action:manipulation] hover:enabled:bg-[var(--app-accent-soft)] disabled:cursor-default disabled:opacity-35 aria-[current=date]:bg-[var(--button-bg)] aria-[current=date]:text-[var(--button-text)] aria-[current=date]:hover:enabled:bg-[var(--button-bg)]",
   contextLine: "m-0 text-[0.8125rem] leading-[1.45] text-[var(--muted)]",

@@ -69,16 +69,17 @@ export function SplitManager({
     persistChanges,
   });
   // One writer per library. A later commit survives the earlier acknowledgement.
-  const [saveRequests, setSaveRequests] = useState<{ key: string }[]>([]);
+  const [saveRequests, setSaveRequests] = useState<{ key: string; quiet: boolean }[]>([]);
   const [isAutosaving, setIsAutosaving] = useState(false);
+  const [quietAutosave, setQuietAutosave] = useState(false);
   const autosaveInFlight = useRef(false);
   const [failedSaveKey, setFailedSaveKey] = useState<string | null>(null);
   const [restSaveTarget, setRestSaveTarget] = useState<WorkoutSplitTemplate | null>(null);
   const approvedRestSave = useRef<WorkoutSplitTemplate | null>(null);
 
-  function requestSave(key = state.split.id ?? DRAFT_SPLIT_LIBRARY_KEY) {
+  function requestSave(key = state.split.id ?? DRAFT_SPLIT_LIBRARY_KEY, quiet = false) {
     if (!persistChanges) return;
-    const request = { key };
+    const request = { key, quiet };
     setSaveRequests(current => current.some(item => item.key === key)
       ? current.map(item => item.key === key ? request : item)
       : [...current, request]);
@@ -103,6 +104,7 @@ export function SplitManager({
     }
     approvedRestSave.current = null;
     autosaveInFlight.current = true;
+    setQuietAutosave(request.quiet);
     setIsAutosaving(true);
     setFeedback(null);
     try {
@@ -327,7 +329,7 @@ export function SplitManager({
             <h2 className={splitStyles.planTitle}>{selectedName}</h2>
           )}
           <span role="status" className={`${splitStyles.planDirtyText} min-w-[3.5rem] text-right`}>
-            {isAutosaving ? "Saving..." : ""}
+            {isAutosaving && !quietAutosave ? "Saving..." : ""}
           </span>
           <SplitActionMenu label="Split options">
             {(close) => (
@@ -470,7 +472,7 @@ export function SplitManager({
         onCancel={() => setIsReorderDaysOpen(false)}
         onSave={(orderedWeekdays) => {
           state.applyDayOrder(orderedWeekdays);
-          requestSave();
+          requestSave(undefined, true);
           setIsReorderDaysOpen(false);
         }}
       />
@@ -480,7 +482,7 @@ export function SplitManager({
         onCancel={() => setIsReorderExercisesOpen(false)}
         onSave={order => {
           state.reorderExercises(order);
-          requestSave();
+          requestSave(undefined, true);
           setIsReorderExercisesOpen(false);
         }}
       />

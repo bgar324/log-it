@@ -28,6 +28,7 @@ export function SplitExerciseReorderDialog({
       open={open}
       onCancel={onCancel}
       onSave={onSave}
+      commitOnMove
     />
   );
 }

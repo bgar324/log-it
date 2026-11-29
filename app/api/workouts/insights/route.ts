@@ -231,6 +231,23 @@ export async function GET(request: NextRequest) {
     );
     const lastSession = sessions[0] ?? null;
 
+    // Reuse the comparison scan; one point per day, with no prediction or
+    // current-workout data mixed into the recorded trend.
+    const recentTopWeights: { performedAt: string; weightLb: number }[] = [];
+    for (const session of sessions) {
+      if (session.bestWeight === null || session.bestWeight <= 0) continue;
+      const performedAt = formatDatabaseDateValue(session.performedAt);
+      const weightLb = session.bestWeight;
+      const point = recentTopWeights.at(-1);
+      if (point?.performedAt === performedAt) {
+        point.weightLb = Math.max(point.weightLb, weightLb);
+      } else {
+        if (recentTopWeights.length === 6) break;
+        recentTopWeights.push({ performedAt, weightLb });
+      }
+    }
+    recentTopWeights.reverse();
+
     const windowedBestWeight = sessions.reduce<number | null>((max, session) => {
       if (session.bestWeight === null) {
         return max;
@@ -258,6 +275,7 @@ export async function GET(request: NextRequest) {
       exerciseName,
       normalizedName,
       sessionsCount: sessions.length,
+      recentTopWeights,
       lastPerformedAt:
         lastSession === null ? null : formatDatabaseDateValue(lastSession.performedAt),
       lastSession: lastSession

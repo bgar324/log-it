@@ -187,7 +187,7 @@ Recovered work from another date opens a workout/date choice before the editor, 
 
 ## Workout Logger Compare
 
-`/api/workouts/insights` returns the last session's ordered sets, the all-time best weight, and a prediction from `lib/workouts/prediction*.ts`. Its history and `ExerciseSummary` best-weight reads run concurrently; an unavailable summary still falls back to the scanned window. A validated optional `unit` selects prediction rounding, defaulting to the saved preference. History date cutoffs, edited-workout exclusion, and predictor math are unchanged.
+`/api/workouts/insights` returns the last session's ordered sets, the all-time best weight, and a prediction from `lib/workouts/prediction*.ts`. Its history and `ExerciseSummary` best-weight reads run concurrently; an unavailable summary still falls back to the scanned window. The logger's recent performance graph reuses that history scan for up to six distinct recorded days, returning top stored weight in pounds and converting at display time. A validated optional `unit` selects prediction rounding, defaulting to the saved preference. History date cutoffs, edited-workout exclusion, and predictor math are unchanged.
 
 `lib/workouts/insight-request.ts` identifies an exercise comparison by normalized name, date, position, and excluded workout, deliberately omitting set count so adding a set does not refetch. `workout-insight-cache.ts` adds account and unit scope in a bounded 64-entry, five-minute client-memory cache. Concurrent consumers share reads; failures are not cached. The existing workout mutation generation clears reuse after saves/deletions and prevents pending old-history responses from repopulating the cache.
 

@@ -15,6 +15,7 @@ type MoveReorderProps<Id extends ReorderId> = {
   open: boolean;
   onCancel: () => void;
   onSave: (orderedIds: Id[]) => void;
+  commitOnMove?: boolean;
 };
 
 /** Split's Move workouts flow is the shared reorder interaction. */
@@ -33,7 +34,7 @@ export function MoveReorderDialog<Id extends ReorderId>({ open, ...props }: Move
 }
 
 // Draft order and selection belong to the mounted dialog, not the saved list.
-function MoveReorderContent<Id extends ReorderId>({ kind, items, slotLabels, onCancel, onSave }: Omit<MoveReorderProps<Id>, "open">) {
+function MoveReorderContent<Id extends ReorderId>({ kind, items, slotLabels, onCancel, onSave, commitOnMove = false }: Omit<MoveReorderProps<Id>, "open">) {
   const [orderedIds, setOrderedIds] = useState(() => items.map(item => item.id));
   const [selectedId, setSelectedId] = useState<Id | null>(null);
   const itemById = useMemo(() => new Map(items.map(item => [item.id, item])), [items]);
@@ -47,6 +48,10 @@ function MoveReorderContent<Id extends ReorderId>({ kind, items, slotLabels, onC
       return;
     }
     if (selectedId !== id) {
+      if (commitOnMove) {
+        onSave(reorderItems(orderedIds, orderedIds.indexOf(selectedId), destination));
+        return;
+      }
       captureMotion();
       setOrderedIds(current => reorderItems(current, current.indexOf(selectedId), destination));
     }
@@ -56,11 +61,11 @@ function MoveReorderContent<Id extends ReorderId>({ kind, items, slotLabels, onC
   return (
     <>
       <h2 className={styles.title}>Move {kind}s</h2>
-      <p aria-live="polite" className={styles.body}>
+      {!commitOnMove && <p aria-live="polite" className={styles.body}>
           {selected
             ? `${selected.title} selected. Choose a ${kind === "workout" ? "day" : "position"}.`
             : `Choose ${kind === "exercise" ? "an" : "a"} ${kind} to move.`}
-      </p>
+      </p>}
       <div ref={listRef} aria-label={kind === "workout" ? "Weekly workout order" : "Exercise order"} className={styles.list}>
         {orderedIds.map((id, index) => {
           const item = itemById.get(id);
@@ -95,10 +100,12 @@ function MoveReorderContent<Id extends ReorderId>({ kind, items, slotLabels, onC
           );
         })}
       </div>
-      <div className={styles.actions}>
-        <button type="button" className={styles.secondaryButton} onClick={onCancel}>Cancel</button>
-        <button type="button" className={styles.primaryButton} onClick={() => onSave(orderedIds)}>Apply order</button>
-      </div>
+      {!commitOnMove && (
+        <div className={styles.actions}>
+          <button type="button" className={styles.secondaryButton} onClick={onCancel}>Cancel</button>
+          <button type="button" className={styles.primaryButton} onClick={() => onSave(orderedIds)}>Apply order</button>
+        </div>
+      )}
     </>
   );
 }

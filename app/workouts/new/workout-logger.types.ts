@@ -6,6 +6,8 @@ export type ExerciseSetDraft = {
   weightLb: string;
   usesBodyweight: boolean;
   durationSeconds: string;
+  done?: boolean;
+  edited?: boolean;
 };
 
 export type ExerciseDraft = {
@@ -33,6 +35,7 @@ export type ExerciseInsight = {
   exerciseName: string;
   normalizedName: string;
   sessionsCount: number;
+  recentTopWeights: { performedAt: string; weightLb: number }[];
   lastPerformedAt: string | null;
   lastSession: {
     workoutId: string;
@@ -70,6 +73,7 @@ export type WorkoutLoggerExerciseEntry = {
   canRemoveExercise: boolean;
   searchResults: string[];
   insightState?: ExerciseInsightState;
+  allowPrefill?: boolean;
   weightUnit: WeightUnit;
   weightUnitLabel: string;
   bodyWeightDisplay: number | null;
@@ -99,6 +103,8 @@ export type WorkoutDraftSnapshot = {
       weightLb: string;
       usesBodyweight?: boolean;
       durationSeconds: string;
+      done?: boolean;
+      edited?: boolean;
     }>;
   }>;
 };

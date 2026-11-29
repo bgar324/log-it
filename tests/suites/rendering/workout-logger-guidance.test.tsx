@@ -11,6 +11,7 @@ const exercise: ExerciseDraft = {
 };
 const insight: ExerciseInsight = {
   exerciseName: "Incline press", normalizedName: "incline press", sessionsCount: 4,
+  recentTopWeights: [],
   lastPerformedAt: "2026-09-15", allTimeBestWeight: 110,
   lastSession: { workoutId: "workout", workoutTitle: "Upper", performedAt: "2026-09-15",
     setCount: 2, totalReps: 11, bestWeight: 90, bestWeightReps: 6, totalVolume: 990,

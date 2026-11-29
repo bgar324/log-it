@@ -23,12 +23,42 @@ function buildProps(showOptionalSetControls: boolean): Props {
       ],
     },
     weightUnitLabel: "lb",
+    weightUnit: "LB",
     bodyWeightDisplay: null,
     showOptionalSetControls,
     onRemoveSet: () => {},
     onUpdateSet: () => {},
   };
 }
+
+test("a predicted set prefills inputs without recording it until checked", async () => {
+  const props = buildProps(false);
+  Object.assign(props.exercise.sets[0], { weightLb: "", reps: "", durationSeconds: "" });
+  props.allowPrefill = true;
+  props.insight = {
+    exerciseName: "Bench press", normalizedName: "bench press", sessionsCount: 8,
+    recentTopWeights: [],
+    lastPerformedAt: null, lastSession: null, allTimeBestWeight: null,
+    prediction: {
+      confidence: "high", basedOnSessions: 8, daysSinceLastPerformed: 4, rationale: [],
+      predictedSets: [{ setIndex: 1, weightLb: 185, reps: 8, repRange: null }],
+    },
+  };
+  const updates: [string, unknown][] = [];
+  props.onUpdateSet = (_id, field, value) => updates.push([field, value]);
+  const mounted = await render(createElement(WorkoutLoggerSetsEditor, props));
+  try {
+    assert.equal(mounted.container.querySelector<HTMLInputElement>('input[aria-label="Set 1 weight in lb"]')?.value, "185");
+    assert.equal(mounted.container.querySelector<HTMLInputElement>('input[aria-label="Set 1 reps"]')?.value, "8");
+    assert.deepEqual(updates, []);
+    const done = mounted.container.querySelector<HTMLButtonElement>('button[aria-label="Set 1 done"]');
+    assert.ok(done);
+    await mounted.click(done);
+    assert.deepEqual(updates, [["weightLb", "185"], ["reps", "8"], ["done", true]]);
+  } finally {
+    mounted.unmount();
+  }
+});
 
 test("set rows show reps in the standard logger", async () => {
   const mounted = await render(createElement(WorkoutLoggerSetsEditor, buildProps(true)));

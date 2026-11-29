@@ -6,15 +6,14 @@ import {
 } from "@/app/components/workspace-design-context";
 import { WorkspaceLoggerSkeleton } from "@/app/workspace/logger/workspace-logger-skeleton";
 import { styles } from "./workout-logger.styles";
-import { WorkoutLoggerGuidanceSkeleton } from "./_components/workout-logger-guidance-skeleton";
 
 const skeleton = "block motion-skeleton";
 const skeletonFill = { background: "color-mix(in srgb, var(--text) 10%, transparent)" };
 
-export default function NewWorkoutLoading({ editMode = false }: { editMode?: boolean }) {
+export default function NewWorkoutLoading(_props: { editMode?: boolean } = {}) {
   const isWorkspaceDesign = useWorkspaceDesign();
   const benEnabled = useWorkspaceBenEnabled();
-  const setRow = benEnabled ? styles.setRowWithoutDuration : styles.setRow;
+  const setRow = styles.loggingSetGrid;
 
   if (isWorkspaceDesign) {
     return <WorkspaceLoggerSkeleton />;
@@ -28,23 +27,12 @@ export default function NewWorkoutLoading({ editMode = false }: { editMode?: boo
             <span className={`${skeleton} size-[0.88rem] rounded`} />
             <span className={`${skeleton} h-4 w-8 rounded`} />
           </div>
+          <span className={`${skeleton} size-5 rounded`} />
         </div>
 
-        <header className={styles.header}>
-          <div className={styles.titleRow}>
-            <div className={styles.title}>
-              <span className={`${skeleton} h-[1em] w-[min(14rem,60vw)] rounded`} />
-            </div>
-            <div className={styles.titleEditButton}>
-              <span className={`${skeleton} size-4 rounded`} />
-            </div>
-          </div>
-          <div className={styles.headerMetaRow}>
-            <div className={editMode ? `${styles.headerMetaButton} flex items-center` : ""}>
-              <span className={`${skeleton} h-[1lh] w-40 max-w-full rounded`} />
-            </div>
-          </div>
-        </header>
+        <div className="flex h-2 gap-1">
+          {Array.from({ length: 8 }, (_, index) => <span key={index} className={`${skeleton} flex-1 rounded-full`} />)}
+        </div>
 
         <div className={styles.form}>
           <div className={styles.exerciseSlideContent}>
@@ -57,63 +45,30 @@ export default function NewWorkoutLoading({ editMode = false }: { editMode?: boo
 
               <div className={styles.setsStack}>
                 <div className={`${setRow} ${styles.setHeader}`}>
-                  <span />
-                  <span className={`${styles.setFieldWeight} flex h-[1lh] items-center`}>
-                    <span className={`${skeleton} h-3 w-16 max-w-full rounded`} />
-                  </span>
-                  <span className={`${styles.setFieldReps} flex h-[1lh] items-center`}>
-                    <span className={`${skeleton} h-3 w-7 rounded`} />
-                  </span>
-                  {!benEnabled ? <span className={`${styles.setFieldDuration} flex h-[1lh] items-center`}>
-                    <span className={`${skeleton} h-3 w-5 rounded`} />
-                  </span> : null}
+                  {[12, 16, 7, 8].map(width => <span key={width} className={`${skeleton} h-3 rounded`} style={{ width: `${width * 4}px`, maxWidth: "100%" }} />)}
                 </div>
                 {Array.from({ length: 3 }, (_, index) => (
                   <div key={index} className={styles.setRowGroup}>
                     <div className={setRow}>
-                      <div className={styles.setNumber}>
-                        <span className={`${skeleton} h-3 w-2 rounded`} />
-                      </div>
-                      <div className={`${styles.setField} ${styles.setFieldWeight}`}>
-                        <span className={styles.setWeightControl}>
-                          <span className={`${styles.setInput} ${skeleton}`} style={skeletonFill} />
-                          {!benEnabled ? <span className={styles.bodyweightButton}>
-                            <span className={`${skeleton} h-3 w-4 rounded`} />
-                          </span> : null}
-                        </span>
-                      </div>
-                      <div className={`${styles.setField} ${styles.setFieldReps}`}>
-                        <span className={`${styles.setInput} ${skeleton}`} style={skeletonFill} />
-                      </div>
-                      {!benEnabled ? <div className={`${styles.setField} ${styles.setFieldDuration}`}>
-                        <span className={`${styles.setInput} ${skeleton}`} style={skeletonFill} />
-                      </div> : null}
+                      <span className={`${skeleton} h-4 w-10 rounded`} />
+                      <span className={`${styles.setInput} ${skeleton}`} style={skeletonFill} />
+                      <span className={`${styles.setInput} ${skeleton}`} style={skeletonFill} />
+                      <span className={`${skeleton} size-[3.25rem] rounded-xl`} />
+                      {!benEnabled ? <span className={`${styles.setInput} ${skeleton} col-start-2 col-span-2`} style={skeletonFill} /> : null}
                     </div>
                   </div>
                 ))}
               </div>
-              <div className={styles.cardFooter}>
-                <div className={styles.addSetButton}>
-                  <span className={`${skeleton} h-4 w-14 rounded`} />
-                </div>
-                {!benEnabled ? <div className={styles.restTimerButton}>
-                  <span className={`${skeleton} h-4 w-10 rounded`} />
-                </div> : null}
-              </div>
+              {!benEnabled ? <div className={styles.cardFooter}><div className={styles.restTimerButton}>
+                <span className={`${skeleton} h-4 w-10 rounded`} />
+              </div></div> : null}
             </article>
-            <WorkoutLoggerGuidanceSkeleton />
-          </div>
-          <div className={styles.pagerRow}>
-            <span className={`${skeleton} h-11 w-11 shrink-0 rounded-full`} />
-            <span className={`${skeleton} mx-auto h-11 w-24 rounded-full`} />
-            <span className={`${skeleton} h-11 w-11 shrink-0 rounded-full`} />
           </div>
         </div>
 
         <div className={styles.toolsRow}>
+          <span className={`${skeleton} h-11 w-[6.5rem] shrink-0 rounded-full`} />
           <span className={`${skeleton} h-11 min-w-0 flex-1 rounded-full`} />
-          <span className={`${skeleton} size-11 shrink-0 rounded-full`} />
-          <span className={`${skeleton} ml-auto h-11 w-[6.5rem] shrink-0 rounded-full`} />
         </div>
       </section>
     </main>

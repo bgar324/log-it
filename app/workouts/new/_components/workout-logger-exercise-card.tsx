@@ -1,6 +1,5 @@
 "use client";
 
-import type { PointerEvent } from "react";
 import { ExerciseSuggestions } from "@/app/components/exercise-suggestions";
 import type { WorkoutLoggerExerciseEntry } from "../workout-logger.types";
 import { styles } from "../workout-logger.styles";
@@ -9,7 +8,6 @@ import { WorkoutLoggerRestTimer } from "./workout-logger-rest-timer";
 import type { RestTimer } from "../_hooks/use-rest-timer";
 
 const NO_SUGGESTIONS: string[] = [];
-function keepCurrentFocus(event: PointerEvent<HTMLElement>) { event.preventDefault(); }
 
 export type WorkoutLoggerExerciseCardProps = WorkoutLoggerExerciseEntry & {
   active: boolean;
@@ -19,7 +17,7 @@ export type WorkoutLoggerExerciseCardProps = WorkoutLoggerExerciseEntry & {
 
 export function WorkoutLoggerExerciseCard({
   active, exercise, searchResults, weightUnitLabel, bodyWeightDisplay,
-  showOptionalSetControls, onAddSet, onApplySearchResult,
+  showOptionalSetControls, onApplySearchResult, insightState, weightUnit, allowPrefill,
   onExerciseNameBlur, onExerciseNameChange, onExerciseNameFocus,
   onRemoveSet, onUpdateSet, restTimer,
 }: WorkoutLoggerExerciseCardProps) {
@@ -47,16 +45,16 @@ export function WorkoutLoggerExerciseCard({
       </div>
       <WorkoutLoggerSetsEditor
         exercise={exercise}
+        insight={insightState?.status === "ready" ? insightState.data : undefined}
+        weightUnit={weightUnit}
+        allowPrefill={allowPrefill}
         weightUnitLabel={weightUnitLabel}
         bodyWeightDisplay={bodyWeightDisplay}
         showOptionalSetControls={showOptionalSetControls}
         onRemoveSet={onRemoveSet}
         onUpdateSet={onUpdateSet}
       />
-      <div className={styles.cardFooter}>
-        <button type="button" className={styles.addSetButton} onPointerDown={keepCurrentFocus} onClick={onAddSet}>Add set</button>
-        {restTimer ? <WorkoutLoggerRestTimer timer={restTimer} /> : null}
-      </div>
+      {restTimer ? <div className={styles.cardFooter}><WorkoutLoggerRestTimer timer={restTimer} /></div> : null}
     </article>
   );
 }

@@ -3,6 +3,10 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import { ArrowRight, Check, Ellipsis, ListOrdered, Plus, RotateCcw, Save, Trash2 } from "lucide-react";
+import { LegacyDialog } from "@/app/components/ui/legacy-dialog";
+import { InlineFeedback } from "@/app/components/inline-feedback";
+import { actionFilled, actionIconQuiet, actionOutline } from "@/app/components/action.styles";
 import dynamic from "next/dynamic";
 import type {
   WorkspaceLoggedWorkoutNoticeProps,
@@ -25,11 +29,8 @@ import {
 import { usePacificDay } from "@/app/hooks/use-pacific-day";
 import { useWorkspaceUnsavedChanges } from "@/app/components/workspace-navigation";
 import { WorkoutLoggerConfirmDialog } from "./_components/workout-logger-confirm-dialog";
-import { WorkoutLoggerExercisePager } from "./_components/workout-logger-exercise-pager";
 import { WorkoutLoggerExerciseCarousel } from "./_components/workout-logger-exercise-carousel";
-import { WorkoutLoggerHeader } from "./_components/workout-logger-header";
 import { WorkoutLoggerReorderDialog } from "./_components/workout-logger-reorder-dialog";
-import { WorkoutLoggerActions } from "./_components/workout-logger-actions";
 import { useFocusedExercise } from "./_hooks/use-focused-exercise";
 import { useRestTimer } from "./_hooks/use-rest-timer";
 import { useWorkoutLoggerDraft } from "./_hooks/use-workout-logger-draft";
@@ -122,6 +123,7 @@ export function WorkoutLogger({
   const saveControllerRef = useRef<AbortController | null>(null);
   useEffect(() => () => saveControllerRef.current?.abort(), []);
   const [isReorderDialogOpen, setIsReorderDialogOpen] = useState(false);
+  const [sheet, setSheet] = useState<"tools" | "exercises" | null>(null);
   const [isResetConfirmOpen, setIsResetConfirmOpen] = useState(false);
   const [pendingExerciseRemoval, setPendingExerciseRemoval] = useState<{ id: string; name: string; open: boolean } | null>(null);
   const [isRestDayOverrideDialogOpen, setIsRestDayOverrideDialogOpen] = useState(false);
@@ -228,14 +230,15 @@ export function WorkoutLogger({
     (splitTemplateData?.workoutType.trim() !== "" ||
       splitTemplateData?.exercises.length !== 0);
   const olderRecovery = !isEditMode && draft.hasRecoveredDraft && draft.performedAt !== todayDateKey && acceptedRecoveryDate !== draft.performedAt;
-  const needsRecovery = !isEditMode && (olderRecovery || recovery.state.status === "checking" || recovery.state.status === "saved" || recovery.state.status === "conflict" || recovery.state.status === "error");
-  if (needsRecovery) {
+  const recoveryState = recovery.state;
+  if (!isEditMode && (recoveryState.status === "checking" || recoveryState.status === "saved")) {
+    return <NewWorkoutLoading />;
+  }
+  if (!isEditMode && (olderRecovery || recoveryState.status === "conflict" || recoveryState.status === "error")) {
     return <WorkoutRecovery
-      recovery={recovery.state.status === "conflict" ? { kind: "conflict", workoutId: recovery.state.workoutId }
-        : recovery.state.status === "error" ? { kind: "error", message: recovery.state.message, onRetry: recovery.retry, onContinue: handleContinueRecovered }
-        : recovery.state.status === "unsaved" && olderRecovery
-          ? { kind: "older", onContinue: handleContinueRecovered }
-          : { kind: "checking" }}
+      recovery={recoveryState.status === "conflict" ? { kind: "conflict", workoutId: recoveryState.workoutId }
+        : recoveryState.status === "error" ? { kind: "error", message: recoveryState.message, onRetry: recovery.retry, onContinue: handleContinueRecovered }
+        : { kind: "older", onContinue: handleContinueRecovered }}
       workoutName={draft.workoutType.trim() || draft.title.trim() || "workout"}
       dateLabel={formatWorkoutLoggerDateLabel(draft.performedAt)}
       todayLabel={formatWorkoutLoggerDateLabel(todayDateKey)}
@@ -461,9 +464,7 @@ export function WorkoutLogger({
       workoutType: draft.workoutType,
       performedAt: draft.performedAt,
       weightUnit,
-      // Only edit mode offers a type, and only when the split has types to
-      // offer: an untyped or bodyweight-only history is a valid workout.
-      requireWorkoutType: isEditMode && workoutTypeOptions.length > 0,
+      requireWorkoutType: workspaceEnabled && isEditMode && workoutTypeOptions.length > 0,
     });
 
     if ("error" in payload) {
@@ -545,6 +546,7 @@ export function WorkoutLogger({
     canRemoveExercise: draft.exercises.length > 1,
     searchResults: exerciseSearchResultsById[exercise.id] ?? [],
     insightState: exerciseInsightById[exercise.id],
+    allowPrefill: !isEditMode,
     weightUnit,
     weightUnitLabel,
     bodyWeightDisplay,
@@ -623,30 +625,44 @@ export function WorkoutLogger({
     );
   }
 
+  const current = exerciseEntries[exerciseFocus.focusedIndex];
+  const next = exerciseEntries[exerciseFocus.focusedIndex + 1];
+  const workoutLabel = workoutTypeLabel || draft.title.trim() || "Workout";
+  const exerciseProgress = draft.exercises.map(exercise => ({
+    id: exercise.id,
+    total: exercise.sets.length,
+    done: exercise.sets.filter(set => set.done).length,
+  }));
+  const totalSets = exerciseProgress.reduce((sum, exercise) => sum + exercise.total, 0);
+  const completedSets = exerciseProgress.reduce((sum, exercise) => sum + exercise.done, 0);
+  const sheetOverlay = "fixed inset-0 z-[80] flex items-end justify-center bg-black/40";
+  const sheetPanel = "training-sheet split-editor-sheet w-full max-w-[32rem] max-h-[75dvh] border pt-4";
+
   return (
     <main className={styles.loggerShell} aria-busy={isSaving}>
       <section className={styles.loggerStage}>
         <div className="contents" inert={isSaving}>
-        <div className={styles.topRow}>
+        <header className={styles.topRow}>
           <BackButton
             fallbackHref={backHref}
-            label={backLabel}
+            label={workoutLabel}
             className={styles.backLink}
             iconClassName={styles.backButtonIcon}
           />
-        </div>
+          <button type="button" className={actionIconQuiet} aria-label="Workout tools" aria-haspopup="dialog" onClick={() => setSheet("tools")}>
+            <Ellipsis aria-hidden="true" size={22} />
+          </button>
+        </header>
 
-        <WorkoutLoggerHeader
-          title={draft.title}
-          performedAt={draft.performedAt}
-          workoutType={draft.workoutType}
-          workoutTypeOptions={workoutTypeOptions}
-          latestAllowedDate={todayDateKey}
-          canEditMetadata={isEditMode}
-          onTitleChange={draft.setTitle}
-          onPerformedAtChange={draft.setPerformedAt}
-          onWorkoutTypeChange={draft.setWorkoutType}
-        />
+        <div role="progressbar" aria-label="Completed sets" aria-valuenow={completedSets} aria-valuemax={totalSets}
+          className="flex h-2 gap-1">
+          {exerciseProgress.map(({ id, done, total }) => (
+            <span key={id} className="min-w-0 flex-1 overflow-hidden rounded-full bg-[var(--app-surface-raised)]">
+              <span className="block h-full rounded-full bg-[#a6dfb8] transition-[width] motion-reduce:transition-none"
+                style={{ width: `${total ? (done / total) * 100 : 0}%` }} />
+            </span>
+          ))}
+        </div>
 
         <form ref={formRef} className={styles.form} onSubmit={handleSubmit}>
 
@@ -658,16 +674,6 @@ export function WorkoutLogger({
             // The approved five-control row replaced the tools dial, and with
             // it the timer Ben no longer wants; every other account keeps it.
             restTimer={benEnabled ? undefined : restTimer}
-            onRetryInsight={(id, name) => void fetchExerciseInsight(id, name)}
-          />
-          <WorkoutLoggerExercisePager
-            exercises={draft.exercises}
-            focusedIndex={exerciseFocus.focusedIndex}
-            canGoBack={exerciseFocus.canGoBack}
-            canGoForward={exerciseFocus.canGoForward}
-            onGoBack={exerciseFocus.goBack}
-            onGoForward={exerciseFocus.goForward}
-            onJumpTo={exerciseFocus.goToId}
           />
           {pendingExerciseRemoval ? (
             <WorkoutLoggerConfirmDialog
@@ -710,27 +716,73 @@ export function WorkoutLogger({
         </div>
 
 
-        <WorkoutLoggerActions
-          onSave={() => formRef.current?.requestSubmit()}
-          submitLabel={submitLabel}
-          isSaving={isSaving}
-          canReorder={draft.exercises.length > 1}
-          feedback={saveFeedback}
-          feedbackAction={hasSaveConflict && !isSaving ? { label: "Discard unsaved sets", onClick: () => { handleDiscardDraft(); router.refresh(); } } : undefined}
-          canResetFromSplit={hasSplitReset}
-          canRemoveExercise={draft.exercises.length > 1}
-          onRemoveExercise={() => {
-            const exercise = draft.exercises[exerciseFocus.focusedIndex];
-            if (exercise) setPendingExerciseRemoval({
-              id: exercise.id,
-              name: exercise.name.trim() || `Exercise ${exerciseFocus.focusedIndex + 1}`,
-              open: true,
-            });
-          }}
-          onAddExercise={draft.addExercise}
-          onReorder={() => setIsReorderDialogOpen(true)}
-          onResetFromSplit={() => setIsResetConfirmOpen(true)}
-        />
+        <div className={styles.toolsRow}>
+          <div className="pointer-events-auto flex w-full flex-col gap-2">
+            <InlineFeedback feedback={saveFeedback} action={hasSaveConflict && !isSaving ? { label: "Discard unsaved sets", onClick: () => { handleDiscardDraft(); router.refresh(); } } : undefined} />
+            <div role="group" aria-label="Workout actions" className="flex items-stretch gap-2">
+              <button type="button" data-exercise-list className={actionOutline} aria-haspopup="dialog" disabled={isSaving} onClick={() => setSheet("exercises")}>
+                Ex. {exerciseFocus.focusedIndex + 1} of {exerciseEntries.length}
+              </button>
+              <button type="button" data-next-exercise={next ? "" : undefined} aria-label={next ? undefined : submitLabel}
+                className={`${actionFilled} min-w-0 flex-1 ${next ? "justify-between" : "[--button-bg:#21834d] [--button-text:#fafaf8]"}`} disabled={isSaving}
+                onClick={() => next ? exerciseFocus.goForward() : formRef.current?.requestSubmit()}>
+                {!next ? <Save aria-hidden="true" className="size-4 shrink-0" /> : null}
+                <span className="truncate">{isSaving ? "Saving…" : next ? next.exercise.name.trim() || `Exercise ${exerciseFocus.focusedIndex + 2}` : "Save"}</span>
+                {next ? <ArrowRight aria-hidden="true" className="size-4 shrink-0" /> : null}
+              </button>
+            </div>
+          </div>
+        </div>
+        <LegacyDialog open={sheet === "tools"} onOpenChange={open => { if (!open) setSheet(null); }} title="Workout tools"
+          overlayClassName={sheetOverlay} contentClassName={sheetPanel}>
+          <div className="grid grid-cols-2 gap-2">
+            {([
+              [RotateCcw, "Reset", !hasSplitReset, () => setIsResetConfirmOpen(true)],
+              [ListOrdered, "Reorder", draft.exercises.length < 2, () => setIsReorderDialogOpen(true)],
+              [Trash2, "Delete", draft.exercises.length < 2, () => {
+                if (current) setPendingExerciseRemoval({ id: current.exercise.id, name: current.exercise.name.trim() || "this exercise", open: true });
+              }],
+              [Plus, "Add set", !current, () => current?.onAddSet()],
+            ] as const).map(([Icon, label, disabled, action]) => (
+              <button key={label} type="button" disabled={disabled || isSaving}
+                className="flex min-h-20 flex-col items-center justify-center gap-2 rounded-xl bg-[var(--app-surface-raised)] disabled:opacity-40"
+                onClick={() => { setSheet(null); action(); }}>
+                <Icon aria-hidden="true" size={20} />
+                {label}
+              </button>
+            ))}
+          </div>
+        </LegacyDialog>
+        <LegacyDialog open={sheet === "exercises"} onOpenChange={open => { if (!open) setSheet(null); }} title="Your workout"
+          overlayClassName={sheetOverlay} contentClassName={sheetPanel}>
+          <div className="mb-3 flex items-center justify-between gap-2">
+            <h2 className="text-lg font-semibold">Your workout</h2>
+            <span className="text-sm text-[var(--muted)]">{draft.exercises.filter(exercise => exercise.sets.every(set => set.done)).length} of {exerciseEntries.length} completed</span>
+          </div>
+          <div className="flex flex-col gap-1">
+            {exerciseEntries.map(({ exercise }, index) => {
+              const done = exercise.sets.filter(set => set.done).length;
+              const active = exercise.id === exerciseFocus.focusedId;
+              return (
+                <button key={exercise.id} type="button" data-exercise-choice aria-current={active ? "true" : undefined}
+                  className="flex min-h-12 items-center gap-3 rounded-xl border border-[var(--app-line)] px-3 py-2 text-left aria-current:bg-[var(--app-surface-raised)]"
+                  onClick={() => { exerciseFocus.goToId(exercise.id); setSheet(null); }}>
+                  <span aria-hidden="true" className={`grid size-5 shrink-0 place-items-center rounded-full border ${done === exercise.sets.length ? "border-transparent bg-[#a6dfb8] text-[#172e22]" : "border-[var(--muted)]"}`}>
+                    {done === exercise.sets.length ? <Check size={14} /> : active ? <span className="size-2 rounded-full bg-current" /> : null}
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate">{exercise.name.trim() || `Exercise ${index + 1}`}</span>
+                    <span className="block text-xs text-[var(--muted)]">{done}/{exercise.sets.length} sets</span>
+                  </span>
+                  {active ? <ArrowRight aria-hidden="true" size={16} /> : null}
+                </button>
+              );
+            })}
+          </div>
+          <button type="button" className={`${actionOutline} mt-3 w-full`} onClick={() => { draft.addExercise(); setSheet(null); }}>
+            <Plus aria-hidden="true" size={18} /> Add exercise
+          </button>
+        </LegacyDialog>
       </section>
     </main>
   );
