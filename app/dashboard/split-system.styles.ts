@@ -1,11 +1,11 @@
 import {
-  actionChip,
   actionIcon,
   actionIconDanger,
   actionMenuRow,
   actionMenuRowDanger,
+  actionOutline,
 } from "@/app/components/action.styles";
-import { fieldBoxed } from "@/app/components/field.styles";
+import { fieldBoxed, fieldForm } from "@/app/components/field.styles";
 import { daySelectorStyles } from "@/app/components/day-selector.styles";
 import { dataListStyles } from "@/app/components/data-list.styles";
 
@@ -30,8 +30,6 @@ const splitTokens =
  * base of the same family, it does so through a `data-` or `aria-` variant,
  * whose selector carries the specificity to win.
  */
-/** A tinted well: the quiet fill used for inline fields inside a panel. */
-const splitWell = "bg-[color-mix(in_srgb,var(--text)_5%,transparent)]";
 
 export const splitStyles = {
   // ---------------------------------------------------------------- library
@@ -58,7 +56,7 @@ export const splitStyles = {
   planTitle:
     "m-0 min-w-0 flex-1 truncate text-[1.75rem] font-[560] leading-[1.1] tracking-[-0.035em] text-[var(--text)] min-[621px]:text-[2rem]",
   planTitleInput:
-    `${fieldBoxed} min-h-[2.75rem] w-full min-w-0 rounded-[14px] px-[0.9rem] text-[1.125rem] font-[560] tracking-[-0.03em] max-[980px]:text-base`,
+    `${fieldForm} w-full min-w-0 font-[560]`,
   /** Quiet inline save state, never a banner. */
   planDirtyText: "m-0 text-[0.8125rem] leading-[1.3] text-[var(--muted)]",
 
@@ -93,12 +91,12 @@ export const splitStyles = {
   exerciseNameInput:
     "min-h-[2.75rem] w-full min-w-0 rounded-[10px] border-0 bg-transparent px-[0.3rem] text-base font-[520] leading-[1.25] text-[var(--text)] outline-none placeholder:font-[420] placeholder:text-[var(--muted)] focus:bg-[color-mix(in_srgb,var(--text)_6%,transparent)] disabled:opacity-50",
   exerciseSetsField:
-    `flex shrink-0 items-center gap-[0.28rem] rounded-[12px] ${splitWell} px-[0.5rem]`,
+    `${fieldBoxed} flex shrink-0 items-center gap-1 px-2 focus-within:ring-2 focus-within:ring-[var(--focus-ring)]`,
   exerciseSetsInput:
     "min-h-[2.75rem] w-[2.1rem] border-0 bg-transparent p-0 text-center text-base tabular-nums text-[var(--text)] outline-none [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none disabled:opacity-50",
   exerciseSetsLabel: "text-[0.8125rem] leading-none text-[var(--muted)]",
   exerciseRemoveButton: actionIconDanger,
-  addExerciseButton: `${actionChip} w-full justify-center`,
+  addExerciseButton: `${actionOutline} mt-3 w-full`,
 
   actionMenuToggle: actionIcon,
   // The panel is portalled to the body, so Radix owns its placement and the

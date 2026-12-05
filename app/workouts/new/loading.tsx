@@ -13,7 +13,7 @@ const skeletonFill = { background: "color-mix(in srgb, var(--text) 10%, transpar
 export default function NewWorkoutLoading(_props: { editMode?: boolean } = {}) {
   const isWorkspaceDesign = useWorkspaceDesign();
   const benEnabled = useWorkspaceBenEnabled();
-  const setRow = styles.loggingSetGrid;
+  const setRow = benEnabled ? styles.loggingSetGridWithoutTime : styles.loggingSetGrid;
 
   if (isWorkspaceDesign) {
     return <WorkspaceLoggerSkeleton />;
@@ -42,26 +42,21 @@ export default function NewWorkoutLoading(_props: { editMode?: boolean } = {}) {
                   <span className={`${skeleton} h-[1lh] w-3/4 rounded`} />
                 </div>
               </div>
-
               <div className={styles.setsStack}>
-                <div className={`${setRow} ${styles.setHeader}`}>
-                  {[12, 16, 7, 8].map(width => <span key={width} className={`${skeleton} h-3 rounded`} style={{ width: `${width * 4}px`, maxWidth: "100%" }} />)}
-                </div>
                 {Array.from({ length: 3 }, (_, index) => (
                   <div key={index} className={styles.setRowGroup}>
-                    <div className={setRow}>
-                      <span className={`${skeleton} h-4 w-10 rounded`} />
+                    <div className={`${setRow} py-1`}>
+                      <div className="col-span-full flex h-11 items-center">
+                        <span className={`${skeleton} h-4 w-40 rounded`} />
+                      </div>
                       <span className={`${styles.setInput} ${skeleton}`} style={skeletonFill} />
                       <span className={`${styles.setInput} ${skeleton}`} style={skeletonFill} />
-                      <span className={`${skeleton} size-[3.25rem] rounded-xl`} />
-                      {!benEnabled ? <span className={`${styles.setInput} ${skeleton} col-start-2 col-span-2`} style={skeletonFill} /> : null}
+                      {!benEnabled ? <span className={`${styles.setInput} ${skeleton}`} style={skeletonFill} /> : null}
+                      <span className={`${styles.setDone} ${skeleton}`} style={skeletonFill} />
                     </div>
                   </div>
                 ))}
               </div>
-              {!benEnabled ? <div className={styles.cardFooter}><div className={styles.restTimerButton}>
-                <span className={`${skeleton} h-4 w-10 rounded`} />
-              </div></div> : null}
             </article>
           </div>
         </div>

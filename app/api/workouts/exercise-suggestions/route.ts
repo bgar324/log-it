@@ -19,7 +19,8 @@ export async function GET(request: NextRequest) {
   const query = request.nextUrl.searchParams.get("query") ?? "";
   const tokens = toQueryTokens(query).slice(0, 6);
 
-  if (tokens.length === 0) {
+  const showRecent = request.nextUrl.searchParams.get("recent") === "1";
+  if (tokens.length === 0 && !showRecent) {
     return NextResponse.json({ suggestions: [] as string[] });
   }
 
@@ -27,6 +28,7 @@ export async function GET(request: NextRequest) {
     const exercises = await prisma.exercise.findMany({
       where: {
         userId: user.id,
+        ...(tokens.length === 0 ? { lastPerformedAt: { not: null } } : {}),
         AND: tokens.map((token) => ({
           normalizedName: {
             contains: token,

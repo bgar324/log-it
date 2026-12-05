@@ -4,7 +4,6 @@ import { splitStyles } from "../split-system.styles";
 import { SplitFolderArtwork } from "../split-folder-artwork";
 import { historyStyles } from "./dashboard-history.styles";
 import homeStyles from "../home.module.css";
-import calendarStyles from "@/app/components/activity-calendar.module.css";
 
 type DashboardViewSkeletonProps = {
   kind: "dashboard" | "workouts" | "nutrition" | "split";
@@ -14,15 +13,13 @@ type DashboardViewSkeletonProps = {
 function SkeletonLine({
   className = "",
   style,
-  static: isStatic = false,
 }: {
   className?: string;
   style?: CSSProperties;
-  static?: boolean;
 }) {
   return (
     <span
-      className={`${isStatic ? "block rounded-[0.42rem] motion-skeleton-static" : styles.skeletonBlock} ${className}`}
+      className={`${styles.skeletonBlock} ${className}`}
       style={{ background: "color-mix(in srgb, var(--text) 10%, transparent)", ...style }}
     />
   );
@@ -65,55 +62,39 @@ function StatLinesSkeleton() {
   );
 }
 
+function HomeTextStub({ width }: { width: string }) {
+  return <span className={`${homeStyles.textStub} motion-skeleton`} style={{ width }} />;
+}
+
 export function DashboardViewSkeleton({ kind }: DashboardViewSkeletonProps) {
   if (kind === "dashboard") {
     return (
       <div className={homeStyles.home} aria-hidden="true">
         <div className={homeStyles.dateRow}>
-          <h1 className={homeStyles.day}><SkeletonLine className="h-[1lh] w-[5em] max-w-full" /></h1>
-          <div className={homeStyles.date}>
-            <SkeletonLine className="h-[1lh] w-20" />
-            <SkeletonLine className="ml-auto h-[1lh] w-9" />
-          </div>
+          <h1 className={homeStyles.day}><HomeTextStub width="4.2em" /></h1>
         </div>
         <div className={homeStyles.mainColumn}>
           <section className={homeStyles.today}>
             <p className={homeStyles.lead}>
-              <SkeletonLine className="h-[1lh] w-3/5" />
-              <SkeletonLine className="h-[1lh] w-full" />
+              <HomeTextStub width="5.8em" /><br />
+              <HomeTextStub width="9.4em" />
             </p>
-            <p className={homeStyles.context}>
-              <SkeletonLine className="h-[1lh] w-4/5" />
-              <SkeletonLine className="h-[1lh] w-1/3 min-[380px]:hidden" />
-            </p>
-            <SkeletonLine className={`${homeStyles.primary} w-full !rounded-full min-[900px]:w-[220px]`} />
-          </section>
-          <section className={homeStyles.activity}>
-            <div className={homeStyles.sectionHead}>
-              <h2><SkeletonLine className="h-[1lh] w-32" /></h2>
-            </div>
-            <div className={calendarStyles.miniMonths}>
-              {Array.from({ length: 3 }, (_, month) => (
-                <div key={month} className={calendarStyles.miniMonth}>
-                  <span className={calendarStyles.miniMonthName}><SkeletonLine className="h-[1lh] w-12" /></span>
-                  <div className={calendarStyles.miniGrid}>
-                    {Array.from({ length: 42 }, (_, day) => <SkeletonLine key={day} static className="h-1.5 w-1.5 self-center justify-self-center rounded-full" />)}
-                  </div>
-                </div>
-              ))}
+            <div className={`${homeStyles.primary} ${homeStyles.primarySkeleton}`}>
+              <HomeTextStub width="5.75em" />
+              <HomeTextStub width="1em" />
             </div>
           </section>
         </div>
         <section className={homeStyles.plan}>
-          <div className={homeStyles.sectionHead}><h2><SkeletonLine className="h-[1lh] w-40" /></h2></div>
+          <div className={homeStyles.sectionHead}><h2><HomeTextStub width="7.8em" /></h2></div>
           <div className={homeStyles.planList}>
             {Array.from({ length: 5 }, (_, index) => (
               <div key={index} className={homeStyles.exercise}>
-                <h3 className={homeStyles.exerciseName}><SkeletonLine className="h-[1lh] w-40 max-w-full" /></h3>
+                <h3 className={homeStyles.exerciseName}><HomeTextStub width={index % 2 ? "8.4em" : "10em"} /></h3>
                 <p className={`${homeStyles.exerciseSentence} w-full`}>
-                  <SkeletonLine className="h-[1lh] w-full" />
-                  <SkeletonLine className="h-[1lh] w-full" />
-                  <SkeletonLine className="h-[1lh] w-4/5 min-[900px]:hidden" />
+                  <HomeTextStub width="94%" /><br />
+                  <HomeTextStub width={index === 0 ? "88%" : "73%"} />
+                  {index === 0 ? <span className="min-[480px]:hidden min-[900px]:inline min-[1100px]:hidden"><br /><HomeTextStub width="25%" /></span> : null}
                 </p>
               </div>
             ))}

@@ -29,7 +29,6 @@ test("all users receive the training dashboard without changing Nutrition access
     const mounted = await render(shell(benEnabled, <DashboardClient initialView="dashboard" userId={user.id} data={data} benEnabled={benEnabled} />));
     try {
       assert.ok(mounted.container.querySelector('[data-training-design="true"]'));
-      assert.ok(mounted.container.querySelector('[aria-label="Recorded activity"]'));
       assert.deepEqual(mounted.all('[data-app-nav="tabbar"] a').map(link => link.getAttribute("aria-label")),
         benEnabled ? ["Home", "History", "Split"] : ["Home", "History", "Nutrition", "Split"]);
     } finally { mounted.unmount(); }
@@ -43,7 +42,10 @@ test("all users receive the focused logger with progress and workout tools", asy
       assert.ok(mounted.container.querySelector('[role="progressbar"]'));
       assert.ok(mounted.container.querySelector('button[aria-label="Workout tools"]'));
       assert.ok(mounted.findByText("button", "Ex. 1 of 1"));
-      assert.equal(Boolean(mounted.container.querySelector('[aria-label="Rest timer"]')), !benEnabled);
+      const tools = mounted.container.querySelector<HTMLButtonElement>('button[aria-label="Workout tools"]');
+      assert.ok(tools);
+      await mounted.click(tools);
+      assert.equal(Boolean(document.querySelector('[role="dialog"] [aria-label="Rest timer"]')), !benEnabled);
       assert.equal(Boolean(mounted.container.querySelector('input[aria-label="Set 1 time in seconds"]')), !benEnabled);
     } finally { mounted.unmount(); }
   }

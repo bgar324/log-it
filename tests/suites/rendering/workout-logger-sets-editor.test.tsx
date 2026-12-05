@@ -31,8 +31,8 @@ function buildProps(showOptionalSetControls: boolean): Props {
   };
 }
 
-test("a predicted set prefills inputs without recording it until checked", async () => {
-  const props = buildProps(false);
+function buildPredictedProps(showOptionalSetControls: boolean): Props {
+  const props = buildProps(showOptionalSetControls);
   Object.assign(props.exercise.sets[0], { weightLb: "", reps: "", durationSeconds: "" });
   props.allowPrefill = true;
   props.insight = {
@@ -44,6 +44,11 @@ test("a predicted set prefills inputs without recording it until checked", async
       predictedSets: [{ setIndex: 1, weightLb: 185, reps: 8, repRange: null }],
     },
   };
+  return props;
+}
+
+test("a predicted set prefills inputs without recording it until checked", async () => {
+  const props = buildPredictedProps(false);
   const updates: [string, unknown][] = [];
   props.onUpdateSet = (_id, field, value) => updates.push([field, value]);
   const mounted = await render(createElement(WorkoutLoggerSetsEditor, props));
@@ -60,11 +65,34 @@ test("a predicted set prefills inputs without recording it until checked", async
   }
 });
 
+test("switching to bodyweight and back restores the recommended weight", async () => {
+  const props = buildPredictedProps(true);
+  props.onUpdateSet = (_id, field, value) => {
+    Object.assign(props.exercise.sets[0], { [field]: value });
+  };
+  const editor = () => createElement(WorkoutLoggerSetsEditor, props);
+  const mounted = await render(editor());
+  try {
+    const bw = mounted.container.querySelector<HTMLButtonElement>('button[aria-label="Set 1 bodyweight"]');
+    const weight = mounted.container.querySelector<HTMLInputElement>('input[aria-label="Set 1 weight in lb"]');
+    assert.ok(bw && weight);
+    await mounted.click(bw);
+    await mounted.rerender(editor());
+    assert.equal(weight.disabled, true);
+    assert.equal(weight.value, "");
+    await mounted.click(bw);
+    await mounted.rerender(editor());
+    assert.equal(weight.disabled, false);
+    assert.equal(weight.value, "185");
+  } finally {
+    mounted.unmount();
+  }
+});
+
 test("set rows show reps in the standard logger", async () => {
   const mounted = await render(createElement(WorkoutLoggerSetsEditor, buildProps(true)));
 
   assert.ok(mounted.container.querySelector('input[aria-label="Set 1 reps"]'));
-  assert.ok(mounted.findByText("span", "Reps"));
   assert.ok(mounted.container.querySelector('input[placeholder="Sec"]'));
   assert.ok(mounted.findByText("button", "BW"));
   assert.equal(
@@ -80,7 +108,6 @@ test("set rows omit time and the BW button in the personal interface", async () 
   const mounted = await render(createElement(WorkoutLoggerSetsEditor, buildProps(false)));
 
   assert.equal(mounted.container.querySelector('input[placeholder="Sec"]'), null);
-  assert.ok(mounted.findByText("span", "Reps"));
   assert.equal(mounted.findByText("button", "BW"), undefined);
   assert.equal(
     (mounted.container.querySelector('input[aria-label="Set 1 weight in lb"]') as HTMLInputElement | null)

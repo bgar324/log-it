@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { usePacificDay } from "@/app/hooks/use-pacific-day";
-import { ArrowRight, Check, Play } from "lucide-react";
+import { ArrowRight, Check, ChevronRight } from "lucide-react";
 import { formatWeightWithUnit, type WeightUnit } from "@/lib/weight-unit";
 import { toDatabaseDateFromInput } from "@/lib/workout-utils";
 // import { MonthlyActivityCalendar } from "@/app/components/activity-calendar";
@@ -89,7 +89,7 @@ export function DashboardOverviewView({ overview, todayPlan, greetingName, weigh
           </p>
           <Link href={primary.href} prefetch={true} className={styles.primary} data-completed={Boolean(completed) && !draft}>
             <span>{primary.label}</span>
-            {completed && !draft ? <Check size={19} strokeWidth={1.8} /> : <Play size={17} strokeWidth={1.8} />}
+            {completed && !draft ? <Check size={19} strokeWidth={1.8} /> : <ChevronRight aria-hidden="true" size={19} strokeWidth={1.8} />}
           </Link>
           {!hasPlan && !todayPlan.isRestDay && !completed && !draft ? (
             <button type="button" className={styles.quiet} onClick={() => onNavigateToView("split")}>Set up a split <ArrowRight size={16} /></button>

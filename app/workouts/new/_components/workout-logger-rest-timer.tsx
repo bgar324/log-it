@@ -11,15 +11,7 @@ import {
 } from "../_hooks/use-rest-timer";
 import { styles } from "../workout-logger.styles";
 
-/**
- * Rest is a capability the tools dial used to carry. The floating action row
- * is full at five controls, so the timer lives beside Add set instead — the
- * control the thumb is already on when a set is finished.
- *
- * The clock itself belongs to the logger, not to this control: every exercise
- * card renders one, and a rest started on one exercise has to keep running
- * after the pager moves to the next.
- */
+// The logger owns the clock so moving between exercises doesn't reset it.
 export function WorkoutLoggerRestTimer({ timer }: { timer: RestTimer }) {
   const [isOpen, setIsOpen] = useState(false);
 
@@ -30,13 +22,13 @@ export function WorkoutLoggerRestTimer({ timer }: { timer: RestTimer }) {
       {/* One stable accessible name: the visible text already reports state,
           and a label that renames itself mid-rest is a different control to
           anything reading the tree. */}
-      <PopoverTrigger className={styles.restTimerButton} aria-label="Rest timer">
-        <Timer className={styles.icon} strokeWidth={1.9} />
+      <PopoverTrigger className={`${styles.toolTile} col-span-2 col-start-3 row-start-2`} aria-label="Rest timer">
+        <Timer aria-hidden="true" size={20} />
         <span className={timer.isRunning ? styles.restTimerClock : undefined}>
           {timer.remaining === null ? timer.isComplete ? "Rest complete" : "Rest" : formatRestClock(timer.remaining)}
         </span>
       </PopoverTrigger>
-      <PopoverContent align="end" className={styles.exerciseMenu}>
+      <PopoverContent align="center" side="top" className={`${styles.exerciseMenu} z-[110]!`}>
         {/* Picking a duration or ending the rest finishes the interaction;
             adjusting a running rest does not, so those keep the menu open. */}
         {timer.isRunning ? (

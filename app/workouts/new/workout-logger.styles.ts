@@ -1,4 +1,8 @@
 import {
+  actionChoice,
+  actionChoiceRow,
+  choiceFrame,
+  choiceRowLayout,
   actionDanger,
   actionFilled,
   actionIcon,
@@ -9,18 +13,27 @@ import {
   actionOutline,
   actionQuiet,
 } from "@/app/components/action.styles";
-import { fieldBoxed, fieldUnderline } from "@/app/components/field.styles";
+import { fieldBoxed, fieldForm, fieldUnderline } from "@/app/components/field.styles";
 import { daySelectorStyles } from "@/app/components/day-selector.styles";
+import { trainingPanel, trainingSheetOverlay, trainingSheetPanel } from "@/app/components/training-surface.styles";
 import { cn } from "../classnames";
 
+const setControlFrame = `${fieldBoxed} w-full min-h-16 rounded-[var(--app-set-radius)] [--app-field-radius:var(--app-set-radius)]`;
 
-// Exercise cards use the logger's raised grouping surface.
-const panelSurface = cn(
-  "rounded-[var(--app-radius)] border border-[color:var(--app-line)]",
-  "bg-[var(--app-surface-raised)]",
-);
+// Your workout is the reference for the exercise picker, including row density.
+const exerciseSheet = {
+  overlay: `${trainingSheetOverlay} z-[80]`,
+  panel: `${trainingSheetPanel} split-editor-sheet max-w-[32rem] max-h-[75dvh] pt-4`,
+  header: "relative mb-3 flex shrink-0 items-center justify-between gap-2",
+  title: "text-lg font-semibold",
+  rows: "flex flex-col gap-1",
+  row: actionChoiceRow,
+  search: `${choiceFrame} ${choiceRowLayout} mb-3 flex shrink-0 items-center focus-within:border-[var(--muted)]`,
+  iconAction: actionIconQuiet,
+} as const;
 
 export const styles = {
+  exerciseSheet,
   // Reserve both floating rows so the last inputs and guidance can clear them.
   loggerShell: cn(
     "flex min-h-dvh justify-center px-[1rem] pt-[0.85rem] max-[380px]:px-[0.85rem]",
@@ -43,14 +56,14 @@ export const styles = {
   header: "flex flex-col gap-[0.1rem] [touch-action:pan-y_pinch-zoom]",
   headerMetaRow: "flex min-w-0 flex-wrap items-center gap-2 text-[0.8125rem] text-[var(--muted)]",
   headerMetaButton: "min-h-11 min-w-11 cursor-pointer border-0 bg-transparent p-0 text-left text-inherit [touch-action:manipulation] disabled:cursor-default",
-  headerMetaInput: `${fieldBoxed} min-h-11 min-w-0 max-w-full rounded-[14px] px-2 text-base`,
+  headerMetaInput: `${fieldForm} min-w-0 max-w-full`,
   titleRow: "flex min-w-0 items-center gap-0",
   title:
     "m-0 min-w-0 break-words text-[clamp(1.35rem,5vw,1.75rem)] leading-[1.15] tracking-[-0.03em] font-[500] text-[var(--text)]",
   titleInput: `${fieldUnderline} min-h-11 min-w-0 flex-1 bg-transparent px-0 text-[clamp(1.35rem,5vw,1.75rem)] font-[500] leading-[1.15] tracking-[-0.03em]`,
   titleEditButton: `${actionIconQuiet} shrink-0`,
   form: "flex flex-col gap-[0.75rem] p-[2px] min-[620px]:gap-[1rem]",
-  card: cn(panelSurface, "flex flex-col gap-[0.65rem] p-[1rem]"),
+  card: cn(trainingPanel, "flex flex-col gap-[0.65rem] p-4"),
   field: "flex flex-col gap-[0.25rem]",
 
   // Confirmation surfaces share the app's dialog treatment.
@@ -76,9 +89,8 @@ export const styles = {
   confirmSecondaryButton: `${actionOutline} w-full`,
   confirmPrimaryButton: `${actionDanger} w-full`,
 
-  // Exercise name stays editable without a permanent underline.
   nameInput: cn(
-    "w-full min-h-14 border-0 bg-transparent px-0 py-2 text-[var(--text)] focus-visible:outline-2 focus-visible:outline-[var(--focus-ring)]",
+    "w-full min-h-14 rounded-full border border-[color:var(--app-line)] bg-[var(--field-bg)] px-5 py-2 text-[var(--text)] focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--focus-ring)]",
     "text-[clamp(1.625rem,7vw,2rem)] leading-[1.2] tracking-[-0.03em] font-[600]",
   ),
 
@@ -127,15 +139,9 @@ export const styles = {
 
   exerciseCarousel: "w-full min-w-0 max-w-full [&>.swiper-wrapper]:ease-[var(--ui-motion-ease)]! motion-reduce:[&>.swiper-wrapper]:duration-0!",
   exerciseSlideContent: "m-0 flex min-w-0 flex-col gap-4 border-0 p-0",
-  exerciseCard: cn(
-    panelSurface,
-    "flex flex-col gap-2 p-4",
-  ),
-  // Add set sits left; the rest timer, when the account has one, sits opposite
-  // it rather than taking a sixth floating circle the 320px row cannot hold.
-  cardFooter: "flex items-center justify-between gap-2",
+  exerciseCard: "flex min-w-0 flex-col gap-2",
   addSetButton: `${actionQuiet} self-start`,
-  restTimerButton: `${actionQuiet} px-[0.75rem]`,
+  toolTile: `${actionChoice} min-h-20 flex-col justify-center gap-2`,
   restTimerClock: "[font-variant-numeric:tabular-nums]",
   // Suggestions anchor to the full name row without moving the sets below it.
   exerciseNameRow: "relative flex items-start gap-[0.4rem]",
@@ -152,7 +158,6 @@ export const styles = {
   setsStack: "flex flex-col gap-2 overflow-x-visible py-[2px]",
   setRowGroup: "flex flex-col gap-[0.15rem]",
   swipeSet: "w-full min-w-0 [&>.swiper-wrapper]:items-stretch! [&>.swiper-wrapper]:ease-[var(--ui-motion-ease)]! motion-reduce:[&>.swiper-wrapper]:duration-0!",
-  swipeSetContent: "bg-[var(--app-surface-raised)]",
   swipeSetDelete: "flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-full border-0 bg-[#c52b28] p-0 text-white [touch-action:manipulation]",
   setHeader: "text-xs text-[var(--muted)]",
   setRow: cn(
@@ -172,21 +177,23 @@ export const styles = {
     "min-[620px]:min-w-[1.5rem] min-[620px]:font-normal",
   ),
   setField: "min-w-0 flex flex-col gap-[0.3rem] min-[620px]:gap-0",
-  loggingSetGrid: "grid grid-cols-[minmax(3.4rem,0.85fr)_minmax(0,1.15fr)_minmax(0,0.85fr)_52px] items-center gap-2 px-1",
+  loggingSetGrid: "grid grid-cols-[minmax(6.25rem,1.45fr)_repeat(3,minmax(2.75rem,1fr))] items-center gap-x-2 px-1 max-[380px]:gap-x-1",
+  loggingSetGridWithoutTime: "grid grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)_52px] items-center gap-x-2 px-1",
   setFieldWeight: "order-2",
   setFieldReps: "order-3",
   setFieldDuration: "order-4",
   setFieldLabel:
     "sr-only",
   setInput: cn(
-    fieldBoxed,
-    "w-full min-h-16 px-[0.65rem] py-[0.5rem] text-[1.625rem] tabular-nums disabled:opacity-100 data-[compact=true]:text-base",
+    setControlFrame,
+    "px-[0.65rem] py-[0.5rem] text-[1.625rem] tabular-nums disabled:opacity-100",
     "max-[380px]:px-[0.45rem]",
   ),
+  setDone: `${setControlFrame} flex h-16 items-center justify-center [touch-action:manipulation] aria-pressed:[--field-bg:var(--app-complete)] aria-pressed:text-[var(--app-complete-ink)]`,
   setWeightControl: "relative block min-w-0",
   setWeightInputWithBodyweight: "pr-[2.95rem] min-[620px]:pr-[2.6rem]",
   bodyweightButton: cn(
-    "absolute bottom-0 right-0 top-0 inline-flex w-[2.75rem] cursor-pointer items-center justify-center rounded-r-[14px] border-l bg-transparent",
+    "absolute bottom-0 right-0 top-0 inline-flex w-[2.75rem] cursor-pointer items-center justify-center rounded-r-[var(--app-set-radius)] border-l bg-transparent",
     "border-[color:var(--app-line)]",
     "text-[0.75rem] font-[400] text-[var(--muted)] [touch-action:manipulation]",
     "transition-[translate,border-color,background-color,color,box-shadow] duration-[var(--ui-motion-state)] ease-[var(--ui-motion-ease)] active:translate-y-[1px]",

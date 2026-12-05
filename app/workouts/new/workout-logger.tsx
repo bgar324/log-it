@@ -31,6 +31,7 @@ import { useWorkspaceUnsavedChanges } from "@/app/components/workspace-navigatio
 import { WorkoutLoggerConfirmDialog } from "./_components/workout-logger-confirm-dialog";
 import { WorkoutLoggerExerciseCarousel } from "./_components/workout-logger-exercise-carousel";
 import { WorkoutLoggerReorderDialog } from "./_components/workout-logger-reorder-dialog";
+import { WorkoutLoggerRestTimer } from "./_components/workout-logger-rest-timer";
 import { useFocusedExercise } from "./_hooks/use-focused-exercise";
 import { useRestTimer } from "./_hooks/use-rest-timer";
 import { useWorkoutLoggerDraft } from "./_hooks/use-workout-logger-draft";
@@ -635,8 +636,7 @@ export function WorkoutLogger({
   }));
   const totalSets = exerciseProgress.reduce((sum, exercise) => sum + exercise.total, 0);
   const completedSets = exerciseProgress.reduce((sum, exercise) => sum + exercise.done, 0);
-  const sheetOverlay = "fixed inset-0 z-[80] flex items-end justify-center bg-black/40";
-  const sheetPanel = "training-sheet split-editor-sheet w-full max-w-[32rem] max-h-[75dvh] border pt-4";
+  const exerciseSheet = styles.exerciseSheet;
 
   return (
     <main className={styles.loggerShell} aria-busy={isSaving}>
@@ -658,7 +658,7 @@ export function WorkoutLogger({
           className="flex h-2 gap-1">
           {exerciseProgress.map(({ id, done, total }) => (
             <span key={id} className="min-w-0 flex-1 overflow-hidden rounded-full bg-[var(--app-surface-raised)]">
-              <span className="block h-full rounded-full bg-[#a6dfb8] transition-[width] motion-reduce:transition-none"
+              <span className="block h-full rounded-full bg-[var(--app-complete)] transition-[width] motion-reduce:transition-none"
                 style={{ width: `${total ? (done / total) * 100 : 0}%` }} />
             </span>
           ))}
@@ -671,9 +671,6 @@ export function WorkoutLogger({
           <WorkoutLoggerExerciseCarousel
             entries={exerciseEntries}
             focusedId={exerciseFocus.focusedId}
-            // The approved five-control row replaced the tools dial, and with
-            // it the timer Ben no longer wants; every other account keeps it.
-            restTimer={benEnabled ? undefined : restTimer}
           />
           {pendingExerciseRemoval ? (
             <WorkoutLoggerConfirmDialog
@@ -724,7 +721,7 @@ export function WorkoutLogger({
                 Ex. {exerciseFocus.focusedIndex + 1} of {exerciseEntries.length}
               </button>
               <button type="button" data-next-exercise={next ? "" : undefined} aria-label={next ? undefined : submitLabel}
-                className={`${actionFilled} min-w-0 flex-1 ${next ? "justify-between" : "[--button-bg:#21834d] [--button-text:#fafaf8]"}`} disabled={isSaving}
+                className={`${actionFilled} min-w-0 flex-1 ${next ? "justify-between" : "[--button-bg:var(--app-complete-action)] [--button-text:var(--app-complete-action-ink)]"}`} disabled={isSaving}
                 onClick={() => next ? exerciseFocus.goForward() : formRef.current?.requestSubmit()}>
                 {!next ? <Save aria-hidden="true" className="size-4 shrink-0" /> : null}
                 <span className="truncate">{isSaving ? "Saving…" : next ? next.exercise.name.trim() || `Exercise ${exerciseFocus.focusedIndex + 2}` : "Save"}</span>
@@ -734,8 +731,8 @@ export function WorkoutLogger({
           </div>
         </div>
         <LegacyDialog open={sheet === "tools"} onOpenChange={open => { if (!open) setSheet(null); }} title="Workout tools"
-          overlayClassName={sheetOverlay} contentClassName={sheetPanel}>
-          <div className="grid grid-cols-2 gap-2">
+          overlayClassName={exerciseSheet.overlay} contentClassName={exerciseSheet.panel}>
+          <div className="grid grid-cols-6 gap-2">
             {([
               [RotateCcw, "Reset", !hasSplitReset, () => setIsResetConfirmOpen(true)],
               [ListOrdered, "Reorder", draft.exercises.length < 2, () => setIsReorderDialogOpen(true)],
@@ -745,29 +742,30 @@ export function WorkoutLogger({
               [Plus, "Add set", !current, () => current?.onAddSet()],
             ] as const).map(([Icon, label, disabled, action]) => (
               <button key={label} type="button" disabled={disabled || isSaving}
-                className="flex min-h-20 flex-col items-center justify-center gap-2 rounded-xl bg-[var(--app-surface-raised)] disabled:opacity-40"
+                className={`${styles.toolTile} ${label === "Reset" || label === "Reorder" || benEnabled ? "col-span-3" : "col-span-2"} ${label === "Add set" && !benEnabled ? "col-start-5" : ""}`}
                 onClick={() => { setSheet(null); action(); }}>
                 <Icon aria-hidden="true" size={20} />
                 {label}
               </button>
             ))}
+            {!benEnabled ? <WorkoutLoggerRestTimer timer={restTimer} /> : null}
           </div>
         </LegacyDialog>
         <LegacyDialog open={sheet === "exercises"} onOpenChange={open => { if (!open) setSheet(null); }} title="Your workout"
-          overlayClassName={sheetOverlay} contentClassName={sheetPanel}>
-          <div className="mb-3 flex items-center justify-between gap-2">
-            <h2 className="text-lg font-semibold">Your workout</h2>
+          overlayClassName={exerciseSheet.overlay} contentClassName={exerciseSheet.panel}>
+          <div className={exerciseSheet.header}>
+            <h2 className={exerciseSheet.title}>Your workout</h2>
             <span className="text-sm text-[var(--muted)]">{draft.exercises.filter(exercise => exercise.sets.every(set => set.done)).length} of {exerciseEntries.length} completed</span>
           </div>
-          <div className="flex flex-col gap-1">
+          <div className={exerciseSheet.rows}>
             {exerciseEntries.map(({ exercise }, index) => {
               const done = exercise.sets.filter(set => set.done).length;
               const active = exercise.id === exerciseFocus.focusedId;
               return (
                 <button key={exercise.id} type="button" data-exercise-choice aria-current={active ? "true" : undefined}
-                  className="flex min-h-12 items-center gap-3 rounded-xl border border-[var(--app-line)] px-3 py-2 text-left aria-current:bg-[var(--app-surface-raised)]"
+                  className={exerciseSheet.row}
                   onClick={() => { exerciseFocus.goToId(exercise.id); setSheet(null); }}>
-                  <span aria-hidden="true" className={`grid size-5 shrink-0 place-items-center rounded-full border ${done === exercise.sets.length ? "border-transparent bg-[#a6dfb8] text-[#172e22]" : "border-[var(--muted)]"}`}>
+                  <span aria-hidden="true" className={`grid size-5 shrink-0 place-items-center rounded-full border ${done === exercise.sets.length ? "border-transparent bg-[var(--app-complete)] text-[var(--app-complete-ink)]" : "border-[var(--muted)]"}`}>
                     {done === exercise.sets.length ? <Check size={14} /> : active ? <span className="size-2 rounded-full bg-current" /> : null}
                   </span>
                   <span className="min-w-0 flex-1">

@@ -4,21 +4,21 @@ import {
   actionIcon,
   actionIconFilled,
   actionIconQuiet,
-  actionMenuRow,
+  actionChoiceRow,
   actionNavRow,
   actionOutline,
   actionQuiet,
 } from "@/app/components/action.styles";
 import { dataListStyles } from "@/app/components/data-list.styles";
-import { fieldBoxed } from "@/app/components/field.styles";
+import { fieldForm } from "@/app/components/field.styles";
+import { trainingCompactSheetOverlay, trainingCompactSheetPanel, trainingPanel } from "@/app/components/training-surface.styles";
 
 // One hairline, one value. The old `--dashboard-border-strong` companion existed
 // only to thicken a border on hover or when active; state now reads as a fill
 // tint, so nothing consumes it.
 const dashboardBorder =
   "[--dashboard-border:color-mix(in_srgb,var(--text)_12%,transparent)]";
-const dashboardSurface =
-  "rounded-[var(--app-radius)] border border-[var(--app-line)] bg-[var(--surface)] shadow-none";
+const dashboardSurface = `${trainingPanel} shadow-none`;
 const buttonMotion =
   "transition-[translate,border-color,background-color,color,box-shadow] duration-[var(--ui-motion-state)] ease-[var(--ui-motion-ease)] active:translate-y-[1px]";
 
@@ -105,14 +105,14 @@ export const styles = {
   // Search owns the panel's full width; the sort select and the count share the
   // line directly above the list so the ordering names what you are looking at.
   searchInput:
-    `${fieldBoxed} mt-[0.6rem] h-[2.75rem] w-full rounded-[0.52rem] px-[0.74rem] text-base placeholder:text-[color-mix(in_srgb,var(--muted)_82%,transparent)]`,
+    `${fieldForm} mt-[0.6rem] w-full`,
   exerciseListMeta:
     "mt-[0.6rem] flex flex-wrap items-center justify-between gap-[0.5rem]",
   exerciseCount: "m-0 text-[0.84rem] text-[var(--muted)]",
   // 16px on phones like every other control a thumb focuses, or iOS Safari
   // zooms the viewport when the picker opens.
   exerciseSortSelect:
-    `${fieldBoxed} min-h-[2.75rem] cursor-pointer rounded-[0.52rem] pl-[0.7rem] text-base min-[760px]:min-h-[2.2rem] min-[760px]:text-[0.84rem]`,
+    `${fieldForm} cursor-pointer`,
   // The reveal needs more air than the row gap, or it reads as one more row.
   listRevealButton: actionOutline,
   // Arrows pinned to the edges with the position between them: a thumb reaches
@@ -171,7 +171,7 @@ export const styles = {
   workoutFilterField:
     "flex min-w-0 flex-col gap-[0.28rem] text-[0.72rem] text-[var(--muted)]",
   workoutFilterInput:
-    `${fieldBoxed} min-h-[2.5rem] min-w-0 rounded-[0.42rem] px-[0.72rem] text-[0.84rem] max-[760px]:min-h-[2.75rem] max-[760px]:text-base`,
+    `${fieldForm} min-w-0`,
   workoutFilterFooter:
     "flex flex-wrap items-center justify-between gap-[0.55rem] border-t border-[var(--dashboard-border)] pt-[0.68rem] max-[420px]:items-stretch",
   workoutFilterMeta:
@@ -191,7 +191,7 @@ export const styles = {
   nutritionField:
     "flex min-w-0 flex-col gap-[0.28rem] text-[0.7rem] text-[var(--muted)]",
   nutritionInput:
-    `${fieldBoxed} min-h-[2.6rem] min-w-0 rounded-[0.42rem] px-[0.72rem] text-[0.9rem] max-[760px]:min-h-[2.75rem] max-[760px]:text-base`,
+    `${fieldForm} min-w-0`,
   nutritionFormActions:
     "mt-[0.72rem] flex justify-end max-[520px]:mt-[0.62rem]",
   nutritionSaveButton: `${actionFilled} max-[520px]:w-full`,
@@ -199,9 +199,8 @@ export const styles = {
     "h-[0.86rem] w-[0.86rem] shrink-0 stroke-current",
   // "I don't know the numbers" is solved by not asking twice: these rows replay
   // a day the user already logged into the form below.
-  nutritionRecall: "mt-[0.66rem] flex flex-col gap-[0.14rem]",
-  nutritionRecallRow:
-    `${actionMenuRow} data-[active=true]:bg-[color-mix(in_srgb,var(--text)_8%,transparent)]`,
+  nutritionRecall: "mt-3 flex flex-col gap-1",
+  nutritionRecallRow: actionChoiceRow,
   nutritionRecallLabel: "min-w-0 flex-1 truncate",
   nutritionRecallStat: "shrink-0 tabular-nums text-[0.84rem] text-[var(--muted)]",
   nutritionChartHead:
@@ -243,7 +242,7 @@ export const styles = {
   profileField:
     "flex flex-col gap-[0.32rem] [&>span]:text-[0.72rem] [&>span]:leading-none [&>span]:text-[var(--muted)]",
   profileInput:
-    `${fieldBoxed} min-h-[2.78rem] rounded-[0.38rem] px-[0.78rem] text-[0.84rem] max-[760px]:min-h-[2.75rem] max-[760px]:text-base`,
+    fieldForm,
   profileFileInput: "hidden",
   buttonInlineIcon: "h-[0.88rem] w-[0.88rem] shrink-0",
   profileSaveButton: actionFilled,
@@ -254,8 +253,8 @@ export const styles = {
     "flex min-h-14 w-full cursor-pointer items-center justify-between gap-3 px-5 py-3.5 text-left text-[var(--text)] [touch-action:manipulation] focus-visible:outline-2 focus-visible:outline-offset-[-3px] disabled:cursor-not-allowed disabled:opacity-50 first:rounded-t-[var(--app-radius)] last:rounded-b-[var(--app-radius)]",
   accountCredentialIcon: "size-[1.125rem] shrink-0 text-[var(--muted)]",
   accountSessionActions: "mt-6 grid grid-cols-2 gap-2 [&_button]:w-full [&_button]:px-2",
-  accountEditorOverlay: "fixed inset-0 z-[90] flex items-end justify-center bg-black/40 min-[900px]:items-center min-[900px]:p-4",
-  accountEditorSheet: "training-sheet account-credential-sheet flex max-h-[90dvh] w-full max-w-[26rem] flex-col gap-4 border pt-5",
+  accountEditorOverlay: trainingCompactSheetOverlay,
+  accountEditorSheet: `${trainingCompactSheetPanel} account-credential-sheet`,
   accountEditorForm: "flex flex-col gap-3",
   accountEditorActions: "grid grid-cols-2 gap-2 [&>button]:min-w-0 [&>button]:px-2",
   accountDisclosure:

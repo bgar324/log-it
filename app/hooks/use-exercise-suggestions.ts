@@ -10,6 +10,7 @@ type ExerciseSuggestionsPayload = {
 
 type UseExerciseSuggestionsOptions = {
   debounceMs?: number;
+  includeRecent?: boolean;
 };
 
 function toSuggestionList(value: unknown) {
@@ -24,6 +25,7 @@ function toSuggestionList(value: unknown) {
 
 export function useExerciseSuggestions({
   debounceMs = 140,
+  includeRecent = false,
 }: UseExerciseSuggestionsOptions = {}) {
   const cacheRef = useRef<Record<string, string[]>>({});
   const latestLookupRef = useRef<Record<string, string>>({});
@@ -80,8 +82,7 @@ export function useExerciseSuggestions({
   const fetchSuggestions = useCallback(
     async (entityKey: string, query: string) => {
       const lookupKey = normalizeExerciseLookupKey(query);
-
-      if (!lookupKey) {
+      if (!lookupKey && !includeRecent) {
         clearResults(entityKey);
         return;
       }
@@ -96,12 +97,9 @@ export function useExerciseSuggestions({
       latestLookupRef.current[entityKey] = lookupKey;
 
       try {
-        const response = await fetch(
-          `/api/workouts/exercise-suggestions?query=${encodeURIComponent(query)}`,
-          {
-            cache: "no-store",
-          },
-        );
+        const params = new URLSearchParams({ query });
+        if (!lookupKey) params.set("recent", "1");
+        const response = await fetch(`/api/workouts/exercise-suggestions?${params}`, { cache: "no-store" });
         const payload = (await response.json()) as ExerciseSuggestionsPayload;
 
         if (!response.ok) {
@@ -124,14 +122,14 @@ export function useExerciseSuggestions({
         setResults(entityKey, []);
       }
     },
-    [clearResults, setResults],
+    [clearResults, includeRecent, setResults],
   );
 
   const queueLookup = useCallback(
     (entityKey: string, rawValue: string) => {
       clearPendingLookup(entityKey);
 
-      if (!rawValue.trim()) {
+      if (!rawValue.trim() && !includeRecent) {
         clearResults(entityKey);
         return;
       }
@@ -141,7 +139,7 @@ export function useExerciseSuggestions({
         void fetchSuggestions(entityKey, rawValue);
       }, debounceMs);
     },
-    [clearPendingLookup, clearResults, debounceMs, fetchSuggestions],
+    [clearPendingLookup, clearResults, debounceMs, fetchSuggestions, includeRecent],
   );
 
   const clearAll = useCallback(() => {

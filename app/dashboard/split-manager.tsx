@@ -11,6 +11,7 @@ import { useCallback, useEffect, useEffectEvent, useLayoutEffect, useRef, useSta
 import { useRouter } from "next/navigation";
 import { DeleteConfirmDialog } from "@/app/components/delete-confirm-dialog";
 import { InlineFeedback, type Feedback } from "@/app/components/inline-feedback";
+import { trainingSheetOverlay, trainingSheetPanel } from "@/app/components/training-surface.styles";
 import { LegacyDialog } from "@/app/components/ui/legacy-dialog";
 import { useWorkspaceUnsavedChanges } from "@/app/components/workspace-navigation";
 import {
@@ -486,8 +487,8 @@ export function SplitManager({
         open={!isLibraryOpen}
         onOpenChange={(open) => { if (!open) closeSplit(); }}
         title={selectedName}
-        overlayClassName="fixed inset-0 z-[74] flex items-end justify-center bg-black/40"
-        contentClassName="training-sheet split-editor-sheet h-[75dvh] w-full max-w-[54rem] border"
+        overlayClassName={`${trainingSheetOverlay} z-[74]`}
+        contentClassName={`${trainingSheetPanel} split-editor-sheet h-[75dvh] max-w-[54rem]`}
       >
         {editor}
       </LegacyDialog>

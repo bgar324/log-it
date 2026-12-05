@@ -6,7 +6,6 @@ import type SwiperInstance from "swiper";
 import { A11y } from "swiper/modules";
 import { Swiper, SwiperSlide } from "swiper/react";
 import type { WorkoutLoggerExerciseEntry } from "../workout-logger.types";
-import type { RestTimer } from "../_hooks/use-rest-timer";
 import { styles } from "../workout-logger.styles";
 import { WorkoutLoggerExerciseCard } from "./workout-logger-exercise-card";
 import { WorkoutLoggerPerformance } from "./workout-logger-performance";
@@ -17,12 +16,9 @@ const SLIDE_MS = 250;
 export function WorkoutLoggerExerciseCarousel({
   entries,
   focusedId,
-  restTimer,
 }: {
   entries: WorkoutLoggerExerciseEntry[];
   focusedId: string | null;
-  /** Owned by the logger, so a rest survives moving between exercises. */
-  restTimer?: RestTimer;
 }) {
   const swiperRef = useRef<SwiperInstance | null>(null);
   const reducedMotion = useReducedMotion();
@@ -100,7 +96,7 @@ export function WorkoutLoggerExerciseCarousel({
           aria-hidden={entry.exercise.id !== focusedId}
         >
           <fieldset className={styles.exerciseSlideContent} disabled={entry.exercise.id !== focusedId}>
-            <WorkoutLoggerExerciseCard {...entry} active={entry.exercise.id === focusedId} restTimer={restTimer} />
+            <WorkoutLoggerExerciseCard {...entry} active={entry.exercise.id === focusedId} />
             {entry.insightState?.status === "ready" && entry.insightState.data?.recentTopWeights ? (
               <WorkoutLoggerPerformance points={entry.insightState.data.recentTopWeights} weightUnit={entry.weightUnit} />
             ) : null}

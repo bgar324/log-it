@@ -60,7 +60,7 @@ export function WorkoutLoggerSwipeableSet({
         onTransitionEnd={swiper => onReveal(swiper.snapIndex !== 0)}
         onSnapIndexChange={swiper => onReveal(swiper.snapIndex !== 0)}
       >
-        <SwiperSlide style={{ width: "100%", height: "auto" }} className={styles.swipeSetContent}>
+        <SwiperSlide style={{ width: "100%", height: "auto" }}>
           {children}
         </SwiperSlide>
         {canDelete ? (

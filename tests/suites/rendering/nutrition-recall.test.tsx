@@ -49,11 +49,6 @@ test("a user with no logged days is offered nothing to recall", async () => {
   const mounted = await renderPanel([day(0, 0, 0), day(1, 0, 0)]);
 
   assert.equal(recallRows(mounted).length, 0, "nothing to replay yet");
-  assert.match(
-    mounted.text(),
-    /Type what you know/,
-    "the panel should still invite a partial entry",
-  );
 
   mounted.unmount();
 });
@@ -133,7 +128,7 @@ test("tapping a recalled day fills the fields the user could not guess", async (
     `protein should be filled from the recalled day; got ${JSON.stringify(values)}`,
   );
   assert.equal(
-    row.getAttribute("data-active"),
+    row.getAttribute("aria-pressed"),
     "true",
     "the copied day should be identifiable afterwards",
   );

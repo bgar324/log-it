@@ -1,51 +1,129 @@
 "use client";
 
-import { ExerciseSuggestions } from "@/app/components/exercise-suggestions";
+import { useRef, useState } from "react";
+import { Check, Plus, Search, X } from "lucide-react";
+import { LegacyDialog } from "@/app/components/ui/legacy-dialog";
+import { useExerciseSuggestions } from "@/app/hooks/use-exercise-suggestions";
+import { normalizeExerciseLookupKey } from "@/lib/exercise-autofill";
 import type { WorkoutLoggerExerciseEntry } from "../workout-logger.types";
 import { styles } from "../workout-logger.styles";
 import { WorkoutLoggerSetsEditor } from "./workout-logger-sets-editor";
-import { WorkoutLoggerRestTimer } from "./workout-logger-rest-timer";
-import type { RestTimer } from "../_hooks/use-rest-timer";
 
-const NO_SUGGESTIONS: string[] = [];
+const SEARCH_KEY = "exercise-picker";
 
 export type WorkoutLoggerExerciseCardProps = WorkoutLoggerExerciseEntry & {
   active: boolean;
-  /** Present only for accounts whose logger still carries a rest timer. */
-  restTimer?: RestTimer;
 };
 
 export function WorkoutLoggerExerciseCard({
-  active, exercise, searchResults, weightUnitLabel, bodyWeightDisplay,
+  active, exercise, weightUnitLabel, bodyWeightDisplay,
   showOptionalSetControls, onApplySearchResult, insightState, weightUnit, allowPrefill,
-  onExerciseNameBlur, onExerciseNameChange, onExerciseNameFocus,
-  onRemoveSet, onUpdateSet, restTimer,
+  onRemoveSet, onUpdateSet,
 }: WorkoutLoggerExerciseCardProps) {
+  const insight = insightState?.status === "ready" ? insightState.data : undefined;
+  const [open, setOpen] = useState(false);
+  const [query, setQuery] = useState("");
+  const trigger = useRef<HTMLButtonElement>(null);
+  const searchInput = useRef<HTMLInputElement>(null);
+  const { resultsByKey, queueLookup, clearAll } = useExerciseSuggestions({ includeRecent: true });
+  const name = query.trim();
+  const suggestions = resultsByKey[SEARCH_KEY] ?? [];
+  const nameKey = normalizeExerciseLookupKey(name);
+  const currentKey = normalizeExerciseLookupKey(exercise.name);
+  const canUseCustom = nameKey && !suggestions.some(item => normalizeExerciseLookupKey(item) === nameKey);
+  const exerciseSheet = styles.exerciseSheet;
+
+  function search(value: string) {
+    setQuery(value);
+    clearAll();
+    queueLookup(SEARCH_KEY, value);
+  }
+
+  function close() {
+    setOpen(false);
+    clearAll();
+    trigger.current?.focus();
+  }
+
+  function select(value: string) {
+    if (normalizeExerciseLookupKey(value) !== currentKey) onApplySearchResult(value);
+    close();
+  }
   return (
     <article className={styles.exerciseCard}>
-      <div className={styles.exerciseNameRow}>
-        <ExerciseSuggestions
-          key={active ? "active" : "inactive"}
-          suggestions={active ? searchResults : NO_SUGGESTIONS}
-          fieldKey={exercise.id}
-          onSelect={onApplySearchResult}
-        >
-          <input
-            id={`exercise-name-${exercise.id}`}
-            aria-label="Exercise name"
-            className={styles.nameInput}
-            value={exercise.name}
-            onChange={event => onExerciseNameChange(event.target.value)}
-            onFocus={event => onExerciseNameFocus(event.target.value)}
-            onBlur={event => { void onExerciseNameBlur(event.target.value); }}
-            autoComplete="off" spellCheck autoCapitalize="words" autoCorrect="on"
-            placeholder="Barbell bench press"
-          />
-        </ExerciseSuggestions>
-      </div>
+      <button
+        ref={trigger}
+        type="button"
+        aria-label={exercise.name ? `Exercise name: ${exercise.name}` : "Choose exercise"}
+        aria-haspopup="dialog"
+        className={`${styles.nameInput} truncate text-left`}
+        onClick={() => {
+          search("");
+          setOpen(true);
+        }}
+      >
+        {exercise.name || <span className="text-[var(--muted)]">Choose exercise</span>}
+      </button>
+      <LegacyDialog
+        open={open && active}
+        onOpenChange={next => { if (!next) close(); }}
+        title="Choose exercise"
+        overlayClassName={exerciseSheet.overlay}
+        contentClassName={`${exerciseSheet.panel} flex h-[55dvh] flex-col`}
+      >
+        <header className={exerciseSheet.header}>
+          <h2 className={exerciseSheet.title}>Choose exercise</h2>
+        </header>
+        <div className={exerciseSheet.search}>
+          <label className="flex min-w-0 flex-1 items-center gap-3">
+            <Search aria-hidden="true" size={18} className="shrink-0 text-[var(--muted)]" />
+            <input
+              ref={searchInput}
+              aria-label="Search exercises"
+              type="text"
+              inputMode="search"
+              autoComplete="off"
+              enterKeyHint="search"
+              className="min-h-11 min-w-0 flex-1 bg-transparent text-base outline-none"
+              placeholder="Search exercises"
+              value={query}
+              onChange={event => search(event.target.value)}
+            />
+          </label>
+          {query ? (
+            <button type="button" aria-label="Clear search" className={exerciseSheet.iconAction} onClick={() => { search(""); searchInput.current?.focus(); }}>
+              <X aria-hidden="true" size={20} />
+            </button>
+          ) : null}
+        </div>
+        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
+          {!name && suggestions.length > 0 ? <h3 className="mb-2 px-1 text-sm font-medium text-[var(--muted)]">Recent exercises</h3> : null}
+          <ul className={exerciseSheet.rows}>
+            {suggestions.map(suggestion => {
+              const isCurrent = normalizeExerciseLookupKey(suggestion) === currentKey;
+              return (
+                <li key={suggestion}>
+                  <button type="button" className={exerciseSheet.row} aria-current={isCurrent || undefined} onClick={() => select(suggestion)}>
+                    <span className="min-w-0 flex-1 wrap-anywhere">{suggestion}</span>
+                    {isCurrent ? <Check aria-hidden="true" size={16} className="shrink-0" /> : null}
+                  </button>
+                </li>
+              );
+            })}
+            {canUseCustom ? (
+              <li>
+                <button type="button" className={exerciseSheet.row} onClick={() => select(name)}>
+                  <Plus aria-hidden="true" size={18} className="shrink-0" />
+                  <span className="min-w-0 wrap-anywhere">Use “{name}”</span>
+                </button>
+              </li>
+            ) : null}
+          </ul>
+        </div>
+      </LegacyDialog>
       <WorkoutLoggerSetsEditor
         exercise={exercise}
-        insight={insightState?.status === "ready" ? insightState.data : undefined}
+        insight={insight}
         weightUnit={weightUnit}
         allowPrefill={allowPrefill}
         weightUnitLabel={weightUnitLabel}
@@ -54,7 +132,6 @@ export function WorkoutLoggerExerciseCard({
         onRemoveSet={onRemoveSet}
         onUpdateSet={onUpdateSet}
       />
-      {restTimer ? <div className={styles.cardFooter}><WorkoutLoggerRestTimer timer={restTimer} /></div> : null}
     </article>
   );
 }

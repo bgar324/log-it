@@ -63,6 +63,12 @@ export const actionQuiet = `${actionBase} border-0 px-[1rem] text-[var(--muted)]
 /** Secondary action that needs an edge — a hairline, never a heavier border. */
 export const actionOutline = `${actionBase} border border-[var(--field-line)] px-[1.15rem] text-[var(--text)]`;
 
+// Outlined choices stay on their parent surface. Only selection adds fill.
+export const choiceFrame = "rounded-xl border border-[var(--app-line)] bg-transparent";
+export const choiceRowLayout = "min-h-[3.625rem] w-full gap-3 px-3";
+export const actionChoice = `${choiceFrame} flex items-center text-base font-normal text-[var(--text)] ${actionPointer} ${actionMotion} disabled:cursor-default disabled:opacity-40 aria-current:bg-[var(--app-choice-selected)] aria-[current=date]:bg-[var(--app-choice-selected)] aria-pressed:bg-[var(--app-choice-selected)] data-[selected=true]:bg-[var(--app-choice-selected)]`;
+export const actionChoiceRow = `${actionChoice} ${choiceRowLayout} py-2 text-left`;
+
 /** Destructive action. Says danger in colour, not in border weight. */
 export const actionDanger = `${actionBase} border border-[color-mix(in_srgb,#b13d48_46%,transparent)] px-[1.15rem] text-[#b13d48] hover:bg-[color-mix(in_srgb,#b13d48_12%,transparent)]`;
 

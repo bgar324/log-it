@@ -274,11 +274,9 @@ export function DashboardNutritionPanel({
         <div className={styles.panelHead}>
           <div>
             <h2 className={styles.panelTitle}>Today</h2>
-            <p className={styles.panelSubtitle}>
-              {recallOptions.length > 0
-                ? "Reuse a day you already logged, or type what you know."
-                : "Type what you know. Blank fields stay blank."}
-            </p>
+            {recallOptions.length > 0 ? (
+              <p className={styles.panelSubtitle}>Reuse a day you already logged.</p>
+            ) : null}
           </div>
         </div>
 
@@ -290,7 +288,7 @@ export function DashboardNutritionPanel({
                 type="button"
                 className={styles.nutritionRecallRow}
                 data-nutrition-recall-row={option.key}
-                data-active={activeRecallKey === option.key}
+                aria-pressed={activeRecallKey === option.key}
                 disabled={isSaving}
                 onClick={() => applyRecall(option)}
               >

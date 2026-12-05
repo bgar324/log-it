@@ -9,6 +9,14 @@
   --app-accent: var(--text);
   --app-accent-soft: color-mix(in srgb, var(--text) 9%, transparent);
   --app-radius: 24px;
+  --app-choice-selected: var(--app-accent-soft);
+  --app-complete: #a6dfb8;
+  --app-complete-ink: #172e22;
+  --app-complete-action: #21834d;
+  --app-complete-action-ink: #fafaf8;
+  --app-complete-soft: color-mix(in srgb, var(--app-complete) 18%, transparent);
+  --app-field-radius: 14px;
+  --app-set-radius: 18px;
   --app-dock-bottom: max(0.5rem, env(safe-area-inset-bottom));
   --app-dock-height: calc(82px + var(--app-dock-bottom));
   --field-bg: var(--app-surface);
@@ -55,7 +63,7 @@
 }
 
 :root:has([data-training-design="true"]) .app-field-box {
-  border-radius: 14px;
+  border-radius: var(--app-field-radius);
   border-color: var(--app-line);
   background: var(--field-bg);
 }

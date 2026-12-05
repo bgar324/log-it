@@ -6,6 +6,7 @@ import {
   actionOutline,
   actionQuiet,
 } from "@/app/components/action.styles";
+import { trainingDetailPanel } from "@/app/components/training-surface.styles";
 
 export const styles = {
   shell: "flex min-h-dvh justify-center bg-[var(--bg)] px-5 pb-10 pt-4 min-[760px]:p-8",
@@ -27,7 +28,7 @@ export const styles = {
   actionButtonLabel: "whitespace-nowrap",
   summaryCard: "py-3 min-[760px]:py-5",
   titleMeta: "m-0 text-[0.8125rem] text-[var(--muted)]",
-  exerciseCard: "rounded-[var(--app-radius)] border border-[color:var(--app-line)] bg-[var(--app-surface-raised)] p-5 min-[760px]:p-6",
+  exerciseCard: trainingDetailPanel,
   title: "m-0 text-[clamp(2rem,7.5vw,2.5rem)] font-[550] leading-[1.1] tracking-[-0.04em]",
   summaryLine: "mb-0 mt-4 text-[0.9375rem] leading-relaxed text-[var(--text)]",
   summaryMeta: "mb-0 mt-1 text-[0.8125rem] leading-relaxed text-[var(--muted)]",
