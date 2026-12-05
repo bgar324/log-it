@@ -44,7 +44,7 @@ const actionMotion =
  * but 43px vs 44px is invisible and 44px is the documented tap floor, so one
  * number beats a breakpoint that buys nothing.
  */
-const actionGeometry = `inline-flex shrink-0 min-h-[2.75rem] items-center justify-center gap-[0.35rem] rounded-[999px] text-[0.9375rem] font-[400] leading-none tracking-normal no-underline min-[52rem]:text-[1rem] disabled:cursor-not-allowed disabled:opacity-50 ${actionMotion}`;
+const actionGeometry = `inline-flex shrink-0 min-h-[2.75rem] items-center justify-center gap-[0.35rem] rounded-[var(--action-radius,999px)] text-[0.9375rem] font-[400] leading-none tracking-normal no-underline min-[52rem]:text-[1rem] disabled:cursor-not-allowed disabled:opacity-50 ${actionMotion}`;
 
 /** Tap interaction for anything you press once. */
 const actionPointer = "cursor-pointer [touch-action:manipulation]";
@@ -64,7 +64,7 @@ export const actionQuiet = `${actionBase} border-0 px-[1rem] text-[var(--muted)]
 export const actionOutline = `${actionBase} border border-[var(--field-line)] px-[1.15rem] text-[var(--text)]`;
 
 // Outlined choices stay on their parent surface. Only selection adds fill.
-export const choiceFrame = "rounded-xl border border-[var(--app-line)] bg-transparent";
+export const choiceFrame = "rounded-[var(--app-radius,12px)] border border-[var(--app-line)] bg-transparent";
 export const choiceRowLayout = "min-h-[3.625rem] w-full gap-3 px-3";
 export const actionChoice = `${choiceFrame} flex items-center text-base font-normal text-[var(--text)] ${actionPointer} ${actionMotion} disabled:cursor-default disabled:opacity-40 aria-current:bg-[var(--app-choice-selected)] aria-[current=date]:bg-[var(--app-choice-selected)] aria-pressed:bg-[var(--app-choice-selected)] data-[selected=true]:bg-[var(--app-choice-selected)]`;
 export const actionChoiceRow = `${actionChoice} ${choiceRowLayout} py-2 text-left`;

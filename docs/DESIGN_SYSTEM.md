@@ -108,7 +108,7 @@ The logger has a visible Finish action, an exercise switcher, and an active set 
 - General actions compose `action.styles.ts`. Hero actions, recorded-day cards, navigation tabs, and floating logger controls retain the same tokens and 44px phone minimum.
 - Authenticated cards and pull-up sheets compose `app/components/training-surface.styles.ts`. The sheet surface, border, and gutters are shared; screens choose their height, width, and stacking based on the task.
 - Outlined choices compose `actionChoice` or `actionChoiceRow` from `action.styles.ts`. Unselected choices sit on the parent surface with a hairline; selected choices keep that geometry and add the shared tint. Your workout, Choose exercise, Workout Tools, the month and day pickers, and Nutrition recall use this treatment. Read-only data lists retain their borderless row pattern.
-- Ordinary forms use `fieldForm` from `field.styles.ts` for 44px minimum height, 16px type, and the theme's 14px field radius. Logger set inputs and Done share a larger 64px frame with 18px corners. Pills remain for general actions and the logger's exercise-name launcher.
+- Ordinary forms use `fieldForm` from `field.styles.ts` for 44px minimum height and 16px type. Logger set inputs and Done share a larger 64px frame. Both use the same authenticated corner token as actions and sheets.
 - Popovers and dialogs do not move focus on open or close. Tab remains available to enter and traverse them. Editing-menu pointer presses preserve the current input.
 - Exercise suggestions complete a tap on pointer release, even if input blur has already closed the list. Dragging, canceled gestures, and unmounting the picker component cancel selection. Selection preserves the name field's focus and existing set values.
 - Menus and dialogs retain outgoing content for their actual exit animation, then unmount. Outgoing content is immediately inert. Do not add per-page exit timers.
@@ -126,7 +126,7 @@ The logger has a visible Finish action, an exercise switcher, and an active set 
 - Dark background: `#0d0e11`; surfaces: `#1a1b20` and `#24252b`; text: `#f5f5f4`.
 - Light background: `#f6f5f2`; raised surface: white; text: `#1c1d21`.
 - Accents are monochrome except for completed-workout feedback: Home's Open workout button uses the existing forest green `#21834d` with warm white text. Start and Resume remain neutral. The text color supplies chart marks, selected controls, and the filled active folder; soft states use a neutral tint, not blue.
-- Grouped surfaces use 24px corners, fields use 14px, and general actions remain pills. Avoid nested frames and decorative glows.
+- Authenticated controls, cards, menus, and sheets use the 20px `--app-radius` token. Avatars, status dots, and progress marks retain their graphic shapes.
 - Motion follows the reference recipes below. Exercise navigation uses Swiper's horizontal slide motion; the floating action row stays stationary. Reduced motion preserves the same states without animated movement.
 
 ## Motion recipes

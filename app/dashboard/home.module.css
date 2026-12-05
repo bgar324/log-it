@@ -5,7 +5,7 @@
 .today { display: flex; flex-direction: column; align-items: stretch; gap: 14px; }
 .lead { margin: 0; color: var(--muted); font-size: clamp(25px,6.8vw,33px); line-height: 1.27; font-weight: 450; letter-spacing: -0.03em; }
 .lead strong { color: var(--text); font-weight: 580; }
-.primary { position: relative; display: inline-flex; min-height: 52px; align-items: center; justify-content: space-between; gap: 20px; padding: 0 22px; border-radius: 999px; background: var(--button-bg); color: var(--button-text); font-size: 16px; font-weight: 500; text-decoration: none; touch-action: manipulation; transition: transform 160ms var(--ui-motion-ease), opacity 160ms; }
+.primary { position: relative; display: inline-flex; min-height: 52px; align-items: center; justify-content: space-between; gap: 20px; padding: 0 22px; border-radius: var(--app-radius); background: var(--button-bg); color: var(--button-text); font-size: 16px; font-weight: 500; text-decoration: none; touch-action: manipulation; transition: transform 160ms var(--ui-motion-ease), opacity 160ms; }
 .primary[data-completed="true"] { background: var(--app-complete-action); color: var(--app-complete-action-ink); }
 .primary:active { transform: scale(.985); opacity: .9; }
 .quiet { display: flex; min-height: 44px; align-items: center; justify-content: center; gap: 8px; border: 0; background: transparent; color: var(--muted); font-size: 14px; cursor: pointer; touch-action: manipulation; }

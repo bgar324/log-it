@@ -18,7 +18,7 @@ import { daySelectorStyles } from "@/app/components/day-selector.styles";
 import { trainingPanel, trainingSheetOverlay, trainingSheetPanel } from "@/app/components/training-surface.styles";
 import { cn } from "../classnames";
 
-const setControlFrame = `${fieldBoxed} w-full min-h-16 rounded-[var(--app-set-radius)] [--app-field-radius:var(--app-set-radius)]`;
+const setControlFrame = `${fieldBoxed} w-full min-h-16 rounded-[var(--app-logger-control-radius)] [--app-field-radius:var(--app-logger-control-radius)]`;
 
 // Your workout is the reference for the exercise picker, including row density.
 const exerciseSheet = {
@@ -90,7 +90,7 @@ export const styles = {
   confirmPrimaryButton: `${actionDanger} w-full`,
 
   nameInput: cn(
-    "w-full min-h-14 rounded-full border border-[color:var(--app-line)] bg-[var(--field-bg)] px-5 py-2 text-[var(--text)] focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--focus-ring)]",
+    "w-full min-h-14 rounded-[var(--app-logger-control-radius)] border border-[color:var(--app-line)] bg-[var(--field-bg)] px-5 py-2 text-[var(--text)] focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--focus-ring)]",
     "text-[clamp(1.625rem,7vw,2rem)] leading-[1.2] tracking-[-0.03em] font-[600]",
   ),
 
@@ -193,7 +193,7 @@ export const styles = {
   setWeightControl: "relative block min-w-0",
   setWeightInputWithBodyweight: "pr-[2.95rem] min-[620px]:pr-[2.6rem]",
   bodyweightButton: cn(
-    "absolute bottom-0 right-0 top-0 inline-flex w-[2.75rem] cursor-pointer items-center justify-center rounded-r-[var(--app-set-radius)] border-l bg-transparent",
+    "absolute bottom-0 right-0 top-0 inline-flex w-[2.75rem] cursor-pointer items-center justify-center rounded-r-[var(--app-logger-control-radius)] border-l bg-transparent",
     "border-[color:var(--app-line)]",
     "text-[0.75rem] font-[400] text-[var(--muted)] [touch-action:manipulation]",
     "transition-[translate,border-color,background-color,color,box-shadow] duration-[var(--ui-motion-state)] ease-[var(--ui-motion-ease)] active:translate-y-[1px]",
@@ -203,7 +203,7 @@ export const styles = {
   ),
 
   // Independent floating controls; no enclosing bar, scrim, or expandable fan.
-  toolsRow: "pointer-events-none fixed inset-x-5 bottom-[var(--app-dock-bottom,max(0.5rem,env(safe-area-inset-bottom)))] z-50 mx-auto flex max-w-[42rem] items-center gap-2 max-[380px]:inset-x-3 max-[380px]:gap-1",
+  toolsRow: "pointer-events-none fixed inset-x-5 bottom-[var(--app-dock-bottom,max(0.5rem,env(safe-area-inset-bottom)))] z-50 mx-auto flex max-w-[42rem] items-center gap-2 [--action-radius:var(--app-logger-control-radius)] max-[380px]:inset-x-3 max-[380px]:gap-1",
   toolCircle: `${actionIcon} pointer-events-auto bg-[var(--app-surface-raised)] shadow-[0_4px_16px_color-mix(in_srgb,#000_14%,transparent)]`,
   toolDelete: `${actionIconDanger} pointer-events-auto bg-[var(--app-surface-raised)] shadow-[0_4px_16px_color-mix(in_srgb,#000_14%,transparent)]`,
   toolSave: `${actionFilled} pointer-events-auto ml-auto h-11 w-[6.5rem] px-2 shadow-[0_4px_16px_color-mix(in_srgb,#000_14%,transparent)]`,

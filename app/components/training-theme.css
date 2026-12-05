@@ -8,15 +8,16 @@
   --app-line: color-mix(in srgb, var(--text) 8%, transparent);
   --app-accent: var(--text);
   --app-accent-soft: color-mix(in srgb, var(--text) 9%, transparent);
-  --app-radius: 24px;
+  --app-radius: 20px;
+  --action-radius: var(--app-radius);
   --app-choice-selected: var(--app-accent-soft);
   --app-complete: #a6dfb8;
   --app-complete-ink: #172e22;
   --app-complete-action: #21834d;
   --app-complete-action-ink: #fafaf8;
   --app-complete-soft: color-mix(in srgb, var(--app-complete) 18%, transparent);
-  --app-field-radius: 14px;
-  --app-set-radius: 18px;
+  --app-field-radius: var(--app-radius);
+  --app-logger-control-radius: var(--app-radius);
   --app-dock-bottom: max(0.5rem, env(safe-area-inset-bottom));
   --app-dock-height: calc(82px + var(--app-dock-bottom));
   --field-bg: var(--app-surface);
@@ -86,18 +87,9 @@
   padding-bottom: calc(1rem + env(safe-area-inset-bottom));
 }
 
-:root:has([data-training-design="true"]) .split-editor-sheet {
-  border-radius: var(--app-radius) var(--app-radius) 0 0;
-}
-
-@media (width < 900px) {
-  :root:has([data-training-design="true"]) .training-sheet {
-    border-radius: var(--app-radius) var(--app-radius) 0 0;
-  }
-}
 
 :root:has([data-training-design="true"]) .auth-popover-content {
-  border-radius: 16px;
+  border-radius: var(--app-radius);
   border-color: var(--app-line);
   background: var(--app-surface-raised);
 }

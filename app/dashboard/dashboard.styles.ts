@@ -95,7 +95,7 @@ export const styles = {
     "flex min-h-14 items-center justify-between gap-2 px-5 py-2",
   settingLabel: "text-[1rem] text-[var(--text)]",
   settingSelect:
-    "min-h-11 w-32 min-w-0 cursor-pointer rounded-full border border-[var(--app-line)] bg-[var(--field-bg)] px-3 text-base text-[var(--text)] disabled:cursor-progress",
+    "min-h-11 w-32 min-w-0 cursor-pointer rounded-[var(--app-radius)] border border-[var(--app-line)] bg-[var(--field-bg)] px-3 text-base text-[var(--text)] disabled:cursor-progress",
   panel: `${dashboardSurface} p-5`,
   plainSection: "min-h-0 p-0",
   panelHead:
@@ -208,7 +208,7 @@ export const styles = {
   // The track is a pill because its segments are: a 0.68rem track around 999px
   // buttons clips their corners.
   nutritionSegments:
-    "relative inline-grid grid-cols-3 rounded-[999px] border border-[var(--dashboard-border)] p-[0.08rem] max-[520px]:w-full",
+    "relative inline-grid grid-cols-3 rounded-[var(--app-radius)] border border-[var(--dashboard-border)] p-[0.08rem] max-[520px]:w-full",
   // Selected is a fill tint plus a colour. Nothing gains a border.
   nutritionSegmentButton:
     `${actionQuiet} data-[active=true]:bg-[color-mix(in_srgb,var(--text)_8%,transparent)] data-[active=true]:text-[var(--text)]`,

@@ -78,9 +78,9 @@ export const splitStyles = {
   // The workout name is the day's title and its only text field: it looks like
   // the heading it is until you focus it, when the well appears behind it.
   dayNameInput:
-    "min-h-[2.75rem] w-full min-w-0 rounded-[12px] border-0 bg-transparent px-[0.3rem] text-[1.25rem] font-[560] leading-[1.2] tracking-[-0.03em] text-[var(--text)] outline-none placeholder:font-[420] placeholder:text-[var(--muted)] focus:bg-[color-mix(in_srgb,var(--text)_6%,transparent)] disabled:opacity-50",
+    "min-h-11 w-full min-w-0 rounded-[var(--app-radius)] border-0 bg-transparent px-[0.3rem] text-[1.25rem] font-[560] leading-[1.2] tracking-[-0.03em] text-[var(--text)] outline-none placeholder:font-[420] placeholder:text-[var(--muted)] focus:bg-[color-mix(in_srgb,var(--text)_6%,transparent)] disabled:opacity-50",
   editorNote:
-    "m-0 rounded-[14px] bg-[var(--split-accent-soft)] px-[0.8rem] py-[0.55rem] text-[0.8125rem] leading-[1.35] text-[var(--text)]",
+    "m-0 rounded-[var(--app-radius)] bg-[var(--split-accent-soft)] px-[0.8rem] py-[0.55rem] text-[0.8125rem] leading-[1.35] text-[var(--text)]",
 
   // Rows, not a spreadsheet: a hairline between exercises, nothing boxed, the
   // name at 16px so phones never zoom, sets in a labelled well beside it.
@@ -89,7 +89,7 @@ export const splitStyles = {
   /** The suggestion anchor is the flex child; this only stacks the input. */
   exerciseNameField: "flex min-w-0 flex-col",
   exerciseNameInput:
-    "min-h-[2.75rem] w-full min-w-0 rounded-[10px] border-0 bg-transparent px-[0.3rem] text-base font-[520] leading-[1.25] text-[var(--text)] outline-none placeholder:font-[420] placeholder:text-[var(--muted)] focus:bg-[color-mix(in_srgb,var(--text)_6%,transparent)] disabled:opacity-50",
+    "min-h-11 w-full min-w-0 rounded-[var(--app-radius)] border-0 bg-transparent px-[0.3rem] text-base font-[520] leading-[1.25] text-[var(--text)] outline-none placeholder:font-[420] placeholder:text-[var(--muted)] focus:bg-[color-mix(in_srgb,var(--text)_6%,transparent)] disabled:opacity-50",
   exerciseSetsField:
     `${fieldBoxed} flex shrink-0 items-center gap-1 px-2 focus-within:ring-2 focus-within:ring-[var(--focus-ring)]`,
   exerciseSetsInput:

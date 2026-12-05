@@ -62,8 +62,8 @@ export default function NewWorkoutLoading(_props: { editMode?: boolean } = {}) {
         </div>
 
         <div className={styles.toolsRow}>
-          <span className={`${skeleton} h-11 w-[6.5rem] shrink-0 rounded-full`} />
-          <span className={`${skeleton} h-11 min-w-0 flex-1 rounded-full`} />
+          <span className={`${skeleton} h-11 w-[6.5rem] shrink-0 rounded-[var(--action-radius)]`} />
+          <span className={`${skeleton} h-11 min-w-0 flex-1 rounded-[var(--action-radius)]`} />
         </div>
       </section>
     </main>

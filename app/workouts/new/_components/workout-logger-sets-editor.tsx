@@ -106,7 +106,7 @@ export function WorkoutLoggerSetsEditor({
             onDelete={() => setPendingRemoval({ id: setItem.id, index: setIndex, open: true })}
           >
             <div
-              className={`${grid} rounded-xl py-1 data-[done=true]:bg-[var(--app-complete-soft)]`}
+              className={`${grid} rounded-[var(--app-radius)] py-1 data-[done=true]:bg-[var(--app-complete-soft)]`}
               data-done={done}
             >
               <Popover>
