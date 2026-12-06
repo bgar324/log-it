@@ -131,10 +131,12 @@ export function persistWorkoutDraft(
   snapshot: WorkoutDraftSnapshot,
   weightUnit: WeightUnit,
   expectedRaw: string | null,
+  account?: string,
 ) {
   const payload: WorkoutDraftStoragePayload = {
     ...snapshot,
     weightUnit,
+    ...(account ? { account } : {}),
   };
 
   try {

@@ -30,6 +30,8 @@ type UseWorkoutLoggerDraftOptions = {
   initialData?: WorkoutLoggerInitialData;
   isEditMode: boolean;
   weightUnit: WeightUnit;
+  account?: string;
+  beforeRestore?: () => void;
 };
 
 type DraftState = {
@@ -78,6 +80,8 @@ export function useWorkoutLoggerDraft({
   initialData,
   isEditMode,
   weightUnit,
+  account,
+  beforeRestore,
 }: UseWorkoutLoggerDraftOptions) {
   const initialState = useMemo(
     () => createInitialLoggerState(initialData),
@@ -114,9 +118,9 @@ export function useWorkoutLoggerDraft({
   const latestDraftStateRef = useRef(draftState);
   const persistOwnedSnapshot = useCallback((snapshot: WorkoutDraftSnapshot) => {
     if (isEditMode || !autosaveReadyRef.current || !hasUnsavedEditsRef.current) return;
-    const raw = persistWorkoutDraft(snapshot, weightUnit, persistedRawRef.current);
+    const raw = persistWorkoutDraft(snapshot, weightUnit, persistedRawRef.current, account);
     if (raw !== null) persistedRawRef.current = raw;
-  }, [isEditMode, weightUnit]);
+  }, [account, isEditMode, weightUnit]);
   useLayoutEffect(() => {
     latestDraftStateRef.current = draftState;
   }, [draftState]);
@@ -169,6 +173,7 @@ export function useWorkoutLoggerDraft({
       return;
     }
 
+    beforeRestore?.();
     const rawDraft = readStoredWorkoutDraft();
     persistedRawRef.current = rawDraft;
     const storedDraft = parseStoredWorkoutDraft(rawDraft, weightUnit);
@@ -196,7 +201,7 @@ export function useWorkoutLoggerDraft({
     }
 
     autosaveReadyRef.current = true;
-  }, [initialState.performedAt, initialState.workoutType, isEditMode, weightUnit]);
+  }, [beforeRestore, initialState.performedAt, initialState.workoutType, isEditMode, weightUnit]);
 
 
 

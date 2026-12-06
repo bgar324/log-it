@@ -10,7 +10,6 @@ import { toDatabaseDateFromInput } from "@/lib/workout-utils";
 // import { MonthlyActivityCalendar } from "@/app/components/activity-calendar";
 import { useStoredWorkoutDraft } from "@/app/workouts/new/_hooks/use-stored-workout-draft";
 import { useWorkoutSave } from "@/app/workouts/new/workout-save";
-import { formatWorkoutLoggerDateLabel } from "@/app/workouts/new/workout-logger.formatters";
 import type { DashboardClientData, DashboardView } from "../dashboard-types";
 import { countLabel } from "../dashboard-client.shared";
 import styles from "../home.module.css";
@@ -56,14 +55,14 @@ export function DashboardOverviewView({ overview, todayPlan, greetingName, weigh
   }, [currentDay, overview.asOfDate, router, userId]);
   const save = useWorkoutSave(userId);
   const hasSubmittedWorkout = save?.request.workoutId === null;
-  const { draft, state: recovery } = useStoredWorkoutDraft(weightUnit, userId, hasSubmittedWorkout);
-  const draftDate = draft ? formatWorkoutLoggerDateLabel(draft.performedAt) : "";
-  const draftName = draft?.workoutType.trim() || draft?.title.trim() || "workout";
+  const { draft } = useStoredWorkoutDraft(weightUnit, userId, hasSubmittedWorkout);
+  const todayDraft = draft?.performedAt === currentDay ? draft : null;
+  const draftName = todayDraft?.workoutType.trim() || todayDraft?.title.trim() || "workout";
   const date = toDatabaseDateFromInput(overview.asOfDate);
   const hasPlan = todayPlan.workoutTypeSlug !== null && !todayPlan.isRestDay;
   const completed = overview.loggedWorkoutId;
-  const primary = draft
-    ? { label: recovery.status === "unsaved" ? `Continue ${draftDate}` : "Review workout", href: "/workouts/new?from=dashboard" }
+  const primary = todayDraft
+    ? { label: `Continue ${draftName}`, href: "/workouts/new?from=dashboard" }
     : completed
       ? { label: "Open workout", href: `/workouts/${completed}?from=dashboard` }
       : { label: todayPlan.isRestDay ? "Log an unscheduled workout" : "Start workout", href: "/workouts/new?from=dashboard" };
@@ -77,15 +76,8 @@ export function DashboardOverviewView({ overview, todayPlan, greetingName, weigh
       <div className={styles.mainColumn}>
         <section className={styles.today} aria-label="Today's workout">
           <p className={styles.lead}>
-            Hi, <strong>{greetingName}</strong>.{draft || completed || todayPlan.isRestDay || hasPlan ? <br /> : null}
-            {draft ? recovery.status === "checking"
-              ? <>Checking your <strong>{draftName}</strong> workout from {draftDate}.</>
-              : recovery.status === "conflict"
-                ? <><strong>{draftName}</strong> is saved for {draftDate}. You also have unsaved changes.</>
-                : recovery.status === "error"
-                  ? <>Review your <strong>{draftName}</strong> workout from {draftDate}.</>
-                  : <>You have unsaved <strong>{draftName}</strong> sets from {draftDate}.</>
-              : completed ? <>Your training is <strong>logged for today.</strong></>
+            Hi, <strong>{greetingName}</strong>.{completed || todayPlan.isRestDay || hasPlan ? <br /> : null}
+            {completed ? <>Your training is <strong>logged for today.</strong></>
                 : todayPlan.isRestDay ? <>Today is a <strong>rest day.</strong></>
                   : hasPlan ? <>You have <strong>{todayPlan.workoutType}</strong> today.</>
                     : null}

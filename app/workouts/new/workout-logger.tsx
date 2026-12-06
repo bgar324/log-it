@@ -45,7 +45,7 @@ import {
   buildWorkoutLoggerPayload,
   submitWorkoutLoggerPayload,
 } from "./workout-logger.submit";
-import { discardFailedWorkoutSave, startWorkoutSave, useWorkoutSave, workoutSaveReviewData } from "./workout-save";
+import { discardFailedWorkoutSave, rollOverWorkout, startWorkoutSave, useWorkoutSave, workoutSaveReviewData } from "./workout-save";
 import {
   EXERCISE_SUGGESTION_DEBOUNCE_MS,
   createWorkoutDraftSnapshot,
@@ -148,12 +148,14 @@ export function WorkoutLogger({
   } = useExerciseSuggestions({
     debounceMs: EXERCISE_SUGGESTION_DEBOUNCE_MS,
   });
+  const todayDateKey = usePacificDay();
   const draft = useWorkoutLoggerDraft({
     initialData: editorSeed,
     isEditMode,
     weightUnit,
+    account: workspaceEnabled ? undefined : analyticsUser.id,
+    beforeRestore: !workspaceEnabled && followToday ? () => rollOverWorkout(analyticsUser.id, todayDateKey, router.refresh) : undefined,
   });
-  const todayDateKey = usePacificDay();
   const recoverySnapshot = conflictSnapshot ?? (!isEditMode && !draft.hasUnsavedEdits && acceptedRecoveryDate !== draft.performedAt ? draft.recoveredSnapshot : null);
   const recovery = useWorkoutDraftStatus(recoverySnapshot, weightUnit, analyticsUser.id);
   const requiresFreshSeed = followToday && !isEditMode && draft.isRecoveryReady && !draft.hasRecoveredDraft && !draft.hasUnsavedEdits &&

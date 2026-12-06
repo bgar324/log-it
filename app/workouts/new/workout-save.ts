@@ -4,7 +4,7 @@ import { useSyncExternalStore } from "react";
 import posthog from "posthog-js";
 import { invalidateWorkoutDetails } from "@/app/dashboard/workout-detail-cache";
 import { displayWeightToPounds, formatWeightInputValueFromPounds, isWeightUnit, type WeightUnit } from "@/lib/weight-unit";
-import { clearStoredWorkoutDraft, hydrateExercisesFromSnapshot, parseStoredWorkoutDraft } from "./workout-logger.draft";
+import { clearStoredWorkoutDraft, hydrateExercisesFromSnapshot, parseStoredWorkoutDraft, readStoredWorkoutDraft } from "./workout-logger.draft";
 import { buildWorkoutLoggerPayload, submitWorkoutLoggerPayload } from "./workout-logger.submit";
 import type { WorkoutDraftSnapshot } from "./workout-logger.types";
 
@@ -39,7 +39,7 @@ function editorPath(workoutId: string | null) {
 
 function restore(account: string): SaveState | null {
   try {
-    const raw = window.sessionStorage.getItem(storageKey(account));
+    const raw = (account.endsWith(":rollover") ? window.localStorage : window.sessionStorage).getItem(storageKey(account));
     if (!raw) return null;
     const item: unknown = JSON.parse(raw);
     if (!item || typeof item !== "object" || !("weightUnit" in item) || !isWeightUnit(item.weightUnit) ||
@@ -69,14 +69,15 @@ function readSave(account: string) {
 function setSave(account: string, state: SaveState | null) {
   saves.set(account, state);
   try {
-    if (state) window.sessionStorage.setItem(storageKey(account), JSON.stringify(state.request));
-    else window.sessionStorage.removeItem(storageKey(account));
+    const storage = account.endsWith(":rollover") ? window.localStorage : window.sessionStorage;
+    if (state) storage.setItem(storageKey(account), JSON.stringify(state.request));
+    else storage.removeItem(storageKey(account));
   } catch { /* Keep the request in memory if browser storage is unavailable. */ }
   for (const listener of listeners) listener();
 }
 
-export function useWorkoutSave(account?: string) {
-  return useSyncExternalStore(subscribe, () => account ? readSave(account) : null, noSave);
+export function useWorkoutSave(account?: string, rollover = false) {
+  return useSyncExternalStore(subscribe, () => account ? readSave(rollover ? `${account}:rollover` : account) : null, noSave);
 }
 
 export function isWorkoutSaveEditor(save: SaveState, pathname: string) {
@@ -118,7 +119,7 @@ function finish(account: string, request: SaveRequest, refresh: () => void) {
   refresh();
 }
 
-async function send(account: string, request: SaveRequest, payload: Payload, refresh: () => void) {
+async function send(account: string, request: SaveRequest, payload: Payload, refresh: () => void, slot = account) {
   const isEditMode = request.workoutId !== null;
   let message = isEditMode ? "Unable to update workout. Try again." : "Unable to save workout. Try again.";
   const result = await submitWorkoutLoggerPayload({
@@ -126,7 +127,7 @@ async function send(account: string, request: SaveRequest, payload: Payload, ref
     payload, account,
   }).catch(() => null);
   if (result?.response.ok) {
-    finish(account, request, refresh);
+    finish(slot, request, refresh);
     posthog.capture(isEditMode ? "workout_updated" : "workout_created", {
       exercise_count: request.draft.exercises.length,
       set_count: request.draft.exercises.reduce((total, exercise) => total + exercise.sets.length, 0),
@@ -141,23 +142,25 @@ async function send(account: string, request: SaveRequest, payload: Payload, ref
     const workoutId = await findSavedCopy(account, request);
     if (workoutId) {
       invalidateWorkoutDetails(workoutId);
-      finish(account, request, refresh);
+      finish(slot, request, refresh);
       return;
     }
   }
-  setSave(account, { status: "failed", request, message });
+  setSave(slot, { status: "failed", request, message });
 }
 
-export function startWorkoutSave(account: string, request: SaveRequest, payload: Payload, refresh: () => void) {
-  const current = readSave(account);
+export function startWorkoutSave(account: string, request: SaveRequest, payload: Payload, refresh: () => void, rollover = false) {
+  const slot = rollover ? `${account}:rollover` : account;
+  const current = readSave(slot);
   if (current?.status === "saving" || (current && current.request.workoutId !== request.workoutId)) return false;
-  setSave(account, { status: "saving", request });
-  void send(account, request, payload, refresh);
+  setSave(slot, { status: "saving", request });
+  void send(account, request, payload, refresh, slot);
   return true;
 }
 
-export function retryWorkoutSave(account: string, refresh: () => void) {
-  const save = readSave(account);
+export function retryWorkoutSave(account: string, refresh: () => void, rollover = false) {
+  const slot = rollover ? `${account}:rollover` : account;
+  const save = readSave(slot);
   if (save?.status !== "failed") return;
   const { request } = save;
   const payload = buildWorkoutLoggerPayload({
@@ -165,8 +168,38 @@ export function retryWorkoutSave(account: string, refresh: () => void) {
     exercises: hydrateExercisesFromSnapshot(request.draft.exercises).exercises,
   });
   if ("error" in payload) {
-    setSave(account, { ...save, message: payload.error });
+    setSave(slot, { ...save, message: payload.error });
     return;
   }
-  startWorkoutSave(account, request, payload.value, refresh);
+  startWorkoutSave(account, request, payload.value, refresh, rollover);
+}
+
+export function rollOverWorkout(account: string, today: string, refresh: () => void) {
+  const raw = readStoredWorkoutDraft();
+  if (!raw || readSave(account)?.request.ownedDraft === raw) return;
+  let value: unknown;
+  try { value = JSON.parse(raw); } catch { return; }
+  if (!value || typeof value !== "object" || !("account" in value) || value.account !== account ||
+      !("weightUnit" in value) || !isWeightUnit(value.weightUnit)) return;
+  const weightUnit = value.weightUnit;
+  const draft = parseStoredWorkoutDraft(raw, weightUnit);
+  if (!draft || draft.performedAt >= today) return;
+  draft.exercises = draft.exercises.flatMap(exercise => {
+    const sets = exercise.sets.filter(set => set.done && (Number(set.reps) > 0 || Number(set.durationSeconds) > 0));
+    return exercise.name.trim() && sets.length ? [{ ...exercise, sets }] : [];
+  });
+  if (!draft.exercises.length) {
+    clearStoredWorkoutDraft(raw);
+    return;
+  }
+  const slot = `${account}:rollover`;
+  if (readSave(slot)) return;
+  const payload = buildWorkoutLoggerPayload({ ...draft, weightUnit, exercises: hydrateExercisesFromSnapshot(draft.exercises).exercises });
+  if ("error" in payload) return;
+  const request: SaveRequest = { workoutId: null, editorHref: "/workouts/new", draft, weightUnit, allowRestDayOverride: true, ownedDraft: raw };
+  if (startWorkoutSave(account, request, payload.value, refresh, true)) {
+    try {
+      if (window.localStorage.getItem(storageKey(slot))) clearStoredWorkoutDraft(raw);
+    } catch { /* Leave the original draft intact if the rollover couldn't be persisted. */ }
+  }
 }

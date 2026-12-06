@@ -29,7 +29,7 @@ export async function findLoggedWorkoutForDateAndType(
 export async function createWorkout(userId: string, payload: ParsedWorkout) {
   return prisma.$transaction(
     (tx) => createWorkoutRecord(tx, userId, payload),
-    TRANSACTION_OPTIONS,
+    { ...TRANSACTION_OPTIONS, isolationLevel: "Serializable" },
   );
 }
 

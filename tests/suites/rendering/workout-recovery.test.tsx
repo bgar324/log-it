@@ -6,6 +6,7 @@ import { DashboardOverviewView } from "@/app/dashboard/_components/dashboard-ove
 import { WorkoutLogger } from "@/app/workouts/new/workout-logger";
 import { useWorkoutLoggerDraft } from "@/app/workouts/new/_hooks/use-workout-logger-draft";
 import { WORKOUT_DRAFT_STORAGE_KEY, type WorkoutDraftSnapshot } from "@/app/workouts/new/workout-logger.types";
+import { rollOverWorkout } from "@/app/workouts/new/workout-save";
 import { formatDatabaseDateValue, getCurrentPacificDate } from "@/lib/workout-utils";
 import { render } from "./render";
 
@@ -202,4 +203,37 @@ test("Pacific midnight refreshes an untouched plan but never re-dates entered wo
       } finally { mounted.unmount(); }
     }
   } finally { context.mock.timers.reset(); window.localStorage.clear(); }
+});
+
+test("day rollover saves only checked rows, omits empty exercises, and releases today's logger", async () => {
+  const snapshot = {
+    ...old,
+    weightUnit: "LB",
+    account: user.id,
+    exercises: [
+      { name: "Bench Press", sets: [
+        { reps: "8", weightLb: "100", durationSeconds: "", done: true },
+        { reps: "10", weightLb: "105", durationSeconds: "", done: false },
+      ] },
+      { name: "Row", sets: [{ reps: "9", weightLb: "90", durationSeconds: "" }] },
+    ],
+  };
+  window.localStorage.setItem(WORKOUT_DRAFT_STORAGE_KEY, JSON.stringify(snapshot));
+  const pending = Promise.withResolvers<Response>();
+  const writes: unknown[] = [];
+  globalThis.fetch = async (_url, options) => {
+    writes.push(JSON.parse(String(options?.body)));
+    return pending.promise;
+  };
+  rollOverWorkout("different-account", today, () => {});
+  assert.equal(writes.length, 0);
+  rollOverWorkout(user.id, today, () => {});
+  rollOverWorkout(user.id, today, () => {});
+  assert.deepEqual(writes, [{
+    title: old.title, workoutType: old.workoutType, performedAt: old.performedAt, weightUnit: "LB",
+    exercises: [{ name: "Bench Press", sets: [{ reps: 8, weightLb: "100", durationSeconds: null }] }],
+    allowRestDayOverride: true,
+  }]);
+  assert.equal(window.localStorage.getItem(WORKOUT_DRAFT_STORAGE_KEY), null);
+  await act(async () => { pending.resolve(Response.json({ id: "yesterday" })); });
 });
