@@ -31,6 +31,7 @@ export function PasswordField({
           type={isVisible ? "text" : "password"}
           autoComplete={autoComplete}
           className="input password-input"
+          placeholder=" "
           minLength={minLength}
           required
         />

@@ -35,18 +35,9 @@ Use these as practical ranges, not a rigid token scale.
 
 The authenticated redesign uses 32–40px page titles, 24–28px secondary headings, 15–16px body text, and 12–13px metadata. The focused exercise name is 24–30px; ordinary logger numeric inputs are 22px and at least 60px high. Optional compact set controls retain at least 16px text. Home uses muted and strong text within its plan sentence rather than additional badges.
 
-## Landing Type Scale
+## Public page typography
 
-The public site (landing, research, papers, legal, changelog, auth) uses four roles. These are fixed roles, not a menu of interchangeable display styles.
-
-| Role | Desktop size / line height | Phone size / line height | Use |
-| --- | --- | --- | --- |
-| Navigation | `0.875rem / 1.25rem` | `0.8125rem / 1.125rem` | Header and footer links |
-| Action and body | `1rem / 1.5rem` | `0.9375rem / 1.40625rem` | Buttons and explanatory copy |
-| Product statement | `1.625rem / 2.03125rem` | `1.5234375rem / 1.9043rem` | The single hero heading |
-| Feature statement | `1.375rem / 1.7875rem` | `1.25rem / 1.625rem` | Section-leading product claims |
-
-Landing headings use regular weight. Scale comes from placement and negative space, not heavy weight or oversized display type. A section may contain a muted continuation within the same heading, but it does not receive a separate eyebrow label.
+The landing page uses the shared `.title`, `.subtitle`, `.btn`, and `.tos` styles in `app/globals.css`. Research, papers, and changelog use the public navigation and body tokens in `app/landing.module.css`.
 
 ## Weight And Line Height
 

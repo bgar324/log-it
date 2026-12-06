@@ -1,16 +1,13 @@
 /**
- * One button geometry for the whole app, taken from the landing page's primary
- * CTA (`.primaryAction` in `app/landing.module.css`): a 999px pill, 1rem text at
- * weight 400, no border, differentiated by fill and colour.
+ * Shared action geometry: a 999px pill, 1rem text at weight 400,
+ * differentiated by fill and colour.
  *
  * These are composed into the `*.styles.ts` objects rather than declared as CSS
  * in `app/globals.css` on purpose: unlayered CSS outranks Tailwind utilities, so
  * a global `button` rule would silently beat every per-key override in the app.
  * Composition keeps the cascade honest and the geometry in one place.
  *
- * Height is 2.75rem (44px) at every width. The landing CTA is 43px, and the app
- * documents 44px as the phone tap floor, so one number satisfies both and the
- * whole family of desktop-only shrink overrides disappears.
+ * Height is 2.75rem (44px) at every width to meet the phone tap target floor.
  *
  * # The ordering rule that shapes this file
  *

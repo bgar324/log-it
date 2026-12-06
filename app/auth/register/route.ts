@@ -21,7 +21,7 @@ function redirectTo(path: string) {
 }
 
 function redirectWithError(error: string) {
-  return redirectTo(`/auth?mode=register&error=${encodeURIComponent(error)}`);
+  return redirectTo(`/?mode=register&error=${encodeURIComponent(error)}`);
 }
 
 export async function POST(request: NextRequest) {

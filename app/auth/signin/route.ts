@@ -18,7 +18,7 @@ function redirectTo(path: string) {
 }
 
 function redirectWithError(error: string) {
-  return redirectTo(`/auth?mode=signin&error=${encodeURIComponent(error)}`);
+  return redirectTo(`/?mode=signin&error=${encodeURIComponent(error)}`);
 }
 
 export async function POST(request: NextRequest) {

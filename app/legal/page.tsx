@@ -1,4 +1,4 @@
-import { PublicArticleShell } from "@/app/components/public-article";
+import Link from "next/link";
 
 export const metadata = {
   title: "Terms — Logit",
@@ -6,11 +6,14 @@ export const metadata = {
 
 export default function LegalPage() {
   return (
-    <PublicArticleShell
-      ariaLabel="logit legal documents"
-      title="terms of conditions"
-      date="Effective date: February 27, 2026"
-    >
+    <main className="public-flow-column legal-page" data-training-design="true">
+      <Link href="/" className="legal-page-back legal-inline-link">
+        Back to Logit
+      </Link>
+      <header className="legal-page-header">
+        <h1 className="title">Terms of Service and Privacy Policy</h1>
+        <p className="subtitle">Effective date: February 27, 2026</p>
+      </header>
       <article className="legal-section">
         <p>
           By creating an account or using logit, you agree to these terms of
@@ -80,6 +83,6 @@ export default function LegalPage() {
           </a>
         </p>
       </article>
-    </PublicArticleShell>
+    </main>
   );
 }

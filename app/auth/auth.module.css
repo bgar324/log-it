@@ -1,41 +1,57 @@
-.page {
-  min-height: 100dvh;
-  overflow: hidden;
-  overflow: clip;
-  background: var(--bg);
-  color: var(--text);
-  display: flex;
-  flex-direction: column;
-}
-
 .main {
-  flex: 1;
-  width: min(calc(100% - 2.5rem), 81.25rem);
+  min-height: 100dvh;
   margin-inline: auto;
-  padding-block: 4.5rem 6rem;
-  display: flex;
-  justify-content: center;
+  padding-block: clamp(2.5rem, 10dvh, 6rem) 2.5rem;
 }
 
-.column {
-  width: min(100%, 24rem);
+.main:not([hidden]) {
   display: flex;
   flex-direction: column;
-  gap: 1.5rem;
+  gap: 1rem;
 }
 
-.title {
-  margin: 0;
-  font-family: var(--font-heading);
-  font-size: clamp(1.9rem, 6vw, 2.4rem);
-  line-height: 1.04;
+.main :global(.btn),
+.main :global(.switch-option),
+.main :global(.input),
+.main :global(.password-toggle),
+.main :global(.auth-alert) {
+  border-radius: var(--app-radius);
+}
+
+.main :global(.btn),
+.main :global(.switch-option) {
   letter-spacing: -0.03em;
-  font-weight: 500;
 }
 
-@media (max-width: 44rem) {
-  .main {
-    width: min(calc(100% - 2rem), 81.25rem);
-    padding-block: 3rem 4.5rem;
-  }
+.main :global(.title) + :global(.subtitle) {
+  margin-top: 0.375rem;
 }
+
+.main :global(.form) {
+  gap: 0.875rem;
+}
+
+.main :global(.field) {
+  gap: 0.375rem;
+}
+
+.main :global(.label) {
+  font-size: 0.8125rem;
+}
+
+.main :global(.input) {
+  font-size: 1rem;
+}
+
+.main :global(.form) > button[type="submit"] {
+  margin-top: 0.25rem;
+  transition: transform 140ms ease;
+}
+
+/* Keep native required-field feedback on tap, including with JavaScript off. */
+.main :global(.form):has(input:required:placeholder-shown) > button[type="submit"] {
+  background: var(--field-bg);
+  color: var(--muted);
+}
+
+

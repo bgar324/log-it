@@ -15,8 +15,8 @@ Logit is a Next.js 16 App Router application using React 19, Prisma 6, PostgreSQ
 
 Public or auth-aware pages:
 
-- `/`: redirects signed-in users to `/dashboard`; otherwise shows sign-in/register links.
-- `/auth`: sign-in/register UI backed by `/auth/signin`, `/auth/register`, and `/auth/signout`.
+- `/`: shows inline sign-in and registration backed by `/auth/signin` and `/auth/register`. Redirects authenticated users to `/dashboard`.
+- `/auth`: redirects old entry links to the matching form on `/`. `/auth/signout` remains the sign-out endpoint.
 - `/legal`, `/research`, `/research/*`: public legal/research content.
 - `/u/[username]`: public profile route; availability depends on the user's `publicProfileEnabled` setting.
 
@@ -26,7 +26,7 @@ Protected product pages use `requireSessionUser()`:
 - `/workouts`, `/workouts/new`, `/workouts/[workoutId]`, `/workouts/[workoutId]/edit`: workout history, logger, detail, and edit flows.
 - `/exercises`, `/exercises/[exerciseKey]`: exercise index and detail history.
 - `/profile` and `/progress`: redirect to `/dashboard?view=profile` and `/dashboard?view=progress`.
-- `/preview/[view]?shell=1`: noindex demo of the `_legacy` dashboard shell. Without `shell=1` it renders contained landing-page previews. Neither branch verifies the active authenticated training interface.
+- `/preview/[view]`: standalone demos of the legacy product UI. `?shell=1` shows the noindex legacy dashboard shell. Neither branch verifies the active authenticated training interface.
 - `/ionic/[[...path]]`: dormant Ionic experiment, disabled in production. Its code remains behind the server flag.
 - `/api/ionic`: private, uncached GET loader for dashboard views, new/edit logger data, workout details, and exercise details. It requires a session and the Ionic rollout flag.
 
