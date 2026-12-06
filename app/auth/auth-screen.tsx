@@ -2,13 +2,17 @@
 
 import { useEffect, useState, type ReactNode } from "react";
 import { flushSync } from "react-dom";
+import { AuthForms } from "./auth-forms";
 import { DashboardEntrySkeleton } from "../components/dashboard-entry-skeleton";
 import styles from "./auth.module.css";
 
-export function AuthScreen({ mode, children }: {
-  mode: "signin" | "register";
+export function AuthScreen({ initialMode, error, children }: {
+  initialMode: "signin" | "register";
+  error?: string;
   children: ReactNode;
 }) {
+  const [selection, setSelection] = useState({ mode: initialMode, error });
+  const { mode } = selection;
   const [pending, setPending] = useState(false);
 
   useEffect(() => {
@@ -71,6 +75,14 @@ export function AuthScreen({ mode, children }: {
         }}
       >
         {children}
+        <AuthForms
+          mode={mode}
+          error={selection.error}
+          onSelect={(next) => {
+            window.history.replaceState(window.history.state, "", `/?mode=${next}`);
+            setSelection({ mode: next, error: undefined });
+          }}
+        />
       </main>
       {pending && (
         <DashboardEntrySkeleton

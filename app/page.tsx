@@ -1,6 +1,5 @@
 import { redirect } from "next/navigation";
 import { getSessionUser } from "@/lib/auth";
-import { AuthForms } from "./auth/auth-forms";
 import { AuthScreen } from "./auth/auth-screen";
 
 export default async function Home({
@@ -14,7 +13,7 @@ export default async function Home({
   const authMode = mode === "register" ? "register" : "signin";
 
   return (
-    <AuthScreen mode={authMode}>
+    <AuthScreen initialMode={authMode} error={error}>
       <div>
         <h1 className="title">logit</h1>
 
@@ -22,8 +21,6 @@ export default async function Home({
           A lightweight journal for sets, reps, and progress.
         </p>
       </div>
-
-      <AuthForms mode={authMode} error={error} />
     </AuthScreen>
   );
 }

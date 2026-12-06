@@ -1,6 +1,6 @@
 "use client";
 
-import { LogOut, Pencil } from "lucide-react";
+import { Pencil } from "lucide-react";
 import { useState } from "react";
 import posthog from "posthog-js";
 import { actionOutline } from "@/app/components/action.styles";
@@ -87,7 +87,6 @@ export function DashboardProfileView({ state }: DashboardProfileViewProps) {
             }}
           >
             <button type="submit" className={`${actionOutline} w-full`}>
-              <LogOut aria-hidden="true" className={styles.buttonInlineIcon} strokeWidth={1.9} />
               Sign out
             </button>
           </form>

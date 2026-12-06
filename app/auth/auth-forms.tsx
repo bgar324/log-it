@@ -17,7 +17,11 @@ const AUTH_ERROR_MESSAGES: Record<string, string> = {
   server_error: "Something went wrong. Please try again.",
 };
 
-export function AuthForms({ mode, error }: { mode: Mode; error?: string }) {
+export function AuthForms({ mode, error, onSelect }: {
+  mode: Mode;
+  error?: string;
+  onSelect: (mode: Mode) => void;
+}) {
   const errorMessage = error
     ? (Object.hasOwn(AUTH_ERROR_MESSAGES, error) ? AUTH_ERROR_MESSAGES[error] : "Unable to process that request.")
     : null;
@@ -32,6 +36,11 @@ export function AuthForms({ mode, error }: { mode: Mode; error?: string }) {
 
       <div className="auth-switch">
         <Link
+          prefetch={false}
+          onNavigate={(event) => {
+            event.preventDefault();
+            onSelect("signin");
+          }}
           href="/?mode=signin"
           className="switch-option"
           data-active={mode === "signin"}
@@ -40,6 +49,11 @@ export function AuthForms({ mode, error }: { mode: Mode; error?: string }) {
           Sign in
         </Link>
         <Link
+          prefetch={false}
+          onNavigate={(event) => {
+            event.preventDefault();
+            onSelect("register");
+          }}
           href="/?mode=register"
           className="switch-option"
           data-active={mode === "register"}

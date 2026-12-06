@@ -233,7 +233,7 @@ export const styles = {
   profileNameRow: "flex min-w-0 items-center gap-[0.35rem]",
   profileEditButton: actionIconQuiet,
   profilePhotoButton:
-    "relative flex h-[4.5rem] w-[4.5rem] shrink-0 cursor-pointer items-center justify-center overflow-hidden rounded-[999px] border border-[var(--dashboard-border)] bg-[var(--calendar-active-bg)] bg-cover bg-center text-[var(--text)] disabled:cursor-not-allowed disabled:opacity-60 [&>svg]:h-[1.3rem] [&>svg]:w-[1.3rem]",
+    "relative flex h-[4.5rem] w-[4.5rem] shrink-0 cursor-pointer items-center justify-center overflow-hidden rounded-full border border-[var(--app-line)] bg-[var(--app-surface-raised)] bg-cover bg-center text-[var(--text)] disabled:cursor-not-allowed disabled:opacity-60 [&>svg]:h-[1.3rem] [&>svg]:w-[1.3rem]",
   // The label rides on the photo the way social apps do it, clipped by the
   // circle's own overflow. A caption underneath cost a row of layout and read
   // as a separate control; this reads as part of the picture.
