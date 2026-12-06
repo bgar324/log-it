@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { Check, Plus, Search, X } from "lucide-react";
+import { Check, PanelBottomOpen, Plus, Search, X } from "lucide-react";
 import { LegacyDialog } from "@/app/components/ui/legacy-dialog";
 import { useTrainingAccountId } from "@/app/components/workspace-design-context";
 import { useExerciseSuggestions } from "@/app/hooks/use-exercise-suggestions";
@@ -56,15 +56,16 @@ export function WorkoutLoggerExerciseCard({
       <button
         ref={trigger}
         type="button"
-        aria-label={exercise.name ? `Exercise name: ${exercise.name}` : "Choose exercise"}
+        aria-label={exercise.name ? `Change exercise: ${exercise.name}` : "Choose exercise"}
         aria-haspopup="dialog"
-        className={`${styles.nameInput} truncate text-left`}
+        className={`${styles.nameInput} flex items-center justify-between gap-3 text-left [touch-action:manipulation]`}
         onClick={() => {
           search("");
           setOpen(true);
         }}
       >
-        {exercise.name || <span className="text-[var(--muted)]">Choose exercise</span>}
+        <span className={`min-w-0 truncate ${exercise.name ? "" : "text-[var(--muted)]"}`}>{exercise.name || "Choose exercise"}</span>
+        <PanelBottomOpen aria-hidden="true" size={20} className="shrink-0 text-[var(--muted)]" />
       </button>
       <LegacyDialog
         open={open && active}
