@@ -44,7 +44,7 @@ The logger has a visible Finish action, an exercise switcher, and an active set 
 
 ## Platform And Feel
 
-- Logit is a mobile-first product that should feel like a native app, not a responsive website. A dedicated native app costs money we are not spending yet, so the web build stands in for it and must carry the app feel.
+- Design Logit as a native iPhone app first. React and Next.js deliver it on the web; they do not set interaction conventions.
 - Design phone-first, then add desktop density on top. The primary viewport is a phone; desktop is the enhancement.
 - Favor app-like affordances: full-width primary actions on small screens, comfortable touch targets, `[touch-action:manipulation]`, correct `inputMode` on inputs, and short, subtle motion. Avoid web-page tells like tiny tap targets, hover-only affordances, and desktop-only layouts.
 - When phone feel and desktop polish conflict, favor the phone.
@@ -100,7 +100,7 @@ The logger has a visible Finish action, an exercise switcher, and an active set 
 - The footer shows the exercise count on the left and the next exercise on the right. On the final exercise, the next button becomes Save. The exercise count opens the exercise list and Add exercise. The header tools sheet contains Reset, Reorder, Delete, and Add set.
 - The split library opens first, without Back, an active-plan heading, or explanatory subtitle. Finder-style folder graphics show the active plan with a full monochrome fill; inactive folders are quiet outlines. Names and concise counts sit below them. Tap the folder to open it; management actions are inside the split. A dashed New split folder is last. Current state is also available through `aria-current`.
 - Completed Split edits autosave. Counts commit after a short pause or blur; other fields commit when editing finishes. Inputs stay editable while saves run, and a quiet reserved header status reports progress without shifting the form. Failures preserve values and offer Retry; leaving still warns about unsaved work.
-- Split reordering keeps the dialog open. Each move updates the order immediately and saves quietly after a short pause.
+- Weekday and exercise ordering use the shared bottom sheet. The rows name the action, so no instruction appears until an item is selected. Split moves update the order and autosave without closing the sheet; the logger keeps Apply order.
 - The split editor opens directly from its folder in a bottom sheet at 75% of the viewport height. Tap outside or press Escape to return to the library without discarding edits. The sticky header contains the split name, save status, and options. Exercise and weekday reordering live in Split options; the day heading has no reorder icon. Add exercise is visible below the list and direct removal confirms. Day selection retains shared `day-selector.styles.ts`.
 
 ### Shared controls and feedback
@@ -112,8 +112,8 @@ The logger has a visible Finish action, an exercise switcher, and an active set 
 - Popovers and dialogs do not move focus on open or close. Tab remains available to enter and traverse them. Editing-menu pointer presses preserve the current input.
 - Exercise suggestions complete a tap on pointer release, even if input blur has already closed the list. Dragging, canceled gestures, and unmounting the picker component cancel selection. Selection preserves the name field's focus and existing set values.
 - Menus and dialogs retain outgoing content for their actual exit animation, then unmount. Outgoing content is immediately inert. Do not add per-page exit timers.
-- Feedback belongs beside the affected control, not in floating toasts. Pending controls state progress; updated visible data or return navigation confirms ordinary saves. Errors persist until retry, dismissal, or a relevant state change. Logger errors sit above its fixed action rows without covering Save or the pager, and explicit recovery actions remain clickable.
-- Navigation links retain their label and icon during pending navigation, without spinner veils. Back and Save icons remain stable; saves use plain pending text and a disabled, busy state rather than rotating icons. Ready content and current status labels render in place without blur, crossfades, or outgoing copies. Credential Cancel and section switching clear drafts; request failures preserve them for retry.
+- Feedback stays inline. Workout Save returns immediately; the destination shows pending work and offers retry or review on failure, without a toast. Logger validation errors stay above its fixed controls. Copying a split successfully does not add a message to either the sheet or the library.
+- Navigation links retain their label and icon during pending navigation, without spinner veils. Credential Cancel and section switching clear drafts; request failures preserve them for retry.
 - Profile and Settings use rows with focused editing dialogs. Destructive actions remain distinct and confirmed. A preference write uses saved profile values, never another form's unsaved draft.
 - Data rows do not gain hover-only affordances. Numeric fields have no native steppers. Selects use the shared inset caret.
 - Tailwind arbitrary values must be literal strings. State variants such as `aria-pressed:` and `data-selected:` must win through selector specificity, not class-string order.
@@ -201,4 +201,3 @@ Other facts worth knowing before editing here:
 
 - Below 52rem, all surfaces suppress focus outlines and box-shadow rings, including native input focus. Focus behavior is unchanged; desktop focus-visible indicators remain. The global override intentionally takes precedence over component focus styles.
 - **What remains because it is interaction rather than semantics:** `[touch-action:manipulation]`, pointer capture where direct manipulation still requires it, body scroll locks, `Escape`-to-close, scrim click-to-dismiss, `tabIndex={-1}` on invisible scrim buttons, and the 44px/16px phone minimums.
-- Weekday and exercise ordering share select-then-destination dialogs. Split moves apply immediately and save quietly after a short pause, without closing the dialog. The logger keeps Apply order, which updates the draft until workout Save.

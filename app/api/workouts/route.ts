@@ -92,6 +92,10 @@ export async function POST(request: NextRequest) {
   if (!user) {
     return NextResponse.json({ error: "Sign in required." }, { status: 401 });
   }
+  const account = request.headers.get("x-logit-account");
+  if (account !== null && account !== user.id) {
+    return NextResponse.json({ error: "Sign back in to the account that started this workout." }, { status: 403 });
+  }
 
   try {
     const body = await request.json();
@@ -144,6 +148,10 @@ export async function PUT(request: NextRequest) {
 
   if (!user) {
     return NextResponse.json({ error: "Sign in required." }, { status: 401 });
+  }
+  const account = request.headers.get("x-logit-account");
+  if (account !== null && account !== user.id) {
+    return NextResponse.json({ error: "Sign back in to the account that started this workout." }, { status: 403 });
   }
 
   try {

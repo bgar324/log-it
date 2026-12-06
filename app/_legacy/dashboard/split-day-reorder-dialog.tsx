@@ -130,10 +130,8 @@ function SplitDayReorderContent({
   return (
     <>
       <h2 className={moveReorderStyles.title}>Move workouts</h2>
-      <p aria-live="polite" className={moveReorderStyles.body}>
-        {selectedTitle
-          ? `${selectedTitle} selected. Choose a day.`
-          : "Choose a workout to move."}
+      <p aria-live="polite" className={moveReorderStyles.body} hidden={!selectedTitle}>
+        {selectedTitle ? `${selectedTitle} selected. Choose a day.` : null}
       </p>
 
       <div aria-label="Weekly workout order" className={moveReorderStyles.list}>

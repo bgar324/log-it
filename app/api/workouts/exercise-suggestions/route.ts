@@ -15,6 +15,10 @@ export async function GET(request: NextRequest) {
   if (!user) {
     return NextResponse.json({ error: "Sign in required." }, { status: 401 });
   }
+  const account = request.headers.get("x-logit-account");
+  if (account !== null && account !== user.id) {
+    return NextResponse.json({ error: "Account changed." }, { status: 403 });
+  }
 
   const query = request.nextUrl.searchParams.get("query") ?? "";
   const tokens = toQueryTokens(query).slice(0, 6);
@@ -60,7 +64,7 @@ export async function GET(request: NextRequest) {
       suggestions.push(name);
     }
 
-    return NextResponse.json({ suggestions });
+    return NextResponse.json({ suggestions }, { headers: { "Cache-Control": "private, no-store" } });
   } catch (error) {
     console.error("exercise suggestions failure:", error);
     return NextResponse.json(

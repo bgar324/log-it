@@ -12,5 +12,5 @@ export async function loadAuthenticatedDesign() {
     isBenFeatureEnabled(user),
     loadHeaderAvatar(user),
   ]);
-  return { enabled: isWorkspaceEnabled(user), benEnabled, avatar };
+  return { enabled: isWorkspaceEnabled(user), benEnabled, avatar, userId: user.id };
 }

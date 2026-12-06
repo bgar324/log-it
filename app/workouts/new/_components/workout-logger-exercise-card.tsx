@@ -3,6 +3,7 @@
 import { useRef, useState } from "react";
 import { Check, Plus, Search, X } from "lucide-react";
 import { LegacyDialog } from "@/app/components/ui/legacy-dialog";
+import { useTrainingAccountId } from "@/app/components/workspace-design-context";
 import { useExerciseSuggestions } from "@/app/hooks/use-exercise-suggestions";
 import { normalizeExerciseLookupKey } from "@/lib/exercise-autofill";
 import type { WorkoutLoggerExerciseEntry } from "../workout-logger.types";
@@ -25,7 +26,8 @@ export function WorkoutLoggerExerciseCard({
   const [query, setQuery] = useState("");
   const trigger = useRef<HTMLButtonElement>(null);
   const searchInput = useRef<HTMLInputElement>(null);
-  const { resultsByKey, queueLookup, clearAll } = useExerciseSuggestions({ includeRecent: true });
+  const account = useTrainingAccountId();
+  const { resultsByKey, queueLookup, clearAll } = useExerciseSuggestions({ includeRecent: true, account });
   const name = query.trim();
   const suggestions = resultsByKey[SEARCH_KEY] ?? [];
   const nameKey = normalizeExerciseLookupKey(name);

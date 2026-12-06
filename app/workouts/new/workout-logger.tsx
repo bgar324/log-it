@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { ArrowRight, Check, Ellipsis, ListOrdered, Plus, RotateCcw, Save, Trash2 } from "lucide-react";
 import { LegacyDialog } from "@/app/components/ui/legacy-dialog";
 import { InlineFeedback } from "@/app/components/inline-feedback";
@@ -45,6 +45,7 @@ import {
   buildWorkoutLoggerPayload,
   submitWorkoutLoggerPayload,
 } from "./workout-logger.submit";
+import { discardFailedWorkoutSave, startWorkoutSave, useWorkoutSave, workoutSaveReviewData } from "./workout-save";
 import {
   EXERCISE_SUGGESTION_DEBOUNCE_MS,
   createWorkoutDraftSnapshot,
@@ -134,6 +135,10 @@ export function WorkoutLogger({
   const [acceptedRecoveryDate, setAcceptedRecoveryDate] = useState<string | null>(null);
   const [conflictSnapshot, setConflictSnapshot] = useState<WorkoutDraftSnapshot | null>(null);
   const [requestedToday, setRequestedToday] = useState<string | null>(null);
+  const backgroundSave = useWorkoutSave(workspaceEnabled ? undefined : analyticsUser.id);
+  const workoutKey = isEditMode ? (workoutId ?? null) : null;
+  const failedSave = backgroundSave?.status === "failed" && backgroundSave.request.workoutId === workoutKey ? backgroundSave : null;
+  const editorSeed = useMemo(() => failedSave && isEditMode ? workoutSaveReviewData(failedSave, weightUnit) : initialData, [failedSave, initialData, isEditMode, weightUnit]);
   const {
     clearAll,
     clearPendingLookup: clearPendingSuggestionLookup,
@@ -144,7 +149,7 @@ export function WorkoutLogger({
     debounceMs: EXERCISE_SUGGESTION_DEBOUNCE_MS,
   });
   const draft = useWorkoutLoggerDraft({
-    initialData,
+    initialData: editorSeed,
     isEditMode,
     weightUnit,
   });
@@ -178,12 +183,15 @@ export function WorkoutLogger({
       router.push(returnHref);
       router.refresh();
     } else if (draft.hasRecoveredDraft && !draft.hasUnsavedEdits) {
+      if (failedSave && failedSave.request.ownedDraft === draft.getOwnedDraft()) {
+        discardFailedWorkoutSave(analyticsUser.id, workoutKey);
+      }
       draft.discardDraft();
       invalidateWorkoutDetails(recovery.state.workoutId);
       setSaveFeedback(null);
       setHasSaveConflict(false);
     }
-  }, [conflictSnapshot, draft, recovery.state, returnHref, router]);
+  }, [analyticsUser.id, conflictSnapshot, draft, failedSave, recovery.state, returnHref, router, workoutKey]);
   // One exercise is on screen at a time, so which one is a first-class piece of
   // state. Every value stays in the draft controller above, which is what makes
   // switching, adding and deleting exercises lossless.
@@ -218,7 +226,7 @@ export function WorkoutLogger({
   // without saving" discard. `discardUnsavedChanges` is the controller's own
   // reset, the same callback the workspace logger registers.
   useWorkspaceUnsavedChanges(
-    isEditMode && draft.hasUnsavedEdits,
+    isEditMode && (draft.hasUnsavedEdits || Boolean(failedSave)),
     "workout",
     isSaving,
     discardUnsavedChanges,
@@ -421,6 +429,7 @@ export function WorkoutLogger({
   // silently re-dated. Discarding is a deliberate action, and it returns the
   // logger to whatever the server seeded for the selected date.
   function discardUnsavedChanges() {
+    if (!workspaceEnabled) discardFailedWorkoutSave(analyticsUser.id, workoutKey);
     clearAll();
     clearAllExerciseInsights();
     draft.discardDraft();
@@ -470,6 +479,20 @@ export function WorkoutLogger({
 
     if ("error" in payload) {
       setSaveFeedback({ tone: "error", message: payload.error ?? "Unable to validate workout." });
+      return;
+    }
+
+    if (!workspaceEnabled) {
+      const started = startWorkoutSave(analyticsUser.id, {
+        workoutId: workoutKey,
+        editorHref: window.location.pathname + window.location.search,
+        draft: createWorkoutDraftSnapshot(draft.title, draft.workoutType, draft.performedAt, draft.exercises),
+        weightUnit,
+        allowRestDayOverride: hasRestDayOverride || Boolean(failedSave?.request.allowRestDayOverride),
+        ownedDraft: isEditMode ? null : draft.getOwnedDraft(),
+      }, payload.value, router.refresh);
+      if (!started) return;
+      router.replace(returnHref);
       return;
     }
 
@@ -639,9 +662,8 @@ export function WorkoutLogger({
   const exerciseSheet = styles.exerciseSheet;
 
   return (
-    <main className={styles.loggerShell} aria-busy={isSaving}>
+    <main className={styles.loggerShell}>
       <section className={styles.loggerStage}>
-        <div className="contents" inert={isSaving}>
         <header className={styles.topRow}>
           <BackButton
             fallbackHref={backHref}
@@ -710,21 +732,22 @@ export function WorkoutLogger({
             }}
           />
         </form>
-        </div>
 
 
         <div className={styles.toolsRow}>
           <div className="pointer-events-auto flex w-full flex-col gap-2">
-            <InlineFeedback feedback={saveFeedback} action={hasSaveConflict && !isSaving ? { label: "Discard unsaved sets", onClick: () => { handleDiscardDraft(); router.refresh(); } } : undefined} />
+            <InlineFeedback feedback={saveFeedback ?? (failedSave && { tone: "error", message: failedSave.message })}
+              action={failedSave && !isEditMode ? { label: "Discard unsaved sets", onClick: () => { handleDiscardDraft(); router.refresh(); } } : undefined} />
             <div role="group" aria-label="Workout actions" className="flex items-stretch gap-2">
-              <button type="button" data-exercise-list className={actionOutline} aria-haspopup="dialog" disabled={isSaving} onClick={() => setSheet("exercises")}>
+              <button type="button" data-exercise-list className={actionOutline} aria-haspopup="dialog" onClick={() => setSheet("exercises")}>
                 Ex. {exerciseFocus.focusedIndex + 1} of {exerciseEntries.length}
               </button>
               <button type="button" data-next-exercise={next ? "" : undefined} aria-label={next ? undefined : submitLabel}
-                className={`${actionFilled} min-w-0 flex-1 ${next ? "justify-between" : "[--button-bg:var(--app-complete-action)] [--button-text:var(--app-complete-action-ink)]"}`} disabled={isSaving}
+                className={`${actionFilled} min-w-0 flex-1 ${next ? "justify-between" : "[--button-bg:var(--app-complete-action)] [--button-text:var(--app-complete-action-ink)]"}`}
+                disabled={!next && Boolean(backgroundSave && !failedSave)}
                 onClick={() => next ? exerciseFocus.goForward() : formRef.current?.requestSubmit()}>
                 {!next ? <Save aria-hidden="true" className="size-4 shrink-0" /> : null}
-                <span className="truncate">{isSaving ? "Saving…" : next ? next.exercise.name.trim() || `Exercise ${exerciseFocus.focusedIndex + 2}` : "Save"}</span>
+                <span className="truncate">{next ? next.exercise.name.trim() || `Exercise ${exerciseFocus.focusedIndex + 2}` : "Save"}</span>
                 {next ? <ArrowRight aria-hidden="true" className="size-4 shrink-0" /> : null}
               </button>
             </div>
@@ -741,7 +764,7 @@ export function WorkoutLogger({
               }],
               [Plus, "Add set", !current, () => current?.onAddSet()],
             ] as const).map(([Icon, label, disabled, action]) => (
-              <button key={label} type="button" disabled={disabled || isSaving}
+              <button key={label} type="button" disabled={disabled}
                 className={`${styles.toolTile} ${label === "Reset" || label === "Reorder" || benEnabled ? "col-span-3" : "col-span-2"} ${label === "Add set" && !benEnabled ? "col-start-5" : ""}`}
                 onClick={() => { setSheet(null); action(); }}>
                 <Icon aria-hidden="true" size={20} />

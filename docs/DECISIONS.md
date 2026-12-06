@@ -136,7 +136,7 @@ The references supply structure, not fabricated data: compact activity calendars
 
 Workout return context is normalized once and carried through Open, Edit, save, and Back. Loading fallbacks use the same context. Back restores the loaded browser-history entry when its URL exactly matches the intended destination; otherwise it uses the fully prefetched link. It remains a real link before hydration, and the shared boundary guards unsaved edits after hydration. Pending returns expose a busy state while retaining the Back label and arrow. Successful saves still refresh route data. Page entry has no fade that delays its appearance.
 
-Split navigation checks every dirty folder, not only the selected one. Renaming is disabled while a save is pending. Logger actions remain fixed and visible, with Save labelled explicitly; pending saves disable repeated submission and conflicting edits.
+Split navigation checks every dirty folder, not only the selected one. Renaming is disabled while a split save is pending. Workout Save returns after local validation, keeps a retryable snapshot, and waits for the server only to clear that snapshot and refresh data.
 
 ## Keep local verification memory-bounded
 
@@ -170,6 +170,6 @@ The October 4, 2026 recorded-data replay had 277 held-out targets across 79 exer
 
 ## Keep feedback with the action
 
-The owner removed Sonner after reviewing the top-positioned workout-save feedback. Request progress belongs on the initiating control, ordinary success is visible in updated data or the unchanged return navigation, and errors remain beside the relevant form. Workout and split deletion use the existing dialog boundary instead of transient confirmation notifications; pending requests block dismissal and failed deletion remains retryable.
+The owner removed Sonner after reviewing workout-save feedback. Ordinary success is visible in updated data, not a banner or toast. A background workout save reports progress and any retry on the return surface. Workout and split deletion keep retryable errors in their confirmation dialog and block dismissal only while deleting.
 
 Workout saves do not show a browser-session personal-record summary. The normal return route confirms a successful save.

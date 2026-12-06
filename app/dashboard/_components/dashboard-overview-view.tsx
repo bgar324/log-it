@@ -9,6 +9,7 @@ import { formatWeightWithUnit, type WeightUnit } from "@/lib/weight-unit";
 import { toDatabaseDateFromInput } from "@/lib/workout-utils";
 // import { MonthlyActivityCalendar } from "@/app/components/activity-calendar";
 import { useStoredWorkoutDraft } from "@/app/workouts/new/_hooks/use-stored-workout-draft";
+import { useWorkoutSave } from "@/app/workouts/new/workout-save";
 import { formatWorkoutLoggerDateLabel } from "@/app/workouts/new/workout-logger.formatters";
 import type { DashboardClientData, DashboardView } from "../dashboard-types";
 import { countLabel } from "../dashboard-client.shared";
@@ -53,7 +54,9 @@ export function DashboardOverviewView({ overview, todayPlan, greetingName, weigh
   useEffect(() => {
     if (userId && overview.asOfDate !== currentDay) router.refresh();
   }, [currentDay, overview.asOfDate, router, userId]);
-  const { draft, state: recovery } = useStoredWorkoutDraft(weightUnit, userId);
+  const save = useWorkoutSave(userId);
+  const hasSubmittedWorkout = save?.request.workoutId === null;
+  const { draft, state: recovery } = useStoredWorkoutDraft(weightUnit, userId, hasSubmittedWorkout);
   const draftDate = draft ? formatWorkoutLoggerDateLabel(draft.performedAt) : "";
   const draftName = draft?.workoutType.trim() || draft?.title.trim() || "workout";
   const date = toDatabaseDateFromInput(overview.asOfDate);
@@ -87,10 +90,10 @@ export function DashboardOverviewView({ overview, todayPlan, greetingName, weigh
                   : hasPlan ? <>You have <strong>{todayPlan.workoutType}</strong> today.</>
                     : null}
           </p>
-          <Link href={primary.href} prefetch={true} className={styles.primary} data-completed={Boolean(completed) && !draft}>
+          {!hasSubmittedWorkout && <Link href={primary.href} prefetch={true} className={styles.primary} data-completed={Boolean(completed) && !draft}>
             <span>{primary.label}</span>
             {completed && !draft ? <Check size={19} strokeWidth={1.8} /> : <ChevronRight aria-hidden="true" size={19} strokeWidth={1.8} />}
-          </Link>
+          </Link>}
           {!hasPlan && !todayPlan.isRestDay && !completed && !draft ? (
             <button type="button" className={styles.quiet} onClick={() => onNavigateToView("split")}>Set up a split <ArrowRight size={16} /></button>
           ) : null}

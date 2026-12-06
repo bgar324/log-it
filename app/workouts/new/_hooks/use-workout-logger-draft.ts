@@ -401,6 +401,7 @@ export function useWorkoutLoggerDraft({
     addExercise,
     addSet,
     discardDraft,
+    getOwnedDraft: () => persistedRawRef.current,
     isRecoveryReady: draftState.recovery.status !== "pending",
     exercises: draftState.exercises,
     hasRecoveredDraft: draftState.recovery.status === "restored",

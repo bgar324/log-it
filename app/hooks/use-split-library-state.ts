@@ -75,6 +75,7 @@ type UseSplitLibraryStateOptions = {
   notify: (message: string, tone: SplitLibraryNoticeTone) => void;
   /** False in previews: editing stays live, writes never leave the browser. */
   persistChanges?: boolean;
+  announceClipboardSuccess?: boolean;
 };
 
 // Database saves replace nested rows. Keep the editor's identity for unchanged
@@ -118,6 +119,7 @@ export function useSplitLibraryState({
   onRefresh,
   notify,
   persistChanges = true,
+  announceClipboardSuccess = true,
 }: UseSplitLibraryStateOptions): SplitLibraryState {
   const initialLibrary = useMemo(
     () => (initialSplits.length > 0 ? initialSplits : [initialSplit]).map(withExerciseDraftIds),
@@ -482,9 +484,10 @@ export function useSplitLibraryState({
     }
 
     try {
-      const message = await copyWorkoutSplit(target ?? split);
+      const result = await copyWorkoutSplit(target ?? split);
       posthog.capture("workout_split_copied");
-      notify(message, "info");
+      if (result === "manual") notify("Clipboard blocked. Split text opened for manual copy.", "info");
+      else if (announceClipboardSuccess) notify("Copied split to clipboard.", "info");
     } catch (error) {
       notify(
         error instanceof Error ? error.message : "Unable to copy split.",

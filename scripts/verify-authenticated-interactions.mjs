@@ -177,13 +177,20 @@ export async function verifyAuthenticatedInteractions(page, { origin, sessionTok
     record("direct-floating-actions", { actions });
     await page.click('[aria-label="Workout actions"] button[aria-label="Save changes"]');
     await page.waitForFunction(() => document.body.textContent.includes("Verification blocked this write."));
-    assert.equal(await page.$eval('[data-exercise-active="false"] input[aria-label="Set 1 reps"]', node => node.value), newReps);
+    assert.equal(new URL(page.url()).pathname, "/dashboard");
+    assert.equal(new URL(page.url()).searchParams.get("day"), history.day);
+    await clickText("Review workout", '[aria-label="Workout save"]');
+    await page.waitForFunction(({ reps, selector }) => document.querySelector(selector)?.value === reps, {},
+      { reps: newReps, selector: '[data-exercise-active="true"] input[aria-label="Set 1 reps"]' });
     const savedAttempt = writes.find(write => write.path === "/api/workouts" && write.method === "PUT");
     assert.ok(savedAttempt);
     assert.equal(JSON.parse(savedAttempt.body).workoutId, workoutId);
     assert.equal(JSON.parse(savedAttempt.body).exercises[0].sets[0].reps, Number(newReps));
     record("failed-save-retains-edits-and-sends-real-payload");
     mode = "success";
+    await page.click("[data-exercise-list]");
+    await (await page.$$("[data-exercise-choice]")).at(-1).click();
+    await page.waitForSelector("[data-exercise-choice]", { hidden: true });
     await page.click('[aria-label="Workout actions"] button[aria-label="Save changes"]');
     await page.waitForFunction(() => !location.pathname.endsWith("/edit"));
     assert.equal(new URL(page.url()).searchParams.get("day"), history.day);

@@ -71,9 +71,14 @@ for (const source of ["split", "logger"] as const) {
       assert.equal(getReorderDialog().querySelector('[aria-pressed="true"]'), null);
       await mounted.click(button("Select Bench press from position 1 to move"));
       await mounted.click(button("Move Bench press to position 3"));
-      assert.equal(saved, null, "choosing a destination must not save the parent yet");
-      await mounted.click(button("Apply order"));
-      assert.deepEqual(saved, source === "split" ? [2, 3, 1] : ["row", "raise", "bench"]);
+      if (source === "split") {
+        assert.deepEqual(saved, [2, 3, 1]);
+        assert.ok(getReorderDialog().isConnected, "Split stays open after applying a move");
+      } else {
+        assert.equal(saved, null, "logger changes stay in the sheet until Apply order");
+        await mounted.click(button("Apply order"));
+        assert.deepEqual(saved, ["row", "raise", "bench"]);
+      }
     } finally { mounted.unmount(); }
   });
 }

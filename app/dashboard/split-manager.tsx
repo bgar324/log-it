@@ -67,6 +67,7 @@ export function SplitManager({
     notify,
     onRefresh,
     persistChanges,
+    announceClipboardSuccess: false,
   });
   // One writer per library. A later commit survives the earlier acknowledgement.
   const [saveRequests, setSaveRequests] = useState<{ key: string; quiet: boolean }[]>([]);

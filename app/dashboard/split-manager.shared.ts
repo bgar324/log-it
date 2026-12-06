@@ -168,10 +168,6 @@ export async function deleteWorkoutSplit(splitId: string) {
   };
 }
 
-export async function copyWorkoutSplit(split: WorkoutSplitTemplate) {
-  const result = await copyTextToClipboard(formatWorkoutSplitForClipboard(split));
-
-  return result === "clipboard"
-    ? "Copied split to clipboard."
-    : "Clipboard blocked. Split text opened for manual copy.";
+export function copyWorkoutSplit(split: WorkoutSplitTemplate) {
+  return copyTextToClipboard(formatWorkoutSplitForClipboard(split));
 }

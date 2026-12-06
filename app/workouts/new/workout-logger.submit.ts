@@ -121,6 +121,7 @@ export async function submitWorkoutLoggerPayload(options: {
   workoutId?: string;
   payload: WorkoutLoggerPayload;
   signal?: AbortSignal;
+  account?: string;
 }) {
   const requestBody = options.isEditMode
     ? {
@@ -135,6 +136,7 @@ export async function submitWorkoutLoggerPayload(options: {
     method: options.isEditMode ? "PUT" : "POST",
     headers: {
       "Content-Type": "application/json",
+      ...(options.account ? { "X-Logit-Account": options.account } : {}),
     },
     body: JSON.stringify(requestBody),
     signal: options.signal,

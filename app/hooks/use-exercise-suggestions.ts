@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { normalizeExerciseLookupKey } from "@/lib/exercise-autofill";
+import { workoutDetailGeneration } from "@/app/dashboard/workout-detail-cache";
 
 type ExerciseSuggestionsPayload = {
   suggestions?: string[];
@@ -11,6 +12,7 @@ type ExerciseSuggestionsPayload = {
 type UseExerciseSuggestionsOptions = {
   debounceMs?: number;
   includeRecent?: boolean;
+  account?: string;
 };
 
 function toSuggestionList(value: unknown) {
@@ -23,12 +25,55 @@ function toSuggestionList(value: unknown) {
     .filter((item) => item !== "");
 }
 
+const SHARED_CACHE_TTL = 5 * 60 * 1000;
+const SHARED_CACHE_LIMIT = 64;
+const sharedCache = new Map<string, { suggestions: string[]; expiresAt: number }>();
+const pendingReads = new Map<string, Promise<string[]>>();
+
+function sharedKey(account: string, query: string, generation: number) {
+  return JSON.stringify([account, generation, query]);
+}
+
+function readShared(key: string) {
+  const entry = sharedCache.get(key);
+  if (entry && entry.expiresAt > Date.now()) return entry.suggestions;
+  if (entry) sharedCache.delete(key);
+}
+
+async function requestSuggestions(query: string, account?: string) {
+  const params = new URLSearchParams(query ? { query } : { query, recent: "1" });
+  const response = await fetch(`/api/workouts/exercise-suggestions?${params}`, {
+    cache: "no-store",
+    ...(account ? { headers: { "X-Logit-Account": account } } : {}),
+  });
+  if (!response.ok) throw new Error("Unable to load suggestions.");
+  const payload = (await response.json()) as ExerciseSuggestionsPayload;
+  return toSuggestionList(payload.suggestions);
+}
+
+function loadShared(account: string, query: string, generation: number) {
+  const key = sharedKey(account, query, generation);
+  const pending = pendingReads.get(key);
+  if (pending) return pending;
+  const request = requestSuggestions(query, account).then(suggestions => {
+    if (workoutDetailGeneration() === generation) {
+      sharedCache.set(key, { suggestions, expiresAt: Date.now() + SHARED_CACHE_TTL });
+      const oldest = sharedCache.keys().next();
+      if (sharedCache.size > SHARED_CACHE_LIMIT && !oldest.done) sharedCache.delete(oldest.value);
+    }
+    return suggestions;
+  }).finally(() => pendingReads.delete(key));
+  pendingReads.set(key, request);
+  return request;
+}
+
 export function useExerciseSuggestions({
   debounceMs = 140,
   includeRecent = false,
+  account,
 }: UseExerciseSuggestionsOptions = {}) {
-  const cacheRef = useRef<Record<string, string[]>>({});
-  const latestLookupRef = useRef<Record<string, string>>({});
+  const cacheRef = useRef(new Map<string, string[]>());
+  const latestLookupRef = useRef<Record<string, symbol>>({});
   const debounceTimeoutRef = useRef<Record<string, number>>({});
   const [resultsByKey, setResultsByKey] = useState<Record<string, string[]>>(
     {},
@@ -87,59 +132,63 @@ export function useExerciseSuggestions({
         return;
       }
 
-      const cachedSuggestions = cacheRef.current[lookupKey];
+      const attempt = Symbol();
+      latestLookupRef.current[entityKey] = attempt;
+      const generation = workoutDetailGeneration();
+      const cachedSuggestions = account ? readShared(sharedKey(account, lookupKey, generation)) : cacheRef.current.get(lookupKey);
 
       if (cachedSuggestions) {
         setResults(entityKey, cachedSuggestions);
         return;
       }
 
-      latestLookupRef.current[entityKey] = lookupKey;
-
       try {
-        const params = new URLSearchParams({ query });
-        if (!lookupKey) params.set("recent", "1");
-        const response = await fetch(`/api/workouts/exercise-suggestions?${params}`, { cache: "no-store" });
-        const payload = (await response.json()) as ExerciseSuggestionsPayload;
-
-        if (!response.ok) {
-          throw new Error(payload.error ?? "Unable to load suggestions.");
-        }
-
-        const suggestions = toSuggestionList(payload.suggestions);
-        cacheRef.current[lookupKey] = suggestions;
-
-        if (latestLookupRef.current[entityKey] !== lookupKey) {
+        const suggestions = account
+          ? await loadShared(account, lookupKey, generation)
+          : await requestSuggestions(lookupKey);
+        if (!account) cacheRef.current.set(lookupKey, suggestions);
+        if (latestLookupRef.current[entityKey] !== attempt || (account && workoutDetailGeneration() !== generation)) {
           return;
         }
 
         setResults(entityKey, suggestions);
       } catch {
-        if (latestLookupRef.current[entityKey] !== lookupKey) {
+        if (latestLookupRef.current[entityKey] !== attempt) {
           return;
         }
 
         setResults(entityKey, []);
       }
     },
-    [clearResults, includeRecent, setResults],
+    [account, clearResults, includeRecent, setResults],
   );
 
   const queueLookup = useCallback(
     (entityKey: string, rawValue: string) => {
       clearPendingLookup(entityKey);
 
-      if (!rawValue.trim() && !includeRecent) {
+      const key = normalizeExerciseLookupKey(rawValue);
+      if (!key && !includeRecent) {
         clearResults(entityKey);
         return;
       }
 
+      delete latestLookupRef.current[entityKey];
+      const cached = account ? readShared(sharedKey(account, key, workoutDetailGeneration())) : cacheRef.current.get(key);
+      if (cached) {
+        setResults(entityKey, cached);
+        return;
+      }
+      if (!key && account) {
+        void fetchSuggestions(entityKey, rawValue);
+        return;
+      }
       debounceTimeoutRef.current[entityKey] = window.setTimeout(() => {
         delete debounceTimeoutRef.current[entityKey];
         void fetchSuggestions(entityKey, rawValue);
       }, debounceMs);
     },
-    [clearPendingLookup, clearResults, debounceMs, fetchSuggestions, includeRecent],
+    [account, clearPendingLookup, clearResults, debounceMs, fetchSuggestions, includeRecent, setResults],
   );
 
   const clearAll = useCallback(() => {

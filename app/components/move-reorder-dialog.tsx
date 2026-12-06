@@ -64,11 +64,9 @@ function MoveReorderContent<Id extends ReorderId>({ kind, items, slotLabels, onC
   return (
     <>
       <h2 className={styles.title}>Move {kind}s</h2>
-      {!commitOnMove && <p aria-live="polite" className={styles.body}>
-          {selected
-            ? `${selected.title} selected. Choose a ${kind === "workout" ? "day" : "position"}.`
-            : `Choose ${kind === "exercise" ? "an" : "a"} ${kind} to move.`}
-      </p>}
+      <p aria-live="polite" className={styles.body} hidden={!selected}>
+        {selected ? `${selected.title} selected. Choose a ${kind === "workout" ? "day" : "position"}.` : null}
+      </p>
       <div ref={listRef} aria-label={kind === "workout" ? "Weekly workout order" : "Exercise order"} className={styles.list}>
         {orderedIds.map((id, index) => {
           const item = itemById.get(id);

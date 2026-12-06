@@ -312,7 +312,7 @@ test("multiple workout moves stay in the dialog and coalesce into one save", asy
   await withAutosave(async ({ mounted, submitted }) => {
     await mounted.click(requiredElement<HTMLButtonElement>(mounted.container, 'button[aria-label="Split options"]'));
     await mounted.click(visibleButton("Reorder days"));
-    const dialog = requiredElement<HTMLElement>(document.body, '[role="dialog"]:not(.split-editor-sheet)');
+    const dialog = requiredElement<HTMLElement>(document.body, '[role="dialog"]:has([aria-label="Weekly workout order"])');
     await mounted.click(requiredElement<HTMLButtonElement>(dialog, 'button[aria-label="Select Push from Monday to move"]'));
     await mounted.click(requiredElement<HTMLButtonElement>(dialog, 'button[aria-label="Move Push to Tuesday"]'));
     assert.equal(submitted.length, 0);
@@ -333,7 +333,7 @@ test("exercise reordering saves in the background without dismissing the dialog"
   await withAutosave(async ({ mounted, submitted }) => {
     await mounted.click(requiredElement<HTMLButtonElement>(mounted.container, 'button[aria-label="Split options"]'));
     await mounted.click(visibleButton("Reorder exercises"));
-    const dialog = requiredElement<HTMLElement>(document.body, '[role="dialog"]:not(.split-editor-sheet)');
+    const dialog = requiredElement<HTMLElement>(document.body, '[role="dialog"]:has([aria-label="Exercise order"])');
     await mounted.click(requiredElement<HTMLButtonElement>(dialog, 'button[aria-label="Select Bench press from position 1 to move"]'));
     assert.equal(submitted.length, 0, "selecting an exercise does not save");
     await mounted.click(requiredElement<HTMLButtonElement>(dialog, 'button[aria-label="Move Bench press to position 2"]'));
@@ -428,7 +428,7 @@ test("moving a day preserves a stored exercise whose name is temporarily empty",
     await blurInput(input);
     await mounted.click(requiredElement<HTMLButtonElement>(mounted.container, 'button[aria-label="Split options"]'));
     await mounted.click(visibleButton("Reorder days"));
-    const dialog = requiredElement<HTMLElement>(document.body, '[role="dialog"]:not(.split-editor-sheet)');
+    const dialog = requiredElement<HTMLElement>(document.body, '[role="dialog"]:has([aria-label="Weekly workout order"])');
     await mounted.click(requiredElement<HTMLButtonElement>(dialog, 'button[aria-label="Select Push from Monday to move"]'));
     await mounted.click(requiredElement<HTMLButtonElement>(dialog, 'button[aria-label="Move Push to Tuesday"]'));
     await act(async () => { await new Promise(resolve => setTimeout(resolve, 350)); });

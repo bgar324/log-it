@@ -136,7 +136,8 @@ export async function verifyMotion(page, { origin, sessionToken, artifactDir }) 
     await page.waitForSelector("[data-exercise-choice]", { hidden: true });
     const saveFrames = await sample('[aria-label="Workout actions"] button[aria-label="Save changes"]', () => page.click('button[aria-label="Save changes"]'), 650);
     await page.waitForFunction(() => document.body.textContent.includes("Motion verification blocked this write."));
-    assert.equal(await page.$eval('input[aria-label="Set 1 reps"]', node => node.value), reps);
+    await page.click('[aria-label="Workout save"] a');
+    await page.waitForFunction(({ selector, reps }) => document.querySelector(selector)?.value === reps, {}, { selector: repsSelector, reps });
     assert.ok(writes.some(write => write.path === "/api/workouts" && write.method === "PUT"));
     assert.ok(saveFrames.every(frame => frame.filter === "none"), "save state must not blur");
     record("save-error-keeps-values", { frames: saveFrames });

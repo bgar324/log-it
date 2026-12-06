@@ -118,10 +118,11 @@ test("a duplicate after a lost save acknowledgement clears only an exact saved c
   const current = { ...old, performedAt: today };
   window.localStorage.setItem(WORKOUT_DRAFT_STORAGE_KEY, JSON.stringify({ ...current, weightUnit: "LB" }));
   let createCalls = 0;
+  const acknowledgement = Promise.withResolvers<Response>();
   globalThis.fetch = async input => {
     if (String(input) === "/api/workouts") {
       createCalls++;
-      return Response.json({ error: "This workout is already logged for that day." }, { status: 409 });
+      return acknowledgement.promise;
     }
     if (String(input).endsWith("/draft-status")) {
       return Response.json(createCalls ? { status: "saved", workoutId: "saved-upper" } : { status: "unsaved" });
@@ -133,9 +134,15 @@ test("a duplicate after a lost save acknowledgement clears only an exact saved c
     const save = mounted.findByText("button", "Save"); assert.ok(save);
     await mounted.click(save);
     assert.equal(createCalls, 1);
+    assert.ok(window.localStorage.getItem(WORKOUT_DRAFT_STORAGE_KEY), "the draft stays while the request is pending");
+    mounted.unmount();
+    await act(async () => {
+      acknowledgement.resolve(Response.json({ error: "This workout is already logged for that day." }, { status: 409 }));
+    });
     assert.equal(window.localStorage.getItem(WORKOUT_DRAFT_STORAGE_KEY), null);
-    assert.doesNotMatch(mounted.text(), /already logged for that day/);
-  } finally { mounted.unmount(); }
+  } finally {
+    if (mounted.container.isConnected) mounted.unmount();
+  }
 });
 
 test("an untouched today-bound seed from before midnight stays gated until today's plan arrives", async () => {

@@ -16,6 +16,9 @@ export async function verifyFeedback(page, { origin, sessionToken, workoutId, ar
     const url = new URL(request.url());
     if (url.origin !== origin || !url.pathname.startsWith("/api/")) return void request.abort();
     writes.push({ path: url.pathname, method: request.method() });
+    if (url.pathname === "/api/workouts/draft-status") {
+      return void respond(request, 200, { status: "unsaved" });
+    }
     if (mode === "hold") { pending = request; return; }
     return void respond(request, mode === "conflict" ? 409 : 503, { error: failure });
   };
@@ -84,25 +87,31 @@ export async function verifyFeedback(page, { origin, sessionToken, workoutId, ar
     }
     mode = "hold";
     await page.click('button[aria-label="Save changes"]');
-    await page.waitForFunction(() => document.querySelector('button[aria-label="Save changes"]')?.disabled);
+    await page.waitForFunction(() => !location.pathname.endsWith("/edit") && document.querySelector('[aria-label="Workout save"] [role="status"]'));
     await assertNoToast();
     await awaitPending();
     mode = "fail";
     await respond(pending, 503, { error: failure });
     pending = undefined;
     await assertFailure();
-    assert.equal(await page.$eval('input[aria-label="Set 1 reps"]', node => node.value), "9");
+    await clickText("Review workout", '[aria-label="Workout save"]');
+    await page.waitForFunction(selector => document.querySelector(selector)?.value === "9", {}, reps);
     await geometry("phone-save-error-retains-inputs");
     await page.screenshot({ path: `${artifactDir}/save-error.png`, fullPage: true });
-    evidence.push({ case: "pending-save-on-control-without-toast" });
+    evidence.push({ case: "returns-before-save-acknowledgement-without-toast" });
     mode = "hold";
+    if (await page.$("[data-next-exercise]")) {
+      await page.click("[data-exercise-list]");
+      await (await page.$$("[data-exercise-choice]")).at(-1).click();
+      await page.waitForSelector("[data-exercise-choice]", { hidden: true });
+    }
     await page.click('button[aria-label="Save changes"]');
-    await page.waitForFunction(() => document.querySelector('button[aria-label="Save changes"]')?.disabled);
+    await page.waitForFunction(() => !location.pathname.endsWith("/edit") && document.querySelector('[aria-label="Workout save"] [role="status"]'));
     await awaitPending();
     mode = "fail";
     await respond(pending, 200, { id: workoutId, personalRecords: [{ name: "Verification bench press", e1rmLb: 225 }] });
     pending = undefined;
-    await page.waitForFunction(() => !location.pathname.endsWith("/edit"));
+    await page.waitForSelector('[aria-label="Workout save"]', { hidden: true });
     assert.equal(await page.evaluate(() => document.body.textContent.includes("Verification bench press")), false);
     await assertNoToast();
     evidence.push({ case: "simulated-save-returns-without-pr-summary" });
@@ -117,8 +126,10 @@ export async function verifyFeedback(page, { origin, sessionToken, workoutId, ar
     mode = "conflict";
     await page.click('button[aria-label="Save workout"]');
     await assertFailure();
+    await clickText("Review workout", '[aria-label="Workout save"]');
+    await page.waitForSelector(reps);
     assert.ok(await page.$eval(reps, node => node.value === "8"));
-    await clickText("Discard draft");
+    await clickText("Discard unsaved sets");
     await page.waitForFunction(() => localStorage.getItem("logit-workout-draft-v2") === null);
     evidence.push({ case: "duplicate-error-keeps-draft-until-explicit-discard" });
     mode = "fail";
