@@ -1,12 +1,25 @@
+import { HomeSkeleton } from "../dashboard/_components/home-skeleton";
+import { navStyles } from "./app-nav.styles";
+
 export function DashboardEntrySkeleton({ status }: { status: string }) {
   return (
-    <main className="public-flow-column mx-auto pt-8 sm:pt-16" data-training-design="true">
-      <p role="status" className="subtitle">{status}</p>
-      <div aria-hidden="true" className="mt-4 grid gap-3">
-        <div className="motion-skeleton h-7 w-32 rounded-md" />
-        <div className="motion-skeleton h-5 w-3/4 rounded-md" />
-        <div className="motion-skeleton h-16 rounded-(--app-radius)" />
-        <div className="motion-skeleton h-24 rounded-(--app-radius)" />
+    <main className={navStyles.stage} data-training-design="true">
+      <p role="status" className="sr-only">{status}</p>
+      <div className={navStyles.topBar} aria-hidden="true">
+        <div className={navStyles.utilityRow}>
+          <span className="motion-skeleton size-10 rounded-full" />
+          <span className="motion-skeleton size-10 rounded-full" />
+        </div>
+      </div>
+      <div className="mx-auto w-full max-w-[72rem] px-5 pt-6 pb-[var(--app-dock-height)] min-[900px]:px-8">
+        <HomeSkeleton />
+      </div>
+      <div className={navStyles.tabBar} aria-hidden="true">
+        {Array.from({ length: 4 }, (_, index) => (
+          <span key={index} className="grid h-12 flex-1 place-items-center">
+            <span className="motion-skeleton size-[1.35rem] rounded-md" />
+          </span>
+        ))}
       </div>
     </main>
   );

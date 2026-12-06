@@ -38,30 +38,14 @@ export async function POST(request: NextRequest) {
     const email = String(formData.get("email") ?? "")
       .trim()
       .toLowerCase();
-    const confirmEmail = String(formData.get("confirmEmail") ?? "")
-      .trim()
-      .toLowerCase();
     const password = String(formData.get("password") ?? "");
-    const confirmPassword = String(formData.get("confirmPassword") ?? "");
 
-    if (
-      !firstName ||
-      !lastName ||
-      !username ||
-      !email ||
-      !confirmEmail ||
-      !password ||
-      !confirmPassword
-    ) {
+    if (!firstName || !lastName || !username || !email || !password) {
       return redirectWithError("missing_fields");
     }
 
     if (!EMAIL_REGEX.test(email)) {
       return redirectWithError("invalid_email");
-    }
-
-    if (email !== confirmEmail) {
-      return redirectWithError("email_mismatch");
     }
 
     if (!USERNAME_REGEX.test(username)) {
@@ -70,10 +54,6 @@ export async function POST(request: NextRequest) {
 
     if (password.length < 8) {
       return redirectWithError("weak_password");
-    }
-
-    if (password !== confirmPassword) {
-      return redirectWithError("password_mismatch");
     }
 
     const existingUser = await prisma.user.findFirst({

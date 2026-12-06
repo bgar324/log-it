@@ -150,7 +150,7 @@ Do not blur editable values, roll weights/reps/rest digits, wait for a skeleton 
 
 ## Public pages
 
-Landing and legal share a 28rem content column with 1.25rem minimum side gutters and use the dashboard palette. Sign-in and registration forms sit on the landing page. A valid submission shows the dashboard-entry skeleton immediately; the dashboard route keeps that loading state while its data resolves.
+Landing and legal share a 28rem content column with 1.25rem minimum side gutters and use the dashboard palette. Sign-in and registration forms sit on the landing page. Sign-in enters `/dashboard` with the Home skeleton before authentication completes. A successful response loads the protected dashboard; a failure returns to the landing form.
 
 Research, papers, and changelog share `PublicHeader` and `PublicFooter` from `app/components/public-site.tsx`. Their `.publicRoot` theme tokens live in `app/landing.module.css`. Long-form pages using `PublicArticleShell` have a `46rem` article column.
 

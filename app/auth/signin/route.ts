@@ -17,11 +17,14 @@ function redirectTo(path: string) {
   });
 }
 
-function redirectWithError(error: string) {
-  return redirectTo(`/?mode=signin&error=${encodeURIComponent(error)}`);
-}
-
 export async function POST(request: NextRequest) {
+  const wantsJson = request.headers.get("accept") === "application/json";
+  function redirectWithError(error: string) {
+    return wantsJson
+      ? NextResponse.json({ error }, { status: 400 })
+      : redirectTo(`/?mode=signin&error=${encodeURIComponent(error)}`);
+  }
+
   if (!isTrustedMutationRequest(request)) {
     return redirectWithError("invalid_request");
   }
@@ -62,7 +65,7 @@ export async function POST(request: NextRequest) {
     }
 
     const token = await createSessionToken(user);
-    const response = redirectTo("/dashboard");
+    const response = wantsJson ? new NextResponse(null, { status: 204 }) : redirectTo("/dashboard");
     setSessionCookie(response, token, request);
 
     return response;
