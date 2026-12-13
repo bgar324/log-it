@@ -9,13 +9,13 @@ import { splitStyles } from "./split-system.styles";
 type SplitLibraryProps = {
   splits: WorkoutSplitTemplate[];
   activeSplitId: string | null;
-  unsavedSplitIds: readonly string[];
   isBusy: boolean;
+  isCreatingDisabled: boolean;
   onOpen: (split: WorkoutSplitTemplate) => void;
   onCreate: () => void;
 };
 
-export function SplitLibrary({ splits, activeSplitId, unsavedSplitIds, isBusy, onOpen, onCreate }: SplitLibraryProps) {
+export function SplitLibrary({ splits, activeSplitId, isBusy, isCreatingDisabled, onOpen, onCreate }: SplitLibraryProps) {
   return (
     <section aria-label="Saved splits" aria-busy={isBusy} className={splitStyles.libraryStage}>
       <ul className={splitStyles.libraryGrid}>
@@ -24,13 +24,12 @@ export function SplitLibrary({ splits, activeSplitId, unsavedSplitIds, isBusy, o
             key={split.id ?? DRAFT_SPLIT_LIBRARY_KEY}
             split={split}
             isActive={Boolean(split.id) && split.id === activeSplitId}
-            hasUnsavedChanges={unsavedSplitIds.includes(split.id ?? DRAFT_SPLIT_LIBRARY_KEY)}
             isBusy={isBusy}
             onOpen={() => onOpen(split)}
           />
         ))}
         <li className={splitStyles.folderShell}>
-          <button type="button" className={splitStyles.folderOpen} onClick={onCreate} disabled={isBusy}>
+          <button type="button" className={splitStyles.folderOpen} onClick={onCreate} disabled={isCreatingDisabled}>
             <SplitFolderArtwork variant="create" />
             <span className={splitStyles.folderName}>New split</span>
           </button>

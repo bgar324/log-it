@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { startTransition, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { AppNavUser } from "@/app/components/app-nav";
 import { useIdentifyPostHogUser } from "@/app/hooks/use-posthog-user";
-import { SplitManager } from "./split-manager";
+import { SplitAutosaveOutlet } from "./split-autosave-host";
 import { VIEW_TITLES, toViewHref } from "./dashboard-client.shared";
 import { styles } from "./dashboard.styles";
 import type {
@@ -159,15 +159,12 @@ export function DashboardClient({
   const OverviewView = workspaceEnabled ? WorkspaceOverviewView : DashboardOverviewView;
   const WorkoutsView = workspaceEnabled ? WorkspaceWorkoutsView : DashboardWorkoutsView;
   const NutritionPanel = workspaceEnabled ? WorkspaceNutritionPanel : DashboardNutritionPanel;
-  const SplitView = workspaceEnabled ? WorkspaceSplitManager : SplitManager;
   const ProfileView = workspaceEnabled ? WorkspaceProfileView : DashboardProfileView;
   const ViewSkeleton = workspaceEnabled ? WorkspaceViewSkeleton : DashboardViewSkeleton;
   const ViewError = workspaceEnabled ? WorkspaceViewError : LegacyViewError;
   const viewClassName = workspaceEnabled ? "space-y-6" : "view-transition-shell";
   const resolvedInitialView = resolveSupportedView(initialView, workspaceEnabled);
   const [activeView, setActiveView] = useState(resolvedInitialView);
-  const [splitLibraryOpen, setSplitLibraryOpen] = useState(true);
-  if (activeView !== "split" && !splitLibraryOpen) setSplitLibraryOpen(true);
   const [dashboardData, setDashboardData] = useState(() => {
     if (typeof window !== "undefined") {
       seedWorkoutDetails(userId, data.user.preferredWeightUnit, data.initialWorkoutDetails ?? []);
@@ -695,13 +692,10 @@ export function DashboardClient({
               <ViewError message={activeViewError} onRetry={() => void loadViewData("split", { showError: true, showLoading: true })} />
             ) : activeViewIsLoading && !loadedViews.has("split") ? (
               <ViewSkeleton kind="split" />
+            ) : workspaceEnabled ? (
+              <WorkspaceSplitManager initialSplit={dashboardData.split} initialSplits={dashboardData.splits} />
             ) : (
-              <SplitView
-                initialSplit={dashboardData.split}
-                initialSplits={dashboardData.splits}
-                libraryOpen={splitLibraryOpen}
-                onLibraryOpenChange={setSplitLibraryOpen}
-              />
+              <SplitAutosaveOutlet userId={userId} initialSplit={dashboardData.split} initialSplits={dashboardData.splits} />
             )}
           </section>
         </div>

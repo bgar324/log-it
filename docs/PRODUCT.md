@@ -60,7 +60,7 @@ Ionic account, nutrition, split, history, and progress screens use the existing 
 - Users can log, edit, duplicate, and delete workouts.
 - Users can inspect workouts and exercise-specific history.
 - Users can save multiple weekly splits and choose one active split to seed the workout logger.
-- Split folders distinguish the active plan from the plan being edited. Opening another folder never activates it. Unsaved day edits survive folder switches; leaving the library warns about all dirty plans. Activation requires saved edits.
+- Split folders distinguish the active plan from the plan being edited. Opening another folder never activates it. Split edits survive folder switches. Leaving Split does not prompt or wait; completed edits save in the background, and failures can be retried on return. Activation requires saved edits.
 - Users can track today's calories, protein, BMR target, and body weight from the Nutrition dashboard view, with recent-day history and day/week/month calorie charts.
 - Public profiles exist at `/u/[username]` when enabled.
 

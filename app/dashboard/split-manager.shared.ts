@@ -79,7 +79,7 @@ export function clampExerciseSets(value: number) {
   return Math.min(Math.max(value, 1), 20);
 }
 
-export async function saveWorkoutSplit(split: WorkoutSplitTemplate) {
+export async function saveWorkoutSplit(split: WorkoutSplitTemplate, expectedUserId?: string) {
   const response = await fetch("/api/workout-split", {
     method: "PUT",
     headers: {
@@ -87,6 +87,7 @@ export async function saveWorkoutSplit(split: WorkoutSplitTemplate) {
     },
     body: JSON.stringify({
       id: split.id,
+      expectedUserId,
       name: split.name,
       days: split.days.map((day) => ({
         weekday: day.weekday,

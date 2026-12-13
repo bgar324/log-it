@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { GeistSans } from "geist/font/sans";
 import { PwaClient } from "./components/pwa-client";
+import { SplitAutosaveHost } from "./dashboard/split-autosave-host";
 import "./globals.css";
 
 const themeInitScript = `(() => {
@@ -74,7 +75,7 @@ export default function RootLayout({
     >
       <body>
         <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
-        {children}
+        <SplitAutosaveHost>{children}</SplitAutosaveHost>
         <PwaClient />
       </body>
     </html>

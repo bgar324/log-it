@@ -41,7 +41,6 @@ export const splitStyles = {
     "mx-auto flex w-full max-w-[14rem] min-w-0 cursor-pointer select-none flex-col items-center gap-2 border-0 bg-transparent p-0 pb-1 text-center [touch-action:manipulation] [-webkit-touch-callout:none] disabled:cursor-wait disabled:opacity-50",
   folderArtwork: "block h-auto w-full overflow-visible",
   folderName: "max-w-full truncate text-[1rem] font-[520] leading-[1.3] text-[var(--text)]",
-  folderMeta: "min-h-4 text-[0.75rem] leading-[1.35] text-[var(--muted)]",
 
   // ------------------------------------------------------------------- plan
   // One column at every width: opening a folder lands straight in the day

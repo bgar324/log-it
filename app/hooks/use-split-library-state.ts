@@ -25,11 +25,13 @@ import {
 } from "@/lib/workout-splits/shared";
 
 export type SplitLibraryNoticeTone = "success" | "error" | "info";
+type SaveSplitOptions = { preserveIncomplete?: boolean; onError?: (message: string) => void };
 
 export type SplitLibraryState = {
   split: WorkoutSplitTemplate;
   splits: WorkoutSplitTemplate[];
   activeSplitId: string | null;
+  savedDraftId: string | null;
   /** Stable while an unsaved template receives its database ID. */
   editorKey: string;
   selectedDay: WorkoutSplitDayTemplate | null;
@@ -50,7 +52,7 @@ export type SplitLibraryState = {
   activateSplit: (splitId: string) => Promise<void>;
   copySplit: (target?: WorkoutSplitTemplate) => Promise<void>;
   /** Resolves true only when the server stored the split. */
-  saveSplit: (nextSplit?: WorkoutSplitTemplate, options?: { preserveIncomplete?: boolean }) => Promise<boolean>;
+  saveSplit: (nextSplit?: WorkoutSplitTemplate, options?: SaveSplitOptions) => Promise<boolean>;
   /** Restores the selected split to the last version the server confirmed. */
   discardChanges: () => void;
   /** Discards the entire in-memory library when leaving its editing surface. */
@@ -76,6 +78,7 @@ type UseSplitLibraryStateOptions = {
   /** False in previews: editing stays live, writes never leave the browser. */
   persistChanges?: boolean;
   announceClipboardSuccess?: boolean;
+  expectedUserId?: string;
 };
 
 // Database saves replace nested rows. Keep the editor's identity for unchanged
@@ -120,6 +123,7 @@ export function useSplitLibraryState({
   notify,
   persistChanges = true,
   announceClipboardSuccess = true,
+  expectedUserId,
 }: UseSplitLibraryStateOptions): SplitLibraryState {
   const initialLibrary = useMemo(
     () => (initialSplits.length > 0 ? initialSplits : [initialSplit]).map(withExerciseDraftIds),
@@ -261,7 +265,7 @@ export function useSplitLibraryState({
     return true;
   }
 
-  async function saveSplit(nextSplit?: WorkoutSplitTemplate, options: { preserveIncomplete?: boolean } = {}) {
+  async function saveSplit(nextSplit?: WorkoutSplitTemplate, options: SaveSplitOptions = {}) {
     if (savingRef.current) {
       return false;
     }
@@ -306,7 +310,7 @@ export function useSplitLibraryState({
     setIsSaving(true);
 
     try {
-      const savedSplit = await saveWorkoutSplit(splitToSave);
+      const savedSplit = await saveWorkoutSplit(splitToSave, expectedUserId);
       const current = libraryRef.current.find(item => item.id === splitToSave.id);
       const hasIncompleteEdits = Boolean(options.preserveIncomplete &&
         current?.days.some(day => day.exercises.some(exercise => !exercise.exerciseDisplayName.trim())));
@@ -334,10 +338,9 @@ export function useSplitLibraryState({
       onRefresh();
       return true;
     } catch (error) {
-      notify(
-        error instanceof Error ? error.message : "Unable to save split.",
-        "error",
-      );
+      const message = error instanceof Error ? error.message : "Unable to save split.";
+      if (options.onError) options.onError(message);
+      else notify(message, "error");
       return false;
     } finally {
       savingRef.current = false;
@@ -346,12 +349,14 @@ export function useSplitLibraryState({
   }
 
   function renameSplit(name: string, target = split) {
-    if (isSaving || name === target.name) return;
+    if (name === target.name) return;
     const key = target.id ?? DRAFT_SPLIT_KEY;
     markDirty(key, true);
-    setSplits(current => current.map(item =>
+    const next = libraryRef.current.map(item =>
       (item.id ?? DRAFT_SPLIT_KEY) === key ? { ...item, name } : item,
-    ));
+    );
+    libraryRef.current = next;
+    setSplits(next);
   }
 
   async function createSplit() {
@@ -569,6 +574,7 @@ export function useSplitLibraryState({
     split,
     splits,
     activeSplitId: splits.find((item) => item.isActive)?.id ?? null,
+    savedDraftId,
     editorKey: split.id && split.id !== savedDraftId ? split.id : DRAFT_SPLIT_KEY,
     selectedDay: exerciseActions.selectedDay,
     selectedWeekday,

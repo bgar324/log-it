@@ -136,7 +136,7 @@ The references supply structure, not fabricated data: compact activity calendars
 
 Workout return context is normalized once and carried through Open, Edit, save, and Back. Loading fallbacks use the same context. Back restores the loaded browser-history entry when its URL exactly matches the intended destination; otherwise it uses the fully prefetched link. It remains a real link before hydration, and the shared boundary guards unsaved edits after hydration. Pending returns expose a busy state while retaining the Back label and arrow. Successful saves still refresh route data. Page entry has no fade that delays its appearance.
 
-Split navigation checks every dirty folder, not only the selected one. Renaming is disabled while a split save is pending. Workout Save returns after local validation, keeps a retryable snapshot, and waits for the server only to clear that snapshot and refresh data.
+Workout Save returns after local validation, keeps a retryable snapshot, and waits for the server only to clear that snapshot and refresh data.
 
 ## Keep local verification memory-bounded
 
@@ -158,7 +158,7 @@ Split draft exercise IDs must survive row moves independently of order. These ID
 
 ## Autosave completed Split edits
 
-The owner replaced the manual split Save with autosave. Counts save after a short pause or on blur; names save on completion, and Apply order persists Split reordering immediately. The workout logger keeps its explicit workout Save. Autosave remains one serialized writer for the library, preserves newer local work and incomplete names, and exposes retryable failures without disabling editable fields. Rest-day conversion confirms removal before persistence. Saved snapshots and dirty keys remain per split, and the editor identity survives initial database-ID assignment.
+The owner replaced the manual split Save with autosave. Counts save after a short pause or on blur; names save on completion, and Apply order persists Split reordering immediately. The workout logger keeps its explicit workout Save. Autosave remains one serialized writer for the library, preserves newer local work and incomplete names, and exposes retryable failures without disabling editable fields. Rest-day conversion confirms removal before persistence. Saved snapshots and dirty keys remain per split, and the editor identity survives initial database-ID assignment. The default Split editor does not block navigation or show unsaved badges: a tab-scoped background writer continues across in-app navigation, and failed edits stay retryable in Split.
 
 ## Learn personal anchor changes, retain explicit output limits
 

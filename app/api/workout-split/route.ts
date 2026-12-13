@@ -126,7 +126,10 @@ export async function PUT(request: NextRequest) {
   }
 
   try {
-    const body = (await request.json()) as RawWorkoutSplitPayload & { id?: unknown };
+    const body = (await request.json()) as RawWorkoutSplitPayload & { id?: unknown; expectedUserId?: unknown };
+    if (body.expectedUserId !== undefined && body.expectedUserId !== user.id) {
+      return NextResponse.json({ error: "Your session changed. Reopen Split to continue." }, { status: 403 });
+    }
     const parsed = normalizeWorkoutSplitPayload(body);
 
     if ("error" in parsed) {

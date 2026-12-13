@@ -8,12 +8,12 @@ import {
   Trash2,
 } from "lucide-react";
 import { useCallback, useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
 import { DeleteConfirmDialog } from "@/app/components/delete-confirm-dialog";
 import { InlineFeedback, type Feedback } from "@/app/components/inline-feedback";
 import { trainingSheetOverlay, trainingSheetPanel } from "@/app/components/training-surface.styles";
 import { LegacyDialog } from "@/app/components/ui/legacy-dialog";
-import { useWorkspaceUnsavedChanges } from "@/app/components/workspace-navigation";
 import {
   useSplitLibraryState,
   type SplitLibraryNoticeTone,
@@ -47,10 +47,13 @@ export function SplitManager({
   initialSplit,
   initialSplits,
   persistChanges = true,
-  libraryOpen: isLibraryOpen,
-  onLibraryOpenChange: setIsLibraryOpen,
-}: SplitManagerProps & { libraryOpen: boolean; onLibraryOpenChange: (open: boolean) => void }) {
+  outlet,
+  expectedUserId,
+  onDetachedIdle,
+}: SplitManagerProps & { outlet?: HTMLElement | null; expectedUserId?: string; onDetachedIdle?: () => void }) {
   const router = useRouter();
+  const [isLibraryOpen, setIsLibraryOpen] = useState(true);
+  const wasAttached = useRef(Boolean(outlet));
   const [feedback, setFeedback] = useState<Feedback | null>(null);
   const [refreshPending, setRefreshPending] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState<{ id: string; name: string } | null>(null);
@@ -68,14 +71,15 @@ export function SplitManager({
     onRefresh,
     persistChanges,
     announceClipboardSuccess: false,
+    expectedUserId,
   });
   // One writer per library. A later commit survives the earlier acknowledgement.
   const [saveRequests, setSaveRequests] = useState<{ key: string; quiet: boolean }[]>([]);
   const [isAutosaving, setIsAutosaving] = useState(false);
   const [quietAutosave, setQuietAutosave] = useState(false);
   const autosaveInFlight = useRef(false);
-  const [failedSaveKey, setFailedSaveKey] = useState<string | null>(null);
-  const [restSaveTarget, setRestSaveTarget] = useState<WorkoutSplitTemplate | null>(null);
+  const [saveFailures, setSaveFailures] = useState<Record<string, Feedback>>({});
+  const [restSaveTargets, setRestSaveTargets] = useState<Record<string, WorkoutSplitTemplate>>({});
   const approvedRestSave = useRef<WorkoutSplitTemplate | null>(null);
 
   function requestSave(key = state.split.id ?? DRAFT_SPLIT_LIBRARY_KEY, quiet = false) {
@@ -91,26 +95,31 @@ export function SplitManager({
     const request = saveRequests[0];
     if (!request) return;
     const target = state.splits.find(item => (item.id ?? DRAFT_SPLIT_LIBRARY_KEY) === request.key)
-      ?? (request.key === DRAFT_SPLIT_LIBRARY_KEY ? state.split : undefined);
+      ?? (request.key === DRAFT_SPLIT_LIBRARY_KEY ? state.splits.find(item => item.id === state.savedDraftId) : undefined);
     const clearRequest = () => setSaveRequests(current => current.filter(item => item !== request));
     if (!target || !state.unsavedSplitIds.includes(target.id ?? DRAFT_SPLIT_LIBRARY_KEY)) {
       clearRequest();
       return;
     }
+    const targetKey = target.id ?? DRAFT_SPLIT_LIBRARY_KEY;
     if (target.days.some(day => isRestDayWorkoutTypeSlug(day.workoutTypeSlug) && day.exercises.length > 0)
       && approvedRestSave.current !== target) {
-      setRestSaveTarget(target);
+      setRestSaveTargets(current => ({ ...current, [targetKey]: target }));
       clearRequest();
       return;
     }
     approvedRestSave.current = null;
+    clearRestSaveTarget(targetKey);
     autosaveInFlight.current = true;
     setQuietAutosave(request.quiet);
     setIsAutosaving(true);
     setFeedback(null);
     try {
-      const saved = await state.saveSplit(target, { preserveIncomplete: true });
-      setFailedSaveKey(saved ? null : target.id ?? DRAFT_SPLIT_LIBRARY_KEY);
+      const saved = await state.saveSplit(target, {
+        preserveIncomplete: true,
+        onError: message => setSaveFailures(current => ({ ...current, [targetKey]: { tone: "error", message } })),
+      });
+      if (saved) clearSaveFailure(targetKey);
     } finally {
       autosaveInFlight.current = false;
       setIsAutosaving(false);
@@ -158,12 +167,24 @@ export function SplitManager({
     }
   }, [isLibraryOpen, state.selectedWeekday]);
 
-  useWorkspaceUnsavedChanges(
-    state.unsavedSplitIds.length > 0,
-    "split library",
-    state.isSaving || saveRequests.length > 0,
-    state.discardAllChanges,
-  );
+  const finishEditing = useEffectEvent(() => {
+    if (!isLibraryOpen) {
+      commitEditor();
+      setIsLibraryOpen(true);
+    }
+    setIsReorderDaysOpen(false);
+    setIsReorderExercisesOpen(false);
+    setIsDeleteOpen(false);
+  });
+  useEffect(() => {
+    if (outlet === undefined) return;
+    const detached = wasAttached.current && outlet === null;
+    wasAttached.current = outlet !== null;
+    if (detached) finishEditing();
+    if (!outlet && isLibraryOpen && !state.unsavedSplitIds.length && !saveRequests.length && !state.isSaving && !isAutosaving && !refreshPending) {
+      onDetachedIdle?.();
+    }
+  }, [outlet, isLibraryOpen, state.unsavedSplitIds.length, saveRequests.length, state.isSaving, isAutosaving, refreshPending, onDetachedIdle]);
 
   if (!state.selectedDay) {
     return null;
@@ -195,7 +216,7 @@ export function SplitManager({
   function commitRename() {
     const draft = renameDraftRef.current;
 
-    if (!draft || state.isSaving) {
+    if (!draft) {
       return;
     }
 
@@ -237,6 +258,8 @@ export function SplitManager({
     setFeedback(null);
     try {
       if (await state.deleteSplit(deleteTarget.id)) {
+        clearSaveFailure(deleteTarget.id);
+        clearRestSaveTarget(deleteTarget.id);
         setIsDeleteOpen(false);
       }
     } finally {
@@ -268,37 +291,72 @@ export function SplitManager({
     setIsLibraryOpen(false);
   }
 
+  function commitEditor() {
+    commitRename();
+    const key = state.split.id ?? DRAFT_SPLIT_LIBRARY_KEY;
+    if (state.unsavedSplitIds.includes(key) && !saveFailures[key] && !restSaveTargets[key]) {
+      requestSave(key);
+    }
+  }
+
   function closeSplit() {
+    commitEditor();
     setIsLibraryOpen(true);
     const opener = openerRef.current;
     requestAnimationFrame(() => opener?.focus({ preventScroll: true }));
   }
 
-  const saveFeedbackAction = failedSaveKey ? {
-    label: feedback?.tone === "info" ? "Review changes" : "Retry",
-    onClick: () => requestSave(failedSaveKey),
+  function clearSaveFailure(key: string) {
+    setSaveFailures(current => {
+      if (!current[key]) return current;
+      const next = { ...current };
+      delete next[key];
+      return next;
+    });
+  }
+
+  const failedSaveKey = isLibraryOpen ? Object.keys(saveFailures)[0] : selectedKey;
+  const saveFailure = failedSaveKey ? saveFailures[failedSaveKey] : undefined;
+  const saveFeedbackAction = saveFailure ? {
+    label: saveFailure.tone === "info" ? "Review changes" : "Retry",
+    onClick: () => {
+      if (saveFailure.tone === "info" && isLibraryOpen) {
+        const target = state.splits.find(split => (split.id ?? DRAFT_SPLIT_LIBRARY_KEY) === failedSaveKey);
+        if (target) openSplit(target);
+      }
+      requestSave(failedSaveKey);
+    },
   } : undefined;
+  function clearRestSaveTarget(key: string) {
+    setRestSaveTargets(current => {
+      if (!current[key]) return current;
+      const next = { ...current };
+      delete next[key];
+      return next;
+    });
+  }
+
+  const restSaveTarget = restSaveTargets[selectedKey];
   const restConfirmation = (
     <DeleteConfirmDialog
-      open={restSaveTarget !== null}
+      open={!isLibraryOpen && Boolean(restSaveTarget)}
       title="Remove exercises from rest days?"
       description="Making these days Rest removes their planned exercises."
       busy={state.isSaving}
       onCancel={() => {
         if (restSaveTarget) {
-          setFailedSaveKey(restSaveTarget.id ?? DRAFT_SPLIT_LIBRARY_KEY);
-          setFeedback({
+          setSaveFailures(current => ({ ...current, [selectedKey]: {
             tone: "info",
             message: "Rest-day changes are not saved. Rename the day to keep its exercises, or review their removal.",
-          });
+          } }));
         }
-        setRestSaveTarget(null);
+        clearRestSaveTarget(selectedKey);
       }}
       onConfirm={() => {
         if (!restSaveTarget) return;
         approvedRestSave.current = restSaveTarget;
         requestSave(restSaveTarget.id ?? DRAFT_SPLIT_LIBRARY_KEY);
-        setRestSaveTarget(null);
+        clearRestSaveTarget(selectedKey);
       }}
     />
   );
@@ -429,7 +487,7 @@ export function SplitManager({
             )}
           </SplitActionMenu>
         </div>
-        <InlineFeedback feedback={feedback} action={saveFeedbackAction} />
+        <InlineFeedback feedback={saveFailure ?? feedback} action={saveFeedbackAction} />
       </section>
 
       <div key={state.editorKey}>
@@ -473,14 +531,14 @@ export function SplitManager({
     </div>
   );
 
-  return (
+  const content = (
     <>
-      {isLibraryOpen ? <InlineFeedback feedback={feedback} action={saveFeedbackAction} className="mb-4" /> : null}
+      {isLibraryOpen ? <InlineFeedback feedback={saveFailure ?? feedback} action={saveFeedbackAction} className="mb-4" /> : null}
       <SplitLibrary
         splits={state.splits}
         activeSplitId={state.activeSplitId}
-        unsavedSplitIds={state.unsavedSplitIds}
-        isBusy={state.isSaving}
+        isBusy={editorBusy}
+        isCreatingDisabled={state.isSaving}
         onOpen={openSplit}
         onCreate={() => void state.createSplit()}
       />
@@ -497,4 +555,5 @@ export function SplitManager({
       {deleteDialog}
     </>
   );
+  return outlet === undefined ? content : outlet ? createPortal(content, outlet) : null;
 }

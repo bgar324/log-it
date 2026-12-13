@@ -3,9 +3,11 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { act, useLayoutEffect, useState } from "react";
 import { SplitManager } from "@/app/dashboard/split-manager";
+import { SplitAutosaveHost, SplitAutosaveOutlet } from "@/app/dashboard/split-autosave-host";
 import { createDefaultSplit } from "@/app/dashboard/data.empty";
 import type { WorkoutSplitTemplate } from "@/lib/workout-splits/shared";
 import { useSplitLibraryState, type SplitLibraryState } from "@/app/hooks/use-split-library-state";
+import { WorkspaceNavigationProvider, useWorkspaceNavigation } from "@/app/components/workspace-navigation";
 import { render as renderRoot, type Mounted } from "./render";
 
 async function render(element: Parameters<typeof renderRoot>[0]): Promise<Mounted> {
@@ -37,16 +39,7 @@ function trainingSplit(
 }
 
 function SplitScreen({ initialSplit, initialSplits, persistChanges = false }: { initialSplit: WorkoutSplitTemplate; initialSplits: WorkoutSplitTemplate[]; persistChanges?: boolean }) {
-  const [libraryOpen, setLibraryOpen] = useState(true);
-  return (
-    <SplitManager
-      initialSplit={initialSplit}
-      initialSplits={initialSplits}
-      persistChanges={persistChanges}
-      libraryOpen={libraryOpen}
-      onLibraryOpenChange={setLibraryOpen}
-    />
-  );
+  return <SplitManager initialSplit={initialSplit} initialSplits={initialSplits} persistChanges={persistChanges} />;
 }
 
 test("the split library is the root, with creation last and opening separate from activation", async () => {
@@ -94,9 +87,9 @@ test("day edits stay dirty across a trip back to the library and only the open s
     await act(async () => document.dispatchEvent(new window.KeyboardEvent("keydown", { key: "Escape", bubbles: true })));
     const dirtyFolder = mounted.container.querySelector('[data-split-folder="plan-b"]');
     const cleanFolder = mounted.container.querySelector('[data-split-folder="plan-a"]');
-    assert.match(dirtyFolder?.textContent ?? "", /Unsaved changes/);
-    assert.match(dirtyFolder?.getAttribute("aria-label") ?? "", /Unsaved changes\./);
-    assert.doesNotMatch(cleanFolder?.getAttribute("aria-label") ?? "", /Unsaved changes\./);
+    assert.equal(dirtyFolder?.textContent, "Plan B");
+    assert.equal(cleanFolder?.textContent, "Plan A");
+    assert.doesNotMatch(dirtyFolder?.getAttribute("aria-label") ?? "", /Unsaved changes/);
     // Opening a folder never activates it, so the unsaved split cannot become
     // the current plan by being looked at.
     assert.equal(mounted.container.querySelector('[data-split-folder][aria-current="true"]')?.getAttribute("data-split-folder"), "plan-a");
@@ -203,6 +196,62 @@ function savedResponse(payload: SavePayload) {
   };
   return Response.json({ ok: true, split });
 }
+
+test("navigation leaves Split immediately and its queued edits can finish or retry off-screen", async () => {
+  const split = autosaveSplit();
+  const splits = [split];
+  const submitted: (SavePayload & { expectedUserId: string })[] = [];
+  const originalFetch = globalThis.fetch;
+  let completeSave!: () => void;
+  globalThis.fetch = async (_input, init) => {
+    const payload = JSON.parse(String(init?.body));
+    submitted.push(payload);
+    if (submitted.length === 1) {
+      return new Promise<Response>(resolve => { completeSave = () => resolve(savedResponse(payload)); });
+    }
+    if (submitted.length === 2) return Response.json({ error: "Try again later" }, { status: 503 });
+    return savedResponse(payload);
+  };
+  function Destination() {
+    const [isSplit, setIsSplit] = useState(true);
+    const { requestNavigation } = useWorkspaceNavigation();
+    return <>
+      <button onClick={() => requestNavigation(() => setIsSplit(!isSplit))}>Switch destination</button>
+      {isSplit ? <SplitAutosaveOutlet initialSplit={split} initialSplits={splits} userId="account-a" /> : <h1>History</h1>}
+    </>;
+  }
+  let mounted: Mounted | undefined;
+  try {
+    mounted = await render(<SplitAutosaveHost><WorkspaceNavigationProvider variant="training"><Destination /></WorkspaceNavigationProvider></SplitAutosaveHost>);
+    await mounted.click(requiredElement(mounted.container, 'button[data-split-folder]'));
+    await mounted.click(requiredElement(mounted.container, 'button[aria-label="Monday: Push"]'));
+    const name = requiredElement<HTMLInputElement>(mounted.container, 'input[aria-label="Workout name"]');
+    await typeInput(name, "Upper");
+    await blurInput(name);
+    assert.equal(submitted.length, 1);
+    assert.equal(submitted[0].expectedUserId, "account-a");
+
+    // Leave with a newer value still focused (no blur event from unmount).
+    await typeInput(name, "Upper strength");
+    await mounted.click(visibleButton("Switch destination"));
+    assert.ok(mounted.findByText("h1", "History"));
+    assert.equal(mounted.container.querySelector(".training-guard-panel"), null);
+    assert.equal(submitted.length, 1);
+    await act(async () => completeSave());
+    assert.equal(submitted.length, 2);
+    assert.equal(submitted[1].days.find(day => day.weekday === "MONDAY")?.workoutType, "Upper strength");
+    assert.doesNotMatch(mounted.container.textContent ?? "", /Try again later/);
+
+    await mounted.click(visibleButton("Switch destination"));
+    assert.ok(mounted.findByText("p", "Try again later"));
+    await mounted.click(visibleButton("Retry"));
+    assert.equal(submitted.length, 3);
+    assert.deepEqual(submitted[2], submitted[1]);
+  } finally {
+    mounted?.unmount();
+    globalThis.fetch = originalFetch;
+  }
+});
 
 type AutosaveHarness = {
   mounted: Mounted;
