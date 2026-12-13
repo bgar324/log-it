@@ -69,6 +69,7 @@ export default async function EditWorkoutPage({
       },
       select: {
         id: true,
+        updatedAt: true,
         title: true,
         workoutType: true,
         performedAt: true,
@@ -131,7 +132,8 @@ export default async function EditWorkoutPage({
 
   return (
     <WorkoutLogger
-      key={workout.id}
+      key={`${user.id}:${workout.id}`}
+      revision={workout.updatedAt.toISOString()}
       mode="edit"
       workoutId={workout.id}
       initialData={initialData}

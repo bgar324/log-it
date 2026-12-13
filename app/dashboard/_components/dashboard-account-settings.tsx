@@ -3,6 +3,7 @@
 import { ChevronRight } from "lucide-react";
 import { useRef, useState, type MouseEvent } from "react";
 import { useRouter } from "next/navigation";
+import { userMessage } from "@/lib/user-message";
 import { InlineFeedback, type Feedback } from "@/app/components/inline-feedback";
 import { LegacyDialog } from "@/app/components/ui/legacy-dialog";
 import { styles } from "../dashboard.styles";
@@ -80,7 +81,7 @@ export function DashboardAccountSettings({ currentEmail }: DashboardAccountSetti
       closeEditor();
       router.refresh();
     } catch (error) {
-      setEmailFeedback({ tone: "error", message: error instanceof Error ? error.message : "Unable to change email." });
+      setEmailFeedback({ tone: "error", message: userMessage(error, "Couldn’t change your email.") });
     } finally {
       setEmailPending(false);
     }
@@ -112,7 +113,7 @@ export function DashboardAccountSettings({ currentEmail }: DashboardAccountSetti
 
       closeEditor();
     } catch (error) {
-      setPasswordFeedback({ tone: "error", message: error instanceof Error ? error.message : "Unable to change password." });
+      setPasswordFeedback({ tone: "error", message: userMessage(error, "Couldn’t change your password.") });
     } finally {
       setPasswordPending(false);
     }

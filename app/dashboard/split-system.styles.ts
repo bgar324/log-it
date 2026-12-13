@@ -56,8 +56,6 @@ export const splitStyles = {
     "m-0 min-w-0 flex-1 truncate text-[1.75rem] font-[560] leading-[1.1] tracking-[-0.035em] text-[var(--text)] min-[621px]:text-[2rem]",
   planTitleInput:
     `${fieldForm} w-full min-w-0 font-[560]`,
-  /** Quiet inline save state, never a banner. */
-  planDirtyText: "m-0 text-[0.8125rem] leading-[1.3] text-[var(--muted)]",
 
   // ----------------------------------------------------------------- editor
   // The editor is inline at every width: a day strip you scroll sideways and
@@ -78,8 +76,6 @@ export const splitStyles = {
   // the heading it is until you focus it, when the well appears behind it.
   dayNameInput:
     "min-h-11 w-full min-w-0 rounded-[var(--app-radius)] border-0 bg-transparent px-[0.3rem] text-[1.25rem] font-[560] leading-[1.2] tracking-[-0.03em] text-[var(--text)] outline-none placeholder:font-[420] placeholder:text-[var(--muted)] focus:bg-[color-mix(in_srgb,var(--text)_6%,transparent)] disabled:opacity-50",
-  editorNote:
-    "m-0 rounded-[var(--app-radius)] bg-[var(--split-accent-soft)] px-[0.8rem] py-[0.55rem] text-[0.8125rem] leading-[1.35] text-[var(--text)]",
 
   // Rows, not a spreadsheet: a hairline between exercises, nothing boxed, the
   // name at 16px so phones never zoom, sets in a labelled well beside it.

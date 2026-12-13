@@ -243,7 +243,8 @@ test("navigation leaves Split immediately and its queued edits can finish or ret
     assert.doesNotMatch(mounted.container.textContent ?? "", /Try again later/);
 
     await mounted.click(visibleButton("Switch destination"));
-    assert.ok(mounted.findByText("p", "Try again later"));
+    assert.ok(mounted.findByText("p", "Couldn’t save this split."));
+    assert.doesNotMatch(mounted.container.textContent ?? "", /Try again later/);
     await mounted.click(visibleButton("Retry"));
     assert.equal(submitted.length, 3);
     assert.deepEqual(submitted[2], submitted[1]);
@@ -395,6 +396,25 @@ test("exercise reordering saves in the background without dismissing the dialog"
     assert.equal(submitted.length, 1);
     assert.deepEqual(monday(submitted[0]).exercises.map(exercise => exercise.exerciseDisplayName), ["Cable fly", "Bench press"]);
     assert.deepEqual(mounted.all('input[aria-label="Exercise name"]').map(node => node instanceof HTMLInputElement ? node.value : null), ["Cable fly", "Bench press"]);
+  });
+});
+
+test("rest-day conversion asks once, Cancel restores the workout and confirmation removes only that day’s exercises", async () => {
+  await withAutosave(async ({ mounted, submitted }) => {
+    const name = requiredElement<HTMLInputElement>(mounted.container, 'input[aria-label="Workout name"]');
+    await typeInput(name, "Rest");
+    await blurInput(name);
+    assert.ok(mounted.findByText("h2", "Make Monday a rest day?"));
+    assert.equal(submitted.length, 0);
+    await mounted.click(visibleButton("Cancel"));
+    assert.equal(name.value, "Push");
+    assert.equal(submitted.length, 0);
+    await typeInput(name, "Rest");
+    await blurInput(name);
+    await mounted.click(visibleButton("Remove exercises"));
+    assert.equal(submitted.length, 1);
+    assert.deepEqual(monday(submitted[0]).exercises, []);
+    assert.equal(submitted[0].days.find(day => day.weekday === "TUESDAY")?.exercises.length, 2);
   });
 });
 

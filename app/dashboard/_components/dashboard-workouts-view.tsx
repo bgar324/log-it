@@ -381,7 +381,7 @@ export function DashboardWorkoutsView({
   }
 
   return (
-    <div className={historyStyles.root}>
+    <div className={historyStyles.root} aria-busy={isLoadingRemainingDays}>
       <header className={historyStyles.header}>
         <h2 className={historyStyles.monthTitle}>
           {openingYear ? (
@@ -405,7 +405,7 @@ export function DashboardWorkoutsView({
           )}
         </h2>
         {isLoadingRemainingDays ? (
-          <p className={historyStyles.contextLine}>Still loading this month.</p>
+          <span role="status" aria-label="Loading older workouts" className="size-4 animate-spin rounded-full border-2 border-[var(--muted)] border-t-transparent motion-reduce:animate-none" />
         ) : null}
       </header>
 

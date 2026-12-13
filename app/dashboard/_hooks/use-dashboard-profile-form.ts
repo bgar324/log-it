@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import type { Feedback } from "@/app/components/inline-feedback";
 import posthog from "posthog-js";
+import { userMessage } from "@/lib/user-message";
 import type { WeightUnit } from "@/lib/weight-unit";
 import type { DashboardClientData } from "../dashboard-types";
 
@@ -184,7 +185,7 @@ export function useDashboardProfileForm(
       setPublicProfileEnabledInput(profile.publicProfileEnabled);
       setPreferenceFeedback({
         tone: "error",
-        message: error instanceof Error ? error.message : "Unable to save preference.",
+        message: userMessage(error, "Couldn’t change your weight unit."),
       });
     } finally {
       setSaveState({ kind: "idle" });
@@ -237,7 +238,7 @@ export function useDashboardProfileForm(
     } catch (error) {
       setIdentityFeedback({
         tone: "error",
-        message: error instanceof Error ? error.message : "Unable to save profile.",
+        message: userMessage(error, "Couldn’t save your profile."),
       });
       return false;
     } finally {
@@ -279,7 +280,7 @@ export function useDashboardProfileForm(
       setAvatarRemovalPending(false);
       setAvatarFeedback({
         tone: "error",
-        message: error instanceof Error ? error.message : "Unable to update profile picture.",
+        message: userMessage(error, "Couldn’t update your photo."),
       });
       return false;
     } finally {

@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type SetStateAction } from "react";
 import posthog from "posthog-js";
+import { userMessage } from "@/lib/user-message";
 import { useSplitManagerExerciseActions } from "@/app/dashboard/_hooks/use-split-manager-exercise-actions";
 import {
   activateWorkoutSplit,
@@ -17,6 +18,7 @@ import { DRAFT_SPLIT_LIBRARY_KEY as DRAFT_SPLIT_KEY } from "@/app/dashboard/spli
 import { useExerciseSuggestions } from "@/app/hooks/use-exercise-suggestions";
 import {
   createUnsavedWorkoutSplitDraft,
+  isRestDayWorkoutTypeSlug,
   sortSplitDays,
   SPLIT_WEEKDAYS,
   type SplitWeekdayValue,
@@ -59,6 +61,8 @@ export type SplitLibraryState = {
   discardAllChanges: () => void;
   applyDayOrder: (orderedWeekdays: SplitWeekdayValue[]) => void;
   setWorkoutType: (value: string) => void;
+  resolveRestDays: (remove: boolean) => void;
+  startDayRename: () => void;
   handleExerciseNameChange: (exerciseIndex: number, value: string) => void;
   handleExerciseNameFocus: (exerciseIndex: number, value: string) => void;
   handleExerciseNameBlur: (exerciseIndex: number, value: string) => void;
@@ -338,7 +342,7 @@ export function useSplitLibraryState({
       onRefresh();
       return true;
     } catch (error) {
-      const message = error instanceof Error ? error.message : "Unable to save split.";
+      const message = userMessage(error, "Couldn’t save this split.");
       if (options.onError) options.onError(message);
       else notify(message, "error");
       return false;
@@ -380,7 +384,7 @@ export function useSplitLibraryState({
       onRefresh();
     } catch (error) {
       notify(
-        error instanceof Error ? error.message : "Unable to create split.",
+        userMessage(error, "Couldn’t create a split."),
         "error",
       );
     } finally {
@@ -436,7 +440,7 @@ export function useSplitLibraryState({
       return true;
     } catch (error) {
       notify(
-        error instanceof Error ? error.message : "Unable to delete split.",
+        userMessage(error, "Couldn’t delete this split."),
         "error",
       );
       return false;
@@ -475,7 +479,7 @@ export function useSplitLibraryState({
       onRefresh();
     } catch (error) {
       notify(
-        error instanceof Error ? error.message : "Unable to activate split.",
+        userMessage(error, "Couldn’t make this split active."),
         "error",
       );
     } finally {
@@ -491,11 +495,11 @@ export function useSplitLibraryState({
     try {
       const result = await copyWorkoutSplit(target ?? split);
       posthog.capture("workout_split_copied");
-      if (result === "manual") notify("Clipboard blocked. Split text opened for manual copy.", "info");
+      if (result === "manual") notify("Select the split text to copy it.", "info");
       else if (announceClipboardSuccess) notify("Copied split to clipboard.", "info");
     } catch (error) {
       notify(
-        error instanceof Error ? error.message : "Unable to copy split.",
+        userMessage(error, "Couldn’t copy this split."),
         "error",
       );
     }
@@ -565,6 +569,27 @@ export function useSplitLibraryState({
     setSplit(nextSplit);
   }
 
+  const originalNames = useRef(new Map<string, Pick<WorkoutSplitDayTemplate, "workoutType" | "workoutTypeSlug">>());
+  function startDayRename() {
+    const day = exerciseActions.selectedDay;
+    if (!day || isRestDayWorkoutTypeSlug(day.workoutTypeSlug)) return;
+    originalNames.current.set(`${selectedSplitKey}:${day.weekday}`, {
+      workoutType: day.workoutType, workoutTypeSlug: day.workoutTypeSlug,
+    });
+  }
+
+  function resolveRestDays(remove: boolean) {
+    setSplit(current => ({ ...current, days: current.days.map(day => {
+      if (!isRestDayWorkoutTypeSlug(day.workoutTypeSlug) || !day.exercises.length) return day;
+      if (remove) return { ...day, exercises: [] };
+      const previous = originalNames.current.get(`${selectedSplitKey}:${day.weekday}`)
+        ?? getSavedSplits().get(selectedSplitKey)?.days.find(item => item.weekday === day.weekday);
+      return previous && !isRestDayWorkoutTypeSlug(previous.workoutTypeSlug)
+        ? { ...day, workoutType: previous.workoutType, workoutTypeSlug: previous.workoutTypeSlug }
+        : { ...day, workoutType: "Workout", workoutTypeSlug: "workout" };
+    }) }));
+  }
+
   function selectSplit(splitId: string | null) {
     clearAllExerciseSuggestions();
     setSelectedSplitId(splitId);
@@ -595,6 +620,8 @@ export function useSplitLibraryState({
     discardAllChanges,
     applyDayOrder,
     setWorkoutType: exerciseActions.setWorkoutType,
+    startDayRename,
+    resolveRestDays,
     handleExerciseNameChange: exerciseActions.handleExerciseNameChange,
     handleExerciseNameFocus: exerciseActions.handleExerciseNameFocus,
     handleExerciseNameBlur: exerciseActions.handleExerciseNameBlur,

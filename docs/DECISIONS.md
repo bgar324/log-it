@@ -86,7 +86,7 @@ The product UI uses Geist, global `-0.03em` tracking, black/white theme variable
 
 ## Track Nutrition By Date
 
-Nutrition tracking uses one `NutritionEntry` per user and date for calorie/protein totals plus one optional `BodyWeightEntry` per user and date. BMR is a user-level calorie target used for daily and rolled-up chart comparisons.
+Nutrition tracking uses one `NutritionEntry` per user and date for calorie/protein totals plus one optional `BodyWeightEntry` per user and date. The existing user-level `bmrCalories` field supplies the daily calorie goal for daily and rolled-up chart comparisons. The default UI names it a goal, not a measured metabolic rate.
 
 ## Bodyweight Sets Credit Tracked Body Weight
 
@@ -134,7 +134,7 @@ The references supply structure, not fabricated data: compact activity calendars
 
 ## Preserve intent across view and loading boundaries
 
-Workout return context is normalized once and carried through Open, Edit, save, and Back. Loading fallbacks use the same context. Back restores the loaded browser-history entry when its URL exactly matches the intended destination; otherwise it uses the fully prefetched link. It remains a real link before hydration, and the shared boundary guards unsaved edits after hydration. Pending returns expose a busy state while retaining the Back label and arrow. Successful saves still refresh route data. Page entry has no fade that delays its appearance.
+Workout return context is normalized once and carried through Open, Edit, save, and Back. Loading fallbacks use the same context. Back restores the loaded browser-history entry when its URL exactly matches the intended destination; otherwise it uses the fully prefetched link. It remains a real link before hydration, and the shared boundary guards only edits that could not be preserved after hydration. Pending returns expose a busy state while retaining the Back label and arrow. Successful saves still refresh route data. Page entry has no fade that delays its appearance.
 
 Workout Save returns after local validation, keeps a retryable snapshot, and waits for the server only to clear that snapshot and refresh data.
 

@@ -59,7 +59,7 @@ export function NutritionCaloriesChart({ chartRows }: { chartRows: CalorieRow[] 
           contentStyle={TOOLTIP_CONTENT_STYLE}
           labelStyle={TOOLTIP_LABEL_STYLE}
           formatter={(value, name) => {
-            const label = name === "calorieTarget" ? "BMR" : "Calories";
+            const label = name === "calorieTarget" ? "Goal" : "Calories";
             const suffix = name === "proteinGrams" ? "g" : "";
             return [`${value}${suffix}`, label];
           }}

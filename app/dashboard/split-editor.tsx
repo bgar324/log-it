@@ -12,7 +12,7 @@ import {
   type WorkoutSplitDayTemplate,
 } from "@/lib/workout-splits/shared";
 import { ExerciseTemplateRow } from "./exercise-template-row";
-import { countLabel, getSplitDayTitle } from "./split-library.shared";
+import { getSplitDayTitle } from "./split-library.shared";
 import { splitStyles } from "./split-system.styles";
 
 type SplitEditorProps = {
@@ -30,6 +30,7 @@ type SplitEditorProps = {
   onAddExercise: () => void;
   onRemoveExercise: (exerciseIndex: number) => void;
   onCommitChanges?: () => void;
+  onStartDayRename?: () => void;
 };
 
 /**
@@ -54,15 +55,12 @@ export function SplitEditor({
   onAddExercise,
   onRemoveExercise,
   onCommitChanges,
+  onStartDayRename,
 }: SplitEditorProps) {
   const [removeTarget, setRemoveTarget] = useState<WorkoutSplitDayTemplate["exercises"][number] | null>(null);
   const stripRef = useRef<HTMLElement | null>(null);
   const selectedDayRef = useRef<HTMLButtonElement | null>(null);
   const isRestDay = isRestDayWorkoutTypeSlug(day.workoutTypeSlug);
-  // Naming a day Rest is how you empty it, but typing is not a delete: the
-  // exercises stay in local state and stay visible with the consequence spelt
-  // out, so clearing the field to retype it cannot silently destroy the day.
-  const hasRestDayExercises = isRestDay && day.exercises.length > 0;
   const hasExercises = day.exercises.length > 0;
   const [initialIds] = useState(() => new Set(day.exercises.map(exercise => exercise.id)));
   const listRef = useRef<HTMLDivElement>(null);
@@ -136,6 +134,7 @@ export function SplitEditor({
               className={splitStyles.dayNameInput}
               value={day.workoutType}
               onChange={(event) => onWorkoutTypeChange(event.target.value)}
+              onFocus={onStartDayRename}
               onBlur={() => onCommitChanges?.()}
               placeholder="Rest"
               disabled={isSaving}
@@ -144,15 +143,6 @@ export function SplitEditor({
             />
           </div>
         </div>
-
-        {hasRestDayExercises ? (
-          <p className={splitStyles.editorNote}>
-            {`Saving a rest day drops the ${countLabel(
-              day.exercises.length,
-              "exercise",
-            )} below. Type a workout name to keep them.`}
-          </p>
-        ) : null}
 
         {hasExercises ? (
           <div ref={listRef} className={splitStyles.editorExerciseList}>
@@ -181,11 +171,9 @@ export function SplitEditor({
           </div>
         ) : isRestDay ? (
           <p className={splitStyles.emptyState}>
-            Rest day. Type a workout name to add exercises.
+            Name this workout to add exercises.
           </p>
-        ) : (
-          <p className={splitStyles.emptyState}>No exercises yet.</p>
-        )}
+        ) : null}
 
         {!isRestDay ? (
           <button

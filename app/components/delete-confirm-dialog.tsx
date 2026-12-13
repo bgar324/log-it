@@ -8,13 +8,14 @@ type DeleteConfirmDialogProps = {
   open: boolean;
   title: string;
   description?: string;
+  confirmLabel?: string;
   busy: boolean;
   error?: string | null;
   onCancel: () => void;
   onConfirm: () => void;
 };
 
-export function DeleteConfirmDialog({ open, title, description = "This cannot be undone.", busy, error, onCancel, onConfirm }: DeleteConfirmDialogProps) {
+export function DeleteConfirmDialog({ open, title, description = "This cannot be undone.", confirmLabel = "Delete", busy, error, onCancel, onConfirm }: DeleteConfirmDialogProps) {
   return (
     <LegacyDialog open={open} onOpenChange={next => { if (!next) onCancel(); }}
       title={title} description={description} busy={busy}
@@ -25,7 +26,7 @@ export function DeleteConfirmDialog({ open, title, description = "This cannot be
       <InlineFeedback feedback={error ? { tone: "error", message: error } : null} className="mb-4" />
       <div className="flex justify-end gap-2">
         <button type="button" className={actionOutline} disabled={busy} onClick={onCancel}>Cancel</button>
-        <button type="button" className={actionDanger} disabled={busy} onClick={onConfirm}>{busy ? "Deleting..." : "Delete"}</button>
+        <button type="button" className={actionDanger} disabled={busy} onClick={onConfirm}>{busy ? "Deleting..." : confirmLabel}</button>
       </div>
     </LegacyDialog>
   );

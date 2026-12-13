@@ -189,15 +189,13 @@ test("removing an exercise requires confirmation and Cancel preserves it", async
   } finally { mounted.unmount(); }
 });
 
-test("a rest day keeps its exercises and says what saving will drop", async () => {
+test("a rest day keeps its exercises until confirmation without duplicating the warning", async () => {
   const mounted = await render(
     createElement(SplitEditor, buildProps({ day: DAYS[2] })),
   );
 
   assert.equal(mounted.all('input[aria-label="Exercise name"]').length, 1);
-  assert.ok(
-    mounted.text().includes("Saving a rest day drops the 1 exercise below"),
-  );
+  assert.doesNotMatch(mounted.text(), /Saving a rest day/);
   // Nothing invites new exercises onto a rest day.
   assert.equal(mounted.findByText("button", "Add exercise"), undefined);
 

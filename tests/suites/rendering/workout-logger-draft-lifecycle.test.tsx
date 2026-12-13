@@ -18,10 +18,12 @@ const TODAY = formatDatabaseDateValue(getCurrentPacificDate());
 // Long enough for the 350ms autosave debounce to fire, or to prove it never does.
 const PAST_AUTOSAVE_MS = 500;
 
-function DraftProbe({ initialData, weightUnit = "LB", isEditMode = false }: { initialData?: WorkoutLoggerInitialData; weightUnit?: WeightUnit; isEditMode?: boolean }) {
+function DraftProbe({ initialData, weightUnit = "LB", isEditMode = false, editKey, account }: { initialData?: WorkoutLoggerInitialData; weightUnit?: WeightUnit; isEditMode?: boolean; editKey?: string; account?: string }) {
   const draft = useWorkoutLoggerDraft({
     initialData,
     isEditMode,
+    editKey,
+    account,
     weightUnit,
   });
 
@@ -29,6 +31,7 @@ function DraftProbe({ initialData, weightUnit = "LB", isEditMode = false }: { in
     <div>
       <p id="date">{draft.performedAt}</p>
       <p id="exercises">{draft.exercises.map((exercise) => exercise.name).join(",")}</p>
+      <p id="protected">{String(draft.editProtected)}</p>
       <p id="dirty">{String(draft.hasUnsavedEdits)}</p>
       <output id="sets">{JSON.stringify(draft.exercises[0]?.sets)}</output>
       <button type="button" onClick={() => draft.addSet(draft.exercises[0]!.id)}>
@@ -89,6 +92,50 @@ function button(mounted: Mounted, label: string) {
   assert.ok(target, `expected a "${label}" button`);
   return target;
 }
+
+test("a blocked edit write leaves the navigation fallback armed", async context => {
+  context.mock.method(Object.getPrototypeOf(window.sessionStorage), "setItem", () => { throw new Error("Storage unavailable"); });
+  const mounted = await render(<DraftProbe account="owner" editKey="workout:v1" isEditMode />);
+  try {
+    await mounted.click(button(mounted, "edit"));
+    assert.equal(mounted.container.querySelector("#dirty")?.textContent, "true");
+    assert.equal(mounted.container.querySelector("#protected")?.textContent, "false");
+    assert.equal(mounted.container.querySelector("#exercises")?.textContent, "Plank");
+  } finally { mounted.unmount(); }
+});
+
+test("unfinished edits follow one account and saved revision, and never replace a new workout", async () => {
+  seedStaleDraft();
+  const pending = storedDraft();
+  const initialData = { title: "Legs", workoutType: "Lower", performedAt: TODAY, exercises: [
+    { name: "Squat", sets: [{ reps: "8", weightLb: "100", durationSeconds: "" }] },
+  ] };
+  const props = { initialData, account: "owner", editKey: "workout:v1", isEditMode: true };
+  let mounted = await render(<DraftProbe {...props} />);
+  try {
+    await mounted.click(button(mounted, "edit"));
+    assert.equal(mounted.container.querySelector("#protected")?.textContent, "true");
+    mounted.unmount();
+    for (const other of [{ account: "other" }, { editKey: "workout:v2" }, { editKey: "other:v1" }]) {
+      mounted = await render(<DraftProbe {...props} {...other} />);
+      assert.equal(mounted.container.querySelector("#exercises")?.textContent, "Squat");
+      mounted.unmount();
+    }
+    mounted = await render(<DraftProbe {...props} weightUnit="KG" />);
+    assert.equal(mounted.container.querySelector("#exercises")?.textContent, "Plank");
+    assert.match(mounted.container.querySelector("#sets")?.textContent ?? "", /45\.4/);
+    await mounted.click(button(mounted, "discard"));
+    mounted.unmount();
+    mounted = await render(<DraftProbe {...props} />);
+    assert.equal(mounted.container.querySelector("#exercises")?.textContent, "Squat");
+    await mounted.click(button(mounted, "edit"));
+    await mounted.click(button(mounted, "saved"));
+    mounted.unmount();
+    mounted = await render(<DraftProbe {...props} />);
+    assert.equal(mounted.container.querySelector("#dirty")?.textContent, "false");
+    assert.deepEqual(storedDraft(), pending);
+  } finally { mounted.unmount(); window.localStorage.clear(); window.sessionStorage.clear(); }
+});
 
 test("opening the logger stores nothing until the user edits something", async () => {
   window.localStorage.clear();

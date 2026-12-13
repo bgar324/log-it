@@ -106,7 +106,7 @@ export function ExerciseDetailChart({
 
               return [
                 `${toDisplayNumber(value)} ${unitLabel}`,
-                `Est. 1RM (${topSetWeight} ${unitLabel} x ${point.topSetReps})`,
+                `Estimated max from ${topSetWeight} ${unitLabel} × ${point.topSetReps}`,
               ];
             }}
           />

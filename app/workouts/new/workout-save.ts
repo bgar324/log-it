@@ -1,5 +1,6 @@
 "use client";
 
+import { userMessage } from "@/lib/user-message";
 import { useSyncExternalStore } from "react";
 import posthog from "posthog-js";
 import { invalidateWorkoutDetails } from "@/app/dashboard/workout-detail-cache";
@@ -121,7 +122,6 @@ function finish(account: string, request: SaveRequest, refresh: () => void) {
 
 async function send(account: string, request: SaveRequest, payload: Payload, refresh: () => void, slot = account) {
   const isEditMode = request.workoutId !== null;
-  let message = isEditMode ? "Unable to update workout. Try again." : "Unable to save workout. Try again.";
   const result = await submitWorkoutLoggerPayload({
     isEditMode, workoutId: request.workoutId ?? undefined, allowRestDayOverride: request.allowRestDayOverride,
     payload, account,
@@ -137,7 +137,7 @@ async function send(account: string, request: SaveRequest, payload: Payload, ref
     return;
   }
   const reconcile = !isEditMode && (!result || result.response.status === 409 || result.response.status >= 500);
-  message = result?.data.error ?? message;
+  const message = userMessage(result?.data.error, isEditMode ? "Couldn’t save your changes." : "Couldn’t save this workout.");
   if (reconcile) {
     const workoutId = await findSavedCopy(account, request);
     if (workoutId) {

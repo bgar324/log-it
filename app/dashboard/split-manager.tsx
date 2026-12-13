@@ -18,7 +18,7 @@ import {
   useSplitLibraryState,
   type SplitLibraryNoticeTone,
 } from "@/app/hooks/use-split-library-state";
-import { isRestDayWorkoutTypeSlug, type WorkoutSplitTemplate } from "@/lib/workout-splits/shared";
+import { getSplitWeekdayLabel, isRestDayWorkoutTypeSlug, type WorkoutSplitTemplate } from "@/lib/workout-splits/shared";
 import { SplitActionMenu } from "./split-action-menu";
 import { SplitDayReorderDialog } from "./split-day-reorder-dialog";
 import { SplitExerciseReorderDialog } from "./split-exercise-reorder-dialog";
@@ -76,11 +76,9 @@ export function SplitManager({
   // One writer per library. A later commit survives the earlier acknowledgement.
   const [saveRequests, setSaveRequests] = useState<{ key: string; quiet: boolean }[]>([]);
   const [isAutosaving, setIsAutosaving] = useState(false);
-  const [quietAutosave, setQuietAutosave] = useState(false);
   const autosaveInFlight = useRef(false);
   const [saveFailures, setSaveFailures] = useState<Record<string, Feedback>>({});
   const [restSaveTargets, setRestSaveTargets] = useState<Record<string, WorkoutSplitTemplate>>({});
-  const approvedRestSave = useRef<WorkoutSplitTemplate | null>(null);
 
   function requestSave(key = state.split.id ?? DRAFT_SPLIT_LIBRARY_KEY, quiet = false) {
     if (!persistChanges) return;
@@ -102,16 +100,13 @@ export function SplitManager({
       return;
     }
     const targetKey = target.id ?? DRAFT_SPLIT_LIBRARY_KEY;
-    if (target.days.some(day => isRestDayWorkoutTypeSlug(day.workoutTypeSlug) && day.exercises.length > 0)
-      && approvedRestSave.current !== target) {
+    if (target.days.some(day => isRestDayWorkoutTypeSlug(day.workoutTypeSlug) && day.exercises.length > 0)) {
       setRestSaveTargets(current => ({ ...current, [targetKey]: target }));
       clearRequest();
       return;
     }
-    approvedRestSave.current = null;
     clearRestSaveTarget(targetKey);
     autosaveInFlight.current = true;
-    setQuietAutosave(request.quiet);
     setIsAutosaving(true);
     setFeedback(null);
     try {
@@ -318,14 +313,8 @@ export function SplitManager({
   const failedSaveKey = isLibraryOpen ? Object.keys(saveFailures)[0] : selectedKey;
   const saveFailure = failedSaveKey ? saveFailures[failedSaveKey] : undefined;
   const saveFeedbackAction = saveFailure ? {
-    label: saveFailure.tone === "info" ? "Review changes" : "Retry",
-    onClick: () => {
-      if (saveFailure.tone === "info" && isLibraryOpen) {
-        const target = state.splits.find(split => (split.id ?? DRAFT_SPLIT_LIBRARY_KEY) === failedSaveKey);
-        if (target) openSplit(target);
-      }
-      requestSave(failedSaveKey);
-    },
+    label: "Retry",
+    onClick: () => requestSave(failedSaveKey),
   } : undefined;
   function clearRestSaveTarget(key: string) {
     setRestSaveTargets(current => {
@@ -336,35 +325,29 @@ export function SplitManager({
     });
   }
 
-  const restSaveTarget = restSaveTargets[selectedKey];
+  const restDays = restSaveTargets[selectedKey]?.days.filter(day =>
+    isRestDayWorkoutTypeSlug(day.workoutTypeSlug) && day.exercises.length > 0,
+  ) ?? [];
+  function resolveRestDays(remove: boolean) {
+    state.resolveRestDays(remove);
+    clearRestSaveTarget(selectedKey);
+    requestSave(selectedKey);
+  }
   const restConfirmation = (
     <DeleteConfirmDialog
-      open={!isLibraryOpen && Boolean(restSaveTarget)}
-      title="Remove exercises from rest days?"
-      description="Making these days Rest removes their planned exercises."
+      open={!isLibraryOpen && restDays.length > 0}
+      title={`Make ${restDays.map(day => getSplitWeekdayLabel(day.weekday)).join(", ")} ${restDays.length > 1 ? "rest days" : "a rest day"}?`}
+      description="This removes the planned exercises."
+      confirmLabel="Remove exercises"
       busy={state.isSaving}
-      onCancel={() => {
-        if (restSaveTarget) {
-          setSaveFailures(current => ({ ...current, [selectedKey]: {
-            tone: "info",
-            message: "Rest-day changes are not saved. Rename the day to keep its exercises, or review their removal.",
-          } }));
-        }
-        clearRestSaveTarget(selectedKey);
-      }}
-      onConfirm={() => {
-        if (!restSaveTarget) return;
-        approvedRestSave.current = restSaveTarget;
-        requestSave(restSaveTarget.id ?? DRAFT_SPLIT_LIBRARY_KEY);
-        clearRestSaveTarget(selectedKey);
-      }}
+      onCancel={() => resolveRestDays(false)}
+      onConfirm={() => resolveRestDays(true)}
     />
   );
 
   const editor = (
     <div ref={layoutRef} className={splitStyles.splitLayout}>
-      <section aria-label="Weekly split" className={splitStyles.splitSummary}>
-        {/* Completed edits save automatically; the header only reports progress. */}
+      <section aria-label="Weekly split" aria-busy={isAutosaving} className={splitStyles.splitSummary}>
         <div className={splitStyles.splitSummaryHead}>
           {isRenaming && renameDraft ? (
             <input
@@ -394,9 +377,6 @@ export function SplitManager({
           ) : (
             <h2 className={splitStyles.planTitle}>{selectedName}</h2>
           )}
-          <span role="status" className={`${splitStyles.planDirtyText} min-w-[3.5rem] text-right`}>
-            {isAutosaving && !quietAutosave ? "Saving..." : ""}
-          </span>
           <SplitActionMenu label="Split options">
             {(close) => (
               <>
@@ -498,6 +478,7 @@ export function SplitManager({
         exerciseSearchResults={state.exerciseSearchResults}
         isSaving={editorBusy}
         onSelectWeekday={state.selectWeekday}
+        onStartDayRename={state.startDayRename}
         onWorkoutTypeChange={state.setWorkoutType}
         onExerciseNameChange={state.handleExerciseNameChange}
         onExerciseNameFocus={state.handleExerciseNameFocus}

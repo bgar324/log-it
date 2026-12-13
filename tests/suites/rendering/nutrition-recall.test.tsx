@@ -58,7 +58,7 @@ test("today is never offered back, because the form already holds it", async () 
 
   const labels = recallRows(mounted).map((row) => row.textContent ?? "");
   assert.equal(labels.length, 1);
-  assert.match(labels[0], /Same as yesterday/);
+  assert.match(labels[0], /Copy yesterday/);
   assert.ok(
     !labels.some((label) => /Today/.test(label)),
     "replaying today would be a no-op",

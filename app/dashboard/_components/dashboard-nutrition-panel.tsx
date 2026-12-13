@@ -3,6 +3,7 @@
 import dynamic from "next/dynamic";
 import { Save } from "lucide-react";
 import { useEffect, useState } from "react";
+import { userMessage } from "@/lib/user-message";
 import { InlineFeedback, type Feedback } from "@/app/components/inline-feedback";
 import posthog from "posthog-js";
 import {
@@ -57,11 +58,11 @@ function formatInputNumber(value: number | null, maximumFractionDigits = 1) {
 
 function formatBmrDelta(delta: number | null) {
   if (delta === null) {
-    return "No BMR";
+    return "—";
   }
 
   if (delta === 0) {
-    return "At BMR";
+    return "0";
   }
 
   return `${Math.abs(delta)} ${delta < 0 ? "below" : "above"}`;
@@ -119,7 +120,7 @@ function buildRecallOptions(history: NutritionData["history"]): RecallOption[] {
     grouped.set(key, {
       option: {
         key,
-        label: offset === 1 ? "Same as yesterday" : `Same as ${row.label}`,
+        label: offset === 1 ? "Copy yesterday" : `Copy ${row.label}`,
         calories: row.calories,
         proteinGrams: row.proteinGrams,
       },
@@ -142,7 +143,7 @@ function buildRecallOptions(history: NutritionData["history"]): RecallOption[] {
   const loggedProtein = logged.map(({ row }) => row.proteinGrams).filter((value) => value > 0);
   const typical: RecallOption = {
     key: "typical",
-    label: "A typical day for you",
+    label: "Use typical day",
     calories: loggedCalories.length > 0 ? Math.round(median(loggedCalories)) : 0,
     proteinGrams:
       loggedProtein.length > 0 ? Math.round(median(loggedProtein) * 10) / 10 : 0,
@@ -237,46 +238,18 @@ export function DashboardNutritionPanel({
       onNutritionChange(payload.nutrition);
       posthog.capture("nutrition_targets_updated");
     } catch (error) {
-      setFeedback({ tone: "error", message: error instanceof Error ? error.message : "Unable to save nutrition." });
+      setFeedback({ tone: "error", message: userMessage(error, "Couldn’t save today’s nutrition.") });
     } finally {
       setIsSaving(false);
     }
   }
 
-  const bmrMeta =
-    nutrition.bmrCalories === null
-      ? "Set target"
-      : formatBmrDelta(nutrition.today.calorieDeltaFromBmr);
-  const bodyWeightValue =
-    nutrition.today.bodyWeight === null
-      ? "--"
-      : formatWeightWithUnit(nutrition.today.bodyWeight, weightUnit, {
-          maximumFractionDigits: 1,
-        });
-
   return (
     <>
-      {/* Today's numbers are the form values below; a tile wall would print them twice. */}
-      <section>
-        <p className={styles.statLine}>
-          {formatNumber(nutrition.today.calories)} cal ·{" "}
-          {formatNumber(nutrition.today.proteinGrams, 1)}g protein
-        </p>
-        <p className={styles.statLineMuted}>
-          {nutrition.bmrCalories === null
-            ? "No BMR target set"
-            : `${formatNumber(nutrition.bmrCalories)} cal target · ${bmrMeta}`}
-          {nutrition.today.bodyWeight === null ? "" : ` · ${bodyWeightValue} today`}
-        </p>
-      </section>
-
       <section className={styles.panel}>
         <div className={styles.panelHead}>
           <div>
             <h2 className={styles.panelTitle}>Today</h2>
-            {recallOptions.length > 0 ? (
-              <p className={styles.panelSubtitle}>Reuse a day you already logged.</p>
-            ) : null}
           </div>
         </div>
 
@@ -329,7 +302,7 @@ export function DashboardNutritionPanel({
             />
           </label>
           <label className={styles.nutritionField}>
-            BMR
+            Daily calorie goal
             <input
               className={styles.nutritionInput}
               inputMode="numeric"
@@ -367,7 +340,7 @@ export function DashboardNutritionPanel({
 
       <section className={styles.chartPanel}>
         <div className={styles.nutritionChartHead}>
-          <h2 className={styles.panelTitle}>Calories vs BMR</h2>
+          <h2 className={styles.panelTitle}>{nutrition.bmrCalories === null ? "Calories" : "Calories vs. goal"}</h2>
           <div className={styles.nutritionSegments}>
             {(["day", "week", "month"] as const).map((mode) => (
               <button
@@ -408,7 +381,7 @@ export function DashboardNutritionPanel({
         {historyRows.length > 0 ? (
           <div className={styles.metricList}>
             <DashboardMetricHeader
-              columns={["Date", "Calories", "Protein", "BMR Δ", "Weight"]}
+              columns={["Date", "Calories", "Protein", "vs. goal", "Weight"]}
               rowClassName={styles.nutritionRow}
             />
             {historyRows.map((row) => (
@@ -433,7 +406,7 @@ export function DashboardNutritionPanel({
                 </span>
                 <span
                   className={`${styles.metricMobileLabel} ${styles.nutritionDesktopStat}`}
-                  data-label="BMR delta"
+                  data-label="vs. goal"
                 >
                   {formatBmrDelta(row.calorieDeltaFromBmr)}
                 </span>
@@ -447,9 +420,10 @@ export function DashboardNutritionPanel({
                   <span className={styles.nutritionMobileStatPrimary}>
                     {formatNumber(row.calories)} cal · {formatNumber(row.proteinGrams, 1)}g
                   </span>
-                  <span className={styles.nutritionMobileStatSecondary}>
-                    {formatBmrDelta(row.calorieDeltaFromBmr)} · {formatHistoryWeight(row.bodyWeight)}
-                  </span>
+                  {(row.calorieDeltaFromBmr !== null || row.bodyWeight !== null) && <span className={styles.nutritionMobileStatSecondary}>
+                    {[row.calorieDeltaFromBmr === null ? null : row.calorieDeltaFromBmr === 0 ? "At goal" : `${formatBmrDelta(row.calorieDeltaFromBmr)} goal`,
+                      row.bodyWeight === null ? null : formatHistoryWeight(row.bodyWeight)].filter(Boolean).join(" · ")}
+                  </span>}
                 </span>
               </div>
             ))}

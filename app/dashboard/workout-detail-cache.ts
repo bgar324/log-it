@@ -1,4 +1,5 @@
 import type { WorkspaceWorkoutDetailProjection } from "@/app/workspace/details/workspace-workout-detail.data";
+import { userMessage } from "../../lib/user-message";
 import type { WeightUnit } from "@/lib/weight-unit";
 
 export type WorkoutDetailState =
@@ -205,12 +206,12 @@ async function fetchWorkoutDetail(
     return response.status === 404
       ? { status: "missing" }
       : !response.ok || !payload?.detail
-        ? { status: "error", message: payload?.error ?? "Unable to load this workout." }
+        ? { status: "error", message: userMessage(payload?.error, "Couldn’t load this workout.") }
         : { status: "ready", detail: payload.detail };
   } catch (error) {
     return {
       status: "error",
-      message: error instanceof Error ? error.message : "Unable to load this workout.",
+      message: userMessage(error, "Couldn’t load this workout."),
     };
   }
 }

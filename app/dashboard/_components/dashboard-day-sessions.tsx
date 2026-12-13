@@ -85,7 +85,7 @@ function SessionDetail({
     return (
       <div className={historyStyles.detailState}>
         <p className={historyStyles.detailMessage}>
-          The sets for this session are no longer in your history.
+          This workout is no longer available.
         </p>
       </div>
     );

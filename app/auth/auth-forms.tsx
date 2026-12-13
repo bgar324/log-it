@@ -12,7 +12,7 @@ const AUTH_ERROR_MESSAGES: Record<string, string> = {
   weak_password: "Password must be at least 8 characters.",
   account_exists: "An account with that email or username already exists.",
   invalid_credentials: "Username or password is incorrect.",
-  invalid_request: "Unable to validate that request.",
+  invalid_request: "Refresh the page and try again.",
   service_unavailable: "Service is temporarily unavailable. Please try again.",
   server_error: "Something went wrong. Please try again.",
 };
@@ -23,7 +23,7 @@ export function AuthForms({ mode, error, onSelect }: {
   onSelect: (mode: Mode) => void;
 }) {
   const errorMessage = error
-    ? (Object.hasOwn(AUTH_ERROR_MESSAGES, error) ? AUTH_ERROR_MESSAGES[error] : "Unable to process that request.")
+    ? (Object.hasOwn(AUTH_ERROR_MESSAGES, error) ? AUTH_ERROR_MESSAGES[error] : "Please try again.")
     : null;
 
   return (

@@ -199,31 +199,26 @@ export default async function PublicProfilePage({
           ))}
         </section>
 
-        <section className={styles.splitSection} aria-label={`${profile.displayName} weekly split`}>
+        {profile.splitDays.length > 0 && <section className={styles.splitSection} aria-label={`${profile.displayName} weekly split`}>
           <div className={styles.splitHead}>
             <h2 className={styles.splitTitle}>{profile.currentSplitName}</h2>
             <p className={styles.splitMeta}>{profile.currentSplitLabel}</p>
           </div>
 
           <div className={styles.splitGrid}>
-            {profile.splitDays.length ? (
-              profile.splitDays.map((day) => (
+            {profile.splitDays.map((day) => (
                 <article
                   key={day.weekday}
                   className={`${styles.splitDayCard} ${day.isRestDay ? styles.splitDayRest : ""}`}
                 >
                   <div className={styles.splitDayHead}>
                     <p className={styles.splitDayName}>{day.weekdayLabel}</p>
-                    <p className={styles.splitDaySets}>
-                      {day.isRestDay
-                        ? "Rest"
-                        : `${day.totalSets} planned set${day.totalSets === 1 ? "" : "s"}`}
-                    </p>
+                    {!day.isRestDay && day.totalSets > 0 && <p className={styles.splitDaySets}>
+                      {day.totalSets} {day.totalSets === 1 ? "set" : "sets"}
+                    </p>}
                   </div>
                   <p className={styles.splitDayType}>{day.workoutType}</p>
-                  {day.isRestDay ? (
-                    <p className={styles.splitDayExercises}>Recovery day</p>
-                  ) : day.exercises.length ? (
+                  {!day.isRestDay && day.exercises.length > 0 && (
                     <ul className={styles.splitExerciseList}>
                       {day.exercises.map((exercise) => (
                         <li key={`${day.weekday}-${exercise.name}`} className={styles.splitExerciseItem}>
@@ -234,18 +229,11 @@ export default async function PublicProfilePage({
                         </li>
                       ))}
                     </ul>
-                  ) : (
-                    <p className={styles.splitDayExercises}>No exercises listed</p>
                   )}
                 </article>
-              ))
-            ) : (
-              <article className={styles.splitEmpty}>
-                No public split details yet.
-              </article>
-            )}
+              ))}
           </div>
-        </section>
+        </section>}
       </section>
     </main>
   );

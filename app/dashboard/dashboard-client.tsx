@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { startTransition, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { AppNavUser } from "@/app/components/app-nav";
 import { useIdentifyPostHogUser } from "@/app/hooks/use-posthog-user";
+import { dashboardLoadError, userMessage } from "@/lib/user-message";
 import { SplitAutosaveOutlet } from "./split-autosave-host";
 import { VIEW_TITLES, toViewHref } from "./dashboard-client.shared";
 import { styles } from "./dashboard.styles";
@@ -346,7 +347,7 @@ export function DashboardClient({
       if (showError) {
         setViewErrors((current) => ({
           ...current,
-          [view]: error instanceof Error ? error.message : "Unable to load dashboard view.",
+          [view]: userMessage(error, dashboardLoadError(view)),
         }));
       }
     } finally {
@@ -430,9 +431,7 @@ export function DashboardClient({
           setViewErrors((current) => ({
             ...current,
             workouts:
-              error instanceof Error
-                ? error.message
-                : "Unable to load workout history.",
+              userMessage(error, dashboardLoadError("workouts")),
           }));
         }
       } finally {

@@ -14,7 +14,6 @@ export const historyStyles = {
   monthSheet: `${trainingCompactSheetPanel} history-month-sheet`,
   monthYearAction: actionQuiet,
   monthChoice: `${actionChoice} min-h-12 justify-center`,
-  contextLine: "m-0 text-[0.8125rem] leading-[1.45] text-[var(--muted)]",
 
   // Horizontal browser: the month's recorded days, oldest left, newest right.
   strip: daySelectorStyles.strip,

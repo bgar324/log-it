@@ -74,6 +74,7 @@ type WorkoutLoggerMode = "create" | "edit";
 type WorkoutLoggerProps = {
   mode?: WorkoutLoggerMode;
   workoutId?: string;
+  revision?: string;
   initialData?: WorkoutLoggerInitialData;
   /** Only the new-workout route follows today; explicitly dated seeds stay put. */
   followToday?: boolean;
@@ -95,6 +96,7 @@ type WorkoutLoggerProps = {
 export function WorkoutLogger({
   mode = "create",
   workoutId,
+  revision,
   initialData,
   splitTemplateData,
   workoutTypeOptions = [],
@@ -128,7 +130,6 @@ export function WorkoutLogger({
   const [sheet, setSheet] = useState<"tools" | "exercises" | null>(null);
   const [isResetConfirmOpen, setIsResetConfirmOpen] = useState(false);
   const [pendingExerciseRemoval, setPendingExerciseRemoval] = useState<{ id: string; name: string; open: boolean } | null>(null);
-  const [isRestDayOverrideDialogOpen, setIsRestDayOverrideDialogOpen] = useState(false);
   const [hasRestDayOverride, setHasRestDayOverride] = useState(false);
   const [isLoggedNoticeDismissed, setIsLoggedNoticeDismissed] = useState(false);
   const formRef = useRef<HTMLFormElement | null>(null);
@@ -152,6 +153,7 @@ export function WorkoutLogger({
   const draft = useWorkoutLoggerDraft({
     initialData: editorSeed,
     isEditMode,
+    editKey: isEditMode && revision ? `${workoutId}:${revision}` : undefined,
     weightUnit,
     account: workspaceEnabled ? undefined : analyticsUser.id,
     beforeRestore: !workspaceEnabled && followToday ? () => rollOverWorkout(analyticsUser.id, todayDateKey, router.refresh) : undefined,
@@ -223,12 +225,9 @@ export function WorkoutLogger({
   }, [clearAll, exerciseFocus.focusedId, workspaceEnabled]);
 
 
-  // Only edit mode can lose work by leaving — a new workout autosaves its draft
-  // and recovers it on return, so it must never be handed to a generic "leave
-  // without saving" discard. `discardUnsavedChanges` is the controller's own
-  // reset, the same callback the workspace logger registers.
+  // Only guard edits if the browser couldn't store a recoverable copy.
   useWorkspaceUnsavedChanges(
-    isEditMode && (draft.hasUnsavedEdits || Boolean(failedSave)),
+    isEditMode && draft.hasUnsavedEdits && !draft.editProtected,
     "workout",
     isSaving,
     discardUnsavedChanges,
@@ -248,18 +247,18 @@ export function WorkoutLogger({
   if (!isEditMode && (olderRecovery || recoveryState.status === "conflict" || recoveryState.status === "error")) {
     return <WorkoutRecovery
       recovery={recoveryState.status === "conflict" ? { kind: "conflict", workoutId: recoveryState.workoutId }
-        : recoveryState.status === "error" ? { kind: "error", message: recoveryState.message, onRetry: recovery.retry, onContinue: handleContinueRecovered }
+        : recoveryState.status === "error" ? { kind: "error", onRetry: recovery.retry, onContinue: handleContinueRecovered }
         : { kind: "older", onContinue: handleContinueRecovered }}
       workoutName={draft.workoutType.trim() || draft.title.trim() || "workout"}
       dateLabel={formatWorkoutLoggerDateLabel(draft.performedAt)}
-      todayLabel={formatWorkoutLoggerDateLabel(todayDateKey)}
       todayWorkoutName={initialData?.performedAt === todayDateKey ? initialData.workoutType.trim() : ""}
       todayWorkoutId={initialData?.performedAt === todayDateKey ? loggedWorkoutId : null}
       backHref={returnHref} onStartToday={handleStartToday}
     />;
   }
 
-  if (isRestDay && !draft.hasRecoveredDraft && !hasRestDayOverride) {
+  if (isRestDay && !hasRestDayOverride && !failedSave?.request.allowRestDayOverride &&
+    (!draft.hasRecoveredDraft || (!workspaceEnabled && draft.performedAt === initialData?.performedAt))) {
     if (workspaceEnabled) {
       return (
         <WorkspaceRestDayNotice
@@ -283,31 +282,15 @@ export function WorkoutLogger({
           </div>
           <section className={styles.card}>
             <h1 className={styles.title}>Rest day</h1>
-            <p className={styles.compareHint}>
-              Your split marks this day as rest. You can keep the day clear or
-              log an unscheduled workout.
-            </p>
             <button
               type="button"
               className={styles.saveButton}
-              onClick={() => setIsRestDayOverrideDialogOpen(true)}
+              onClick={() => setHasRestDayOverride(true)}
             >
-              Log unscheduled workout
+              {draft.hasRecoveredDraft ? "Continue workout" : "Log a workout anyway"}
             </button>
           </section>
         </section>
-          <WorkoutLoggerConfirmDialog
-            open={isRestDayOverrideDialogOpen}
-            title="Log on a rest day?"
-            description="This workout will be saved as an unscheduled session and will not change your weekly split."
-            cancelLabel="Keep rest day"
-            confirmLabel="Log anyway"
-            onCancel={() => setIsRestDayOverrideDialogOpen(false)}
-            onConfirm={() => {
-              setHasRestDayOverride(true);
-              setIsRestDayOverrideDialogOpen(false);
-            }}
-          />
       </main>
     );
   }
@@ -349,12 +332,7 @@ export function WorkoutLogger({
             />
           </div>
           <section className={styles.card}>
-            <h1 className={styles.title}>Already logged</h1>
-            <p className={styles.compareHint}>
-              {canLogAnotherWorkoutType
-                ? `${loggedLabel} is already saved for ${loggedDate}. Open it to change what you logged, or log a different workout for the same day.`
-                : `${loggedLabel} is already saved for ${loggedDate}. Open it to change what you logged.`}
-            </p>
+            <h1 className={styles.title}>{loggedLabel} was logged on {loggedDate}.</h1>
             <Link
               href={`/workouts/${loggedWorkoutId}`}
               className={styles.saveButton}
@@ -494,6 +472,7 @@ export function WorkoutLogger({
         ownedDraft: isEditMode ? null : draft.getOwnedDraft(),
       }, payload.value, router.refresh);
       if (!started) return;
+      if (isEditMode) draft.markSaved();
       router.replace(returnHref);
       return;
     }
@@ -561,7 +540,6 @@ export function WorkoutLogger({
   }
 
   const backHref = returnHref;
-  const backLabel = "Back";
   const workoutTypeLabel = draft.workoutType.trim();
   const dateMeta = formatWorkoutLoggerDateLabel(draft.performedAt);
   const submitLabel = isEditMode ? "Save changes" : "Save workout";
@@ -713,13 +691,14 @@ export function WorkoutLogger({
 
             <WorkoutLoggerConfirmDialog
               open={isResetConfirmOpen}
-              title="Replace the current exercises?"
-              description="This will replace every current exercise and set in this logger with the exercises and set counts from your split for today."
-              cancelLabel="Keep current log"
-              confirmLabel="Reset to split"
+              title={isEditMode ? "Discard edits?" : "Reset to today’s plan?"}
+              description={isEditMode ? "This restores the saved workout." : "This replaces the exercises and sets you’ve entered."}
+              cancelLabel="Cancel"
+              confirmLabel={isEditMode ? "Discard edits" : "Reset"}
               onCancel={() => setIsResetConfirmOpen(false)}
               onConfirm={() => {
-                handleResetFromSplit();
+                if (isEditMode) discardUnsavedChanges();
+                else handleResetFromSplit();
                 setIsResetConfirmOpen(false);
               }}
             />
@@ -759,7 +738,7 @@ export function WorkoutLogger({
           overlayClassName={exerciseSheet.overlay} contentClassName={exerciseSheet.panel}>
           <div className="grid grid-cols-6 gap-2">
             {([
-              [RotateCcw, "Reset", !hasSplitReset, () => setIsResetConfirmOpen(true)],
+              [RotateCcw, isEditMode ? "Discard edits" : "Reset to plan", isEditMode ? !draft.hasUnsavedEdits && !failedSave : !hasSplitReset, () => setIsResetConfirmOpen(true)],
               [ListOrdered, "Reorder", draft.exercises.length < 2, () => setIsReorderDialogOpen(true)],
               [Trash2, "Delete", draft.exercises.length < 2, () => {
                 if (current) setPendingExerciseRemoval({ id: current.exercise.id, name: current.exercise.name.trim() || "this exercise", open: true });
@@ -767,7 +746,7 @@ export function WorkoutLogger({
               [Plus, "Add set", !current, () => current?.onAddSet()],
             ] as const).map(([Icon, label, disabled, action]) => (
               <button key={label} type="button" disabled={disabled}
-                className={`${styles.toolTile} ${label === "Reset" || label === "Reorder" || benEnabled ? "col-span-3" : "col-span-2"} ${label === "Add set" && !benEnabled ? "col-start-5" : ""}`}
+                className={`${styles.toolTile} ${Icon === RotateCcw || label === "Reorder" || benEnabled ? "col-span-3" : "col-span-2"} ${label === "Add set" && !benEnabled ? "col-start-5" : ""}`}
                 onClick={() => { setSheet(null); action(); }}>
                 <Icon aria-hidden="true" size={20} />
                 {label}

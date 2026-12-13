@@ -88,26 +88,16 @@ export default function ExerciseDetailLoading() {
         </section>
 
         <section className={styles.panelGrid} aria-hidden="true">
-          {[
-            {
-              title: "Weight over time",
-              subtitle: "Best top-set weight each time this exercise was trained.",
-            },
-            {
-              title: "Strength trend",
-              subtitle: "Top-set estimated 1RM, so extra reps at the same weight still count as progress.",
-            },
-          ].map(({ title, subtitle }) => (
+          {["Heaviest set", "Estimated one-rep max"].map(title => (
             <section key={title} className={styles.panel}>
               <SkeletonBlock className={`${styles.panelTitle} w-fit max-w-full`} text={title} />
-              <SkeletonBlock className={styles.panelSubtitle} text={subtitle} />
               <SkeletonBlock className={styles.chartFrame} />
             </section>
           ))}
         </section>
 
         <section className={styles.panel} aria-hidden="true">
-          <SkeletonBlock className={`${styles.panelTitle} w-fit max-w-full`} text="Session breakdown" />
+          <SkeletonBlock className={`${styles.panelTitle} w-fit max-w-full`} text="Past sessions" />
           <div className={styles.listStack}>
             {/* One page of the session list, which pages five at a time. */}
             {Array.from({ length: 5 }, (_, index) => (

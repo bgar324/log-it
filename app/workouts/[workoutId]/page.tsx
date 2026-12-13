@@ -220,11 +220,7 @@ export default async function WorkoutDetailPage({
                 <header className={styles.exerciseHead}>
                   <h2 className={styles.exerciseName}>{exercise.name}</h2>
                   <p className={styles.exerciseMeta}>
-                    {`Exercise ${exercise.order} · ${exercise.sets.length} ${
-                      exercise.sets.length === 1 ? "set" : "sets"
-                    } · ${formatWeightWithUnit(exerciseVolume, unit, {
-                      maximumFractionDigits: 0,
-                    })} volume`}
+                    {exerciseVolume > 0 ? `${formatWeightWithUnit(exerciseVolume, unit, { maximumFractionDigits: 0 })} volume` : null}
                   </p>
                 </header>
 

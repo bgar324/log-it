@@ -61,7 +61,6 @@ export function DashboardProfilePreferences({ state }: DashboardSettingsViewProp
         </label>
       </div>
       <InlineFeedback feedback={state.preferenceFeedback} />
-      {state.isSaving ? <p role="status" className={styles.statLineMuted}>Saving preference...</p> : null}
     </section>
   );
 }

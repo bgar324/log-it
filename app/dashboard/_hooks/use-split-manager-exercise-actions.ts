@@ -153,7 +153,7 @@ export function useSplitManagerExerciseActions({
     updateSelectedDayExercises((day) => ({
       ...day,
       workoutType: value,
-      workoutTypeSlug: normalizeWorkoutTypeSlug(value || REST_DAY_WORKOUT_TYPE),
+      workoutTypeSlug: normalizeWorkoutTypeSlug(value.trim() || REST_DAY_WORKOUT_TYPE),
     }));
   }
 

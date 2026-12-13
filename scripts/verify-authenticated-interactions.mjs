@@ -176,7 +176,7 @@ export async function verifyAuthenticatedInteractions(page, { origin, sessionTok
     await capture("logger-floating-actions");
     record("direct-floating-actions", { actions });
     await page.click('[aria-label="Workout actions"] button[aria-label="Save changes"]');
-    await page.waitForFunction(() => document.body.textContent.includes("Verification blocked this write."));
+    await page.waitForFunction(() => document.body.textContent.includes("Couldn’t save your changes."));
     assert.equal(new URL(page.url()).pathname, "/dashboard");
     assert.equal(new URL(page.url()).searchParams.get("day"), history.day);
     await clickText("Review workout", '[aria-label="Workout save"]');
@@ -230,7 +230,7 @@ export async function verifyAuthenticatedInteractions(page, { origin, sessionTok
     assert.equal(await page.evaluate(() => document.querySelectorAll('input[aria-label="Exercise name"]').length), originalExerciseCount);
     mode = "hold";
     await page.$eval(workoutField, node => node.blur());
-    await page.waitForFunction(() => document.body.textContent.includes("Saving"));
+    await page.waitForSelector('[aria-label="Weekly split"][aria-busy="true"]');
     assert.equal(await page.$eval(workoutField, node => node.disabled || Boolean(node.closest("fieldset[disabled]"))), false);
     await page.click('button[aria-label="Split options"]');
     await page.waitForSelector('.auth-popover-content[data-state="open"]');
@@ -248,7 +248,7 @@ export async function verifyAuthenticatedInteractions(page, { origin, sessionTok
     pending = undefined;
     mode = "fail";
     await page.click('[data-app-nav="tabbar"] a[href="/dashboard?view=split"]');
-    await page.waitForFunction(() => document.body.textContent.includes("Verification blocked this write."));
+    await page.waitForFunction(() => document.body.textContent.includes("Couldn’t save this split."));
     assert.ok(await page.evaluate(() => [...document.querySelectorAll('button')].some(node => node.textContent.trim() === 'Retry')));
     const folders = await page.evaluate(() => [...document.querySelectorAll("button[data-split-folder]")].map(node => ({ id: node.dataset.splitFolder, active: node.getAttribute("aria-current") === "true" })));
     assert.ok(folders.length >= 2, "cross-folder proof requires two existing saved splits");
@@ -270,7 +270,7 @@ export async function verifyAuthenticatedInteractions(page, { origin, sessionTok
     await page.click('button[aria-label="Split options"]');
     await page.waitForSelector('.auth-popover-content[data-state="open"]');
     await clickText("Set active", ".auth-popover-content");
-    await page.waitForFunction(() => document.body.textContent.includes("Verification blocked this write."));
+    await page.waitForFunction(() => document.body.textContent.includes("Couldn’t make this split active."));
     const activation = writes.find(write => write.path === "/api/workout-split" && write.method === "PATCH");
     assert.ok(activation, "Set active must send its own activation request");
     assert.deepEqual(JSON.parse(activation.body), { id: inactive.id, action: "activate" });

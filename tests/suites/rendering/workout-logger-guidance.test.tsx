@@ -42,7 +42,8 @@ test("low-confidence forecasts stay out of the suggested-values column", async (
   const mounted = await render(<WorkoutLoggerGuidance exercise={exercise} insightState={{ status: "ready", data: { ...insight, prediction: { ...prediction, confidence: "low" } } }} weightUnit="LB" onRetry={() => {}} />);
   try {
     assert.match(mounted.text(), /90 lb × 5/);
-    assert.doesNotMatch(mounted.text(), /95 lb/);
+    assert.doesNotMatch(mounted.text(), /95 lb|Suggested|reliable suggestion/);
+    assert.equal(mounted.container.querySelectorAll("thead th").length, 2);
   } finally { mounted.unmount(); }
 });
 

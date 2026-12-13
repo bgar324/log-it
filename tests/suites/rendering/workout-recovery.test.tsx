@@ -59,6 +59,23 @@ test("a delayed saved-copy check cannot clear a set edited in another mounted lo
   } finally { overview.unmount(); editor.unmount(); }
 });
 
+test("one explicit tap opens a rest-day workout without writing anything", async () => {
+  const writes: string[] = [];
+  globalThis.fetch = async (input, init) => {
+    if (init?.method && init.method !== "GET") writes.push(String(input));
+    return Response.json({ lastSession: null, prediction: null });
+  };
+  const mounted = await render(<WorkoutLogger analyticsUser={user} benEnabled isRestDay weightUnit="LB" initialData={{ ...old, performedAt: today }} />);
+  try {
+    const log = mounted.findByText("button", "Log a workout anyway");
+    assert.ok(log);
+    await mounted.click(log);
+    assert.ok(mounted.container.querySelector("form"));
+    assert.equal(document.querySelector('[role="dialog"]'), null);
+    assert.deepEqual(writes, []);
+  } finally { mounted.unmount(); }
+});
+
 test("older unsaved work requires a dated choice, and starting today confirms discarding it", async () => {
   seed();
   const check = Promise.withResolvers<Response>();

@@ -1,5 +1,7 @@
 "use client";
 
+import { userMessage } from "@/lib/user-message";
+
 import { useEffect, useRef, useState } from "react";
 import type { PointerEvent, SyntheticEvent } from "react";
 import type { Feedback } from "@/app/components/inline-feedback";
@@ -243,7 +245,7 @@ export function useDashboardProfileAvatarCrop({
     } catch (error) {
       setCropFeedback({
         tone: "error",
-        message: error instanceof Error ? error.message : "Unable to crop this profile photo.",
+        message: userMessage(error, "Couldn’t crop this photo."),
       });
     } finally {
       setCropAction(null);
@@ -264,11 +266,10 @@ export function useDashboardProfileAvatarCrop({
       link.click();
       link.remove();
       URL.revokeObjectURL(url);
-      setCropFeedback({ tone: "info", message: "Profile photo download started." });
     } catch (error) {
       setCropFeedback({
         tone: "error",
-        message: error instanceof Error ? error.message : "Unable to download this profile photo.",
+        message: userMessage(error, "Couldn’t download this photo."),
       });
     } finally {
       setCropAction(null);
@@ -344,7 +345,7 @@ export function useDashboardProfileAvatarCrop({
     } catch (error) {
       setCropFeedback({
         tone: "error",
-        message: error instanceof Error ? error.message : "Unable to remove this profile photo.",
+        message: userMessage(error, "Couldn’t remove your photo."),
       });
     } finally {
       setCropAction(null);

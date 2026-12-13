@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { userMessage } from "@/lib/user-message";
 import { InlineFeedback, type Feedback } from "@/app/components/inline-feedback";
 import { X } from "lucide-react";
 import posthog from "posthog-js";
@@ -45,7 +46,7 @@ export function DashboardDeleteAccount({
       router.replace("/");
       router.refresh();
     } catch (error) {
-      setFeedback({ tone: "error", message: error instanceof Error ? error.message : "Unable to delete account." });
+      setFeedback({ tone: "error", message: userMessage(error, "Couldn’t delete your account.") });
       setIsDeleting(false);
     }
   }

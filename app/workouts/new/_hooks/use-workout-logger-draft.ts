@@ -7,6 +7,7 @@ import {
   useMemo,
   useReducer,
   useRef,
+  useState,
 } from "react";
 import type { WeightUnit } from "@/lib/weight-unit";
 import { displayWeightToPounds, formatWeightInputValueFromPounds } from "@/lib/weight-unit";
@@ -31,6 +32,7 @@ type UseWorkoutLoggerDraftOptions = {
   isEditMode: boolean;
   weightUnit: WeightUnit;
   account?: string;
+  editKey?: string;
   beforeRestore?: () => void;
 };
 
@@ -81,6 +83,7 @@ export function useWorkoutLoggerDraft({
   isEditMode,
   weightUnit,
   account,
+  editKey,
   beforeRestore,
 }: UseWorkoutLoggerDraftOptions) {
   const initialState = useMemo(
@@ -97,10 +100,14 @@ export function useWorkoutLoggerDraft({
   // stamped with today's date, and that unwanted draft pinned the logger to a
   // past day on every later visit.
   const hasUnsavedEditsRef = useRef(false);
-  // The ref is what the autosave and the `pagehide` flush read, because both
-  // need the answer synchronously. The state is the same fact for rendering:
-  // edit mode has no autosaved draft, so a view has to be able to warn before
-  // the user walks away from typed changes.
+  // Edits belong to one saved workout revision, never the create-mode draft.
+  const editStorageKey = account && editKey ? `logit-edit:${account}:${editKey}` : null;
+  const [editProtected, setEditProtected] = useState(Boolean(editStorageKey));
+  function clearEdit() {
+    if (!editStorageKey) return;
+    try { window.sessionStorage.removeItem(editStorageKey); } catch { /* Storage is disabled. */ }
+    setEditProtected(false);
+  }
 
   const persistedRawRef = useRef<string | null>(null);
   const [draftState, dispatch] = useReducer(
@@ -117,10 +124,19 @@ export function useWorkoutLoggerDraft({
   );
   const latestDraftStateRef = useRef(draftState);
   const persistOwnedSnapshot = useCallback((snapshot: WorkoutDraftSnapshot) => {
-    if (isEditMode || !autosaveReadyRef.current || !hasUnsavedEditsRef.current) return;
+    if (!autosaveReadyRef.current || !hasUnsavedEditsRef.current) return;
+    if (isEditMode) {
+      if (editStorageKey) {
+        try {
+          window.sessionStorage.setItem(editStorageKey, JSON.stringify({ ...snapshot, weightUnit }));
+          setEditProtected(true);
+        } catch { setEditProtected(false); }
+      }
+      return;
+    }
     const raw = persistWorkoutDraft(snapshot, weightUnit, persistedRawRef.current, account);
     if (raw !== null) persistedRawRef.current = raw;
-  }, [account, isEditMode, weightUnit]);
+  }, [account, editStorageKey, isEditMode, weightUnit]);
   useLayoutEffect(() => {
     latestDraftStateRef.current = draftState;
   }, [draftState]);
@@ -170,6 +186,26 @@ export function useWorkoutLoggerDraft({
     if (autosaveReadyRef.current) return;
     if (isEditMode) {
       autosaveReadyRef.current = true;
+      if (!editStorageKey) return;
+      try {
+        const raw = window.sessionStorage.getItem(editStorageKey);
+        if (!raw) return;
+        const unit = JSON.parse(raw)?.weightUnit;
+        if (unit !== "KG" && unit !== "LB") return;
+        const snapshot = parseStoredWorkoutDraft(raw, unit);
+        if (!snapshot) return;
+        const restored = createInitialLoggerState(snapshot);
+        if (unit !== weightUnit) {
+          for (const exercise of restored.exercises) for (const set of exercise.sets) {
+            if (set.weightLb.trim() && Number.isFinite(Number(set.weightLb))) {
+              set.weightLb = formatWeightInputValueFromPounds(displayWeightToPounds(Number(set.weightLb), unit), weightUnit);
+            }
+          }
+        }
+        idCounterRef.current = restored.counters;
+        hasUnsavedEditsRef.current = true;
+        dispatch({ type: "replace", value: { ...restored, recovery: { status: "none" }, hasUnsavedEdits: true } });
+      } catch { /* Unreadable edits never replace the saved workout. */ }
       return;
     }
 
@@ -201,7 +237,7 @@ export function useWorkoutLoggerDraft({
     }
 
     autosaveReadyRef.current = true;
-  }, [beforeRestore, initialState.performedAt, initialState.workoutType, isEditMode, weightUnit]);
+  }, [beforeRestore, editStorageKey, initialState.performedAt, initialState.workoutType, isEditMode, weightUnit]);
 
 
 
@@ -244,7 +280,7 @@ export function useWorkoutLoggerDraft({
     hasUnsavedEditsRef.current = true;
     // Claim real input immediately. A delayed writer must not overwrite a
     // later save/removal, or leave an edit invisible to another window's check.
-    if (readStoredWorkoutDraft() === null) persistedRawRef.current = null;
+    if (!isEditMode && readStoredWorkoutDraft() === null) persistedRawRef.current = null;
     persistOwnedSnapshot(createWorkoutDraftSnapshot(next.title, next.workoutType, next.performedAt, next.exercises));
     dispatch({ type: "replace", value: next });
   }
@@ -254,6 +290,7 @@ export function useWorkoutLoggerDraft({
   // Called once the workout is stored server-side: delete the draft and disarm
   // every writer that could put it back.
   function markSaved() {
+    clearEdit();
     hasUnsavedEditsRef.current = false;
     dispatch({ type: "mark_saved" });
     if (!isEditMode && clearStoredWorkoutDraft(persistedRawRef.current)) persistedRawRef.current = null;
@@ -263,6 +300,7 @@ export function useWorkoutLoggerDraft({
   // the selected date. The counters are copied, because `nextExerciseId`
   // mutates them in place.
   function discardDraft() {
+    clearEdit();
     hasUnsavedEditsRef.current = false;
     if (!isEditMode && clearStoredWorkoutDraft(persistedRawRef.current)) persistedRawRef.current = null;
     idCounterRef.current = { ...initialState.counters };
@@ -406,6 +444,7 @@ export function useWorkoutLoggerDraft({
     addExercise,
     addSet,
     discardDraft,
+    editProtected,
     getOwnedDraft: () => persistedRawRef.current,
     isRecoveryReady: draftState.recovery.status !== "pending",
     exercises: draftState.exercises,

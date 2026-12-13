@@ -9,6 +9,7 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/app/components/ui/popover";
+import { userMessage } from "@/lib/user-message";
 import { InlineFeedback, type Feedback } from "@/app/components/inline-feedback";
 import { DeleteConfirmDialog } from "@/app/components/delete-confirm-dialog";
 import posthog from "posthog-js";
@@ -50,17 +51,17 @@ export function WorkoutDetailActions({
     if (busyRef.current) return;
     busyRef.current = true;
     setStatus("copying");
-    setCopyFeedback({ tone: "info", message: "Copying workout..." });
+    setCopyFeedback(null);
     setIsMenuOpen(false);
     try {
       const result = await copyTextToClipboard(workoutExport);
       posthog.capture("workout_exported");
       setCopyFeedback({
         tone: "success",
-        message: result === "clipboard" ? "Copied workout to clipboard." : "Clipboard blocked. Workout text opened for manual copy.",
+        message: result === "clipboard" ? "Workout copied." : "Select the workout text to copy it.",
       });
     } catch (error) {
-      setCopyFeedback({ tone: "error", message: error instanceof Error ? error.message : "Unable to copy workout." });
+      setCopyFeedback({ tone: "error", message: userMessage(error, "Couldn’t copy this workout.") });
     } finally {
       busyRef.current = false;
       setStatus("idle");
@@ -83,7 +84,7 @@ export function WorkoutDetailActions({
       router.push("/dashboard?view=workouts");
       router.refresh();
     } catch (error) {
-      setDeleteError(error instanceof Error ? error.message : "Unable to delete workout.");
+      setDeleteError(userMessage(error, "Couldn’t delete this workout."));
       busyRef.current = false;
       setStatus("idle");
     }

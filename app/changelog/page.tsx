@@ -16,14 +16,11 @@ export default function ChangelogPage() {
               <h3 className="changelog-group-title">Improved</h3>
               <ul className="legal-list">
                 <li>
-                  Menus and dialogs now share opening, closing, and dismissal
-                  behavior. Closing panels stop accepting input while their
-                  exit animation finishes.
+                  Closing a menu no longer risks an accidental tap.
                 </li>
                 <li>
-                  Logger and split exercise search share a dropdown that fits
-                  around the focused field. Inputs use consistent focus feedback,
-                  and loading screens preserve the app&apos;s navigation.
+                  Exercise suggestions stay in view while you type. You can
+                  switch tabs while a page loads.
                 </li>
               </ul>
             </div>
@@ -36,21 +33,13 @@ export default function ChangelogPage() {
               <h3 className="changelog-group-title">Improved</h3>
               <ul className="legal-list">
                 <li>
-                  <strong>Faster app navigation.</strong> Returning to a loaded
-                  dashboard view no longer repeats its data request, and the
-                  workout logger now paints an immediate app-shaped loading
-                  state during navigation.
+                  Switching tabs and opening a workout feel faster.
                 </li>
                 <li>
-                  <strong>Workout history stays light at any age.</strong> The
-                  app loads and filters history in server-backed pages instead
-                  of sending every workout to the phone at once. Older workouts
-                  remain available on demand.
+                  History opens faster, even with years of workouts.
                 </li>
                 <li>
-                  <strong>Leaner public profiles.</strong> Profile statistics
-                  now use maintained summaries and database aggregates rather
-                  than loading every historical set into app memory.
+                  Public profiles load faster.
                 </li>
               </ul>
             </div>

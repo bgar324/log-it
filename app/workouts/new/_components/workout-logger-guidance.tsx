@@ -30,7 +30,7 @@ function GuidanceContent({ exercise, insightState, weightUnit, onRetry }: Guidan
   }
   if (insightState.status === "error" || !insightState.data) {
     return <section aria-label="Exercise guidance" className={styles.guidance}>
-      <p className={styles.guidanceNote}>Session guidance is unavailable.</p>
+      <p className={styles.guidanceNote}>Couldn’t load previous sets.</p>
       <button type="button" className={styles.guidanceRetry} onClick={onRetry}>Retry</button>
     </section>;
   }
@@ -38,22 +38,23 @@ function GuidanceContent({ exercise, insightState, weightUnit, onRetry }: Guidan
   const { lastSession, prediction } = insightState.data;
   const reliable = prediction?.confidence === "medium" || prediction?.confidence === "high";
   const suggested = reliable ? prediction.predictedSets : [];
-  const rows = Math.max(exercise.sets.length, lastSession?.sets.length ?? 0);
+  const hasSuggestions = suggested.slice(0, exercise.sets.length).some(set => set.reps != null);
+  const hasHistory = Boolean(lastSession?.sets.length);
+  if (!hasHistory && !hasSuggestions) return null;
+  const rows = Math.max(hasSuggestions ? Math.min(exercise.sets.length, suggested.length) : 0, lastSession?.sets.length ?? 0);
   const showSet = (set: { weightLb: number | null; reps: number; durationSeconds?: number | null }) =>
     formatLoggedSetSnapshot(set, weightUnit).replace(" x ", " × ");
 
   return (
     <section aria-label="Exercise guidance" className={styles.guidance}>
       <table className={styles.guidanceTable}>
-        <caption className="sr-only">{exercise.name}: recorded sets and suggested targets</caption>
-        <colgroup><col className={styles.guidanceSetColumn} /><col /><col /></colgroup>
+        <caption className="sr-only">{exercise.name}</caption>
+        <colgroup><col className={styles.guidanceSetColumn} />{hasHistory && <col />}{hasSuggestions && <col />}</colgroup>
         <thead>
           <tr>
             <th scope="col" className={styles.guidanceSetNumber}><span className="sr-only">Set</span></th>
-            <th scope="col" className={styles.guidanceHeading}>
-              {lastSession ? `Last · ${formatCompareDayLabel(lastSession.performedAt)}` : "Last session"}
-            </th>
-            <th scope="col" className={styles.guidanceHeading}>Suggested</th>
+            {hasHistory && lastSession && <th scope="col" className={styles.guidanceHeading}>Last · {formatCompareDayLabel(lastSession.performedAt)}</th>}
+            {hasSuggestions && <th scope="col" className={styles.guidanceHeading}>Suggested</th>}
           </tr>
         </thead>
         <tbody>
@@ -62,13 +63,12 @@ function GuidanceContent({ exercise, insightState, weightUnit, onRetry }: Guidan
             const target = index < exercise.sets.length ? suggested[index] : undefined;
             return <tr key={index}>
               <th scope="row" className={styles.guidanceSetNumber}>{index + 1}</th>
-              <td className={styles.guidanceValue}>{last ? showSet(last) : <span className={styles.guidanceMissing}>—</span>}</td>
-              <td className={styles.guidanceValue}>{target?.reps != null ? showSet({ weightLb: target.weightLb, reps: target.reps }) : <span className={styles.guidanceMissing}>—</span>}</td>
+              {hasHistory && <td className={styles.guidanceValue}>{last ? showSet(last) : <span className={styles.guidanceMissing}>—</span>}</td>}
+              {hasSuggestions && <td className={styles.guidanceValue}>{target?.reps != null ? showSet({ weightLb: target.weightLb, reps: target.reps }) : <span className={styles.guidanceMissing}>—</span>}</td>}
             </tr>;
           })}
         </tbody>
       </table>
-      {!reliable ? <p className={styles.guidanceNote}>Not enough history for a reliable suggestion yet.</p> : null}
     </section>
   );
 }

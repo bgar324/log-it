@@ -21,19 +21,17 @@ function planSentence(
 ) {
   const result = (weight: number | null, reps: number) =>
     `${weight === null ? "bodyweight" : formatWeightWithUnit(weight, weightUnit, { maximumFractionDigits: 1 })} × ${countLabel(reps, "rep")}`;
-  const previous = exercise.lastReps !== null
-    ? <>{exercise.lastPerformedLabel ? <>On <strong>{exercise.lastPerformedLabel}</strong></> : "Last session"}, your top set was <strong>{result(exercise.lastWeight, exercise.lastReps)}</strong>.</>
-    : exercise.lastPerformedLabel
-      ? <>You last logged this on <strong>{exercise.lastPerformedLabel}</strong>.</>
-      : "No previous session logged.";
+  const previous = exercise.lastReps !== null || exercise.lastPerformedLabel ? (
+    <span className="block">Last{exercise.lastPerformedLabel ? ` · ${exercise.lastPerformedLabel}` : ""}
+      {exercise.lastReps !== null && <> · <strong>{result(exercise.lastWeight, exercise.lastReps)}</strong></>}
+    </span>
+  ) : null;
   const sets = countLabel(exercise.plannedSets, "set");
   const target = exercise.suggestedTopSet;
-  const today = completed
-    ? `Your plan calls for ${sets}.`
-    : target && (target.confidence === "medium" || target.confidence === "high")
-      ? <>Today, aim for <strong>{result(target.weight, target.reps)}</strong> on your top set, with {sets} planned.</>
-      : `You have ${sets} planned today.`;
-  return <>{previous} {today}</>;
+  const suggest = !completed && target && (target.confidence === "medium" || target.confidence === "high");
+  return <>{previous}{completed ? "Planned" : "Today"} · {sets}
+    {suggest && <> · Top set <strong>{result(target.weight, target.reps)}</strong></>}
+  </>;
 }
 
 export type DashboardOverviewViewProps = {

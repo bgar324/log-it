@@ -5,7 +5,7 @@ import type { WeightUnit } from "@/lib/weight-unit";
 import type { WorkoutDraftStatus } from "@/lib/workouts/draft-status";
 import type { WorkoutDraftSnapshot } from "../workout-logger.types";
 
-type CheckState = WorkoutDraftStatus | { status: "idle" | "checking" } | { status: "error"; message: string };
+type CheckState = WorkoutDraftStatus | { status: "idle" | "checking" } | { status: "error" };
 
 export function useWorkoutDraftStatus(snapshot: WorkoutDraftSnapshot | null, weightUnit: WeightUnit, userId: string | undefined) {
   const body = snapshot ? JSON.stringify({ draft: snapshot, weightUnit }) : null;
@@ -13,12 +13,12 @@ export function useWorkoutDraftStatus(snapshot: WorkoutDraftSnapshot | null, wei
   const [attempt, setAttempt] = useState(0);
   const [result, setResult] = useState<{ key: string | null; attempt: number; state: CheckState }>({ key: null, attempt: 0, state: { status: "idle" } });
   useEffect(() => {
-    if (!key || !body || document.visibilityState === "hidden") return;
+    if (!key || !body || !userId || document.visibilityState === "hidden") return;
     const controller = new AbortController();
     void (async () => {
       try {
         const response = await fetch("/api/workouts/draft-status", {
-          method: "POST", headers: { "Content-Type": "application/json" }, body,
+          method: "POST", headers: { "Content-Type": "application/json", "X-Logit-Account": userId }, body,
           cache: "no-store", signal: controller.signal,
         });
         const payload: WorkoutDraftStatus | { error: string } = await response.json();
@@ -26,12 +26,12 @@ export function useWorkoutDraftStatus(snapshot: WorkoutDraftSnapshot | null, wei
           throw new Error("error" in payload ? payload.error : "Unable to check this workout.");
         }
         if (!controller.signal.aborted) setResult({ key, attempt, state: payload });
-      } catch (error) {
-        if (!controller.signal.aborted) setResult({ key, attempt, state: { status: "error", message: error instanceof Error ? error.message : "Unable to check this workout." } });
+      } catch {
+        if (!controller.signal.aborted) setResult({ key, attempt, state: { status: "error" } });
       }
     })();
     return () => controller.abort();
-  }, [attempt, body, key]);
+  }, [attempt, body, key, userId]);
   useEffect(() => {
     if (!key) return;
     const checkAgain = () => setAttempt(value => value + 1);

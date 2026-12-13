@@ -49,7 +49,8 @@ export async function verifyFeedback(page, { origin, sessionToken, workoutId, ar
   };
   const assertNoToast = async () => assert.equal(await page.$("[data-sonner-toaster],[data-sonner-toast]"), null);
   const assertFailure = async () => {
-    await page.waitForFunction(message => [...document.querySelectorAll('[role="alert"]')].some(node => node.textContent.includes(message)), {}, failure);
+    await page.waitForFunction(() => [...document.querySelectorAll('[role="alert"]')].some(node => node.textContent.includes("Couldn’t")));
+    assert.equal(await page.evaluate(message => document.body.textContent.includes(message), failure), false);
     await assertNoToast();
   };
   const geometry = async label => {

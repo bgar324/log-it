@@ -52,29 +52,16 @@ function NutritionRowSkeleton() {
   );
 }
 
-/** Reserve the same line boxes as Nutrition's summary text. */
-function StatLinesSkeleton() {
-  return (
-    <section aria-hidden="true">
-      <p className={styles.statLine}><SkeletonLine className="h-[1lh] w-[11rem] max-w-full" /></p>
-      <p className={styles.statLineMuted}><SkeletonLine className="h-[1lh] w-[15rem] max-w-full" /></p>
-    </section>
-  );
-}
-
 export function DashboardViewSkeleton({ kind }: DashboardViewSkeletonProps) {
   if (kind === "dashboard") return <HomeSkeleton />;
 
   if (kind === "nutrition") {
     return (
       <>
-        <StatLinesSkeleton />
-
         <section className={styles.panel} aria-hidden="true">
           <div className={styles.panelHead}>
             <div className="min-w-0 flex-1">
               <h2 className={styles.panelTitle}><SkeletonLine className="h-[1lh] w-12" /></h2>
-              <p className={styles.panelSubtitle}><SkeletonLine className="h-[1lh] w-[25rem] max-w-full" /></p>
             </div>
           </div>
 

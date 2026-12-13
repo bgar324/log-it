@@ -66,10 +66,7 @@ export default async function ExerciseDetailPage({
 
         <section className={styles.panelGrid}>
           <section className={styles.panel}>
-            <h2 className={styles.panelTitle}>Weight over time</h2>
-            <p className={styles.panelSubtitle}>
-              Best top-set weight each time this exercise was trained.
-            </p>
+            <h2 className={styles.panelTitle}>Heaviest set</h2>
             <ExerciseDetailChart
               series={data.chartSeries}
               metric="weight"
@@ -78,11 +75,7 @@ export default async function ExerciseDetailPage({
           </section>
 
           <section className={styles.panel}>
-            <h2 className={styles.panelTitle}>Strength trend</h2>
-            <p className={styles.panelSubtitle}>
-              Top-set estimated 1RM, so extra reps at the same weight still count
-              as progress.
-            </p>
+            <h2 className={styles.panelTitle}>Estimated one-rep max</h2>
             <ExerciseDetailChart
               series={data.chartSeries}
               metric="strength"
@@ -92,7 +85,7 @@ export default async function ExerciseDetailPage({
         </section>
 
         <section className={styles.panel}>
-          <h2 className={styles.panelTitle}>Session breakdown</h2>
+          <h2 className={styles.panelTitle}>Past sessions</h2>
           <SessionBreakdownList sessions={data.sessionBreakdownRows} />
         </section>
       </section>

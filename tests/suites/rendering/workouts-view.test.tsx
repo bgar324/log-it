@@ -406,7 +406,8 @@ test("a failed detail load can be retried without leaving the day", async () => 
   const mounted = await render(view(buildMonths(1, 1)));
   await settle();
 
-  assert.match(mounted.text(), /Nope\./);
+  assert.doesNotMatch(mounted.text(), /Nope\./);
+  assert.match(mounted.text(), /Couldn’t load this workout/);
   const retry = mounted.findByText("button", "Retry");
   assert.ok(retry, "expected a retry for the failed session");
 
@@ -448,13 +449,13 @@ test("a half-loaded month fetches the remaining recorded days", async () => {
   await settle();
 
   assert.equal(loads, 1, "an unfinished month asks the loader for the page below it");
-  assert.match(mounted.text(), /Still loading this month/);
+  assert.ok(mounted.container.querySelector('[aria-label="Loading older workouts"]'));
   assert.equal(dayCards(mounted).length, 2);
 
   await mounted.rerender(view(bothPages, emptyWorkoutFilters, { hasMore: false }));
   await settle();
 
-  assert.doesNotMatch(mounted.text(), /Still loading this month/);
+  assert.equal(mounted.container.querySelector('[aria-label="Loading older workouts"]'), null);
   assert.equal(dayCards(mounted).length, 3);
   assert.equal(loads, 1, "a finished month stops asking");
 
