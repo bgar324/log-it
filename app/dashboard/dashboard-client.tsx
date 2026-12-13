@@ -694,7 +694,12 @@ export function DashboardClient({
             ) : workspaceEnabled ? (
               <WorkspaceSplitManager initialSplit={dashboardData.split} initialSplits={dashboardData.splits} />
             ) : (
-              <SplitAutosaveOutlet userId={userId} initialSplit={dashboardData.split} initialSplits={dashboardData.splits} />
+              <SplitAutosaveOutlet
+                userId={userId}
+                initialSplit={dashboardData.split}
+                initialSplits={dashboardData.splits}
+                fallback={<DashboardViewSkeleton kind="split" />}
+              />
             )}
           </section>
         </div>

@@ -50,10 +50,12 @@ export function SplitManager({
   outlet,
   expectedUserId,
   onDetachedIdle,
-}: SplitManagerProps & { outlet?: HTMLElement | null; expectedUserId?: string; onDetachedIdle?: () => void }) {
+  onOutletReady,
+}: SplitManagerProps & { outlet?: HTMLElement | null; expectedUserId?: string; onDetachedIdle?: () => void; onOutletReady?: () => void }) {
   const router = useRouter();
   const [isLibraryOpen, setIsLibraryOpen] = useState(true);
   const wasAttached = useRef(Boolean(outlet));
+  useLayoutEffect(() => { onOutletReady?.(); }, [onOutletReady]);
   const [feedback, setFeedback] = useState<Feedback | null>(null);
   const [refreshPending, setRefreshPending] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState<{ id: string; name: string } | null>(null);

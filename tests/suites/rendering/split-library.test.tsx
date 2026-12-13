@@ -2,6 +2,8 @@ import "./dom";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { act, useLayoutEffect, useState } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { DashboardViewSkeleton } from "@/app/dashboard/_components/dashboard-view-skeleton";
 import { SplitManager } from "@/app/dashboard/split-manager";
 import { SplitAutosaveHost, SplitAutosaveOutlet } from "@/app/dashboard/split-autosave-host";
 import { createDefaultSplit } from "@/app/dashboard/data.empty";
@@ -197,6 +199,15 @@ function savedResponse(payload: SavePayload) {
   return Response.json({ ok: true, split });
 }
 
+test("Split renders folder placeholders before the autosave portal attaches", () => {
+  const split = autosaveSplit();
+  const html = renderToStaticMarkup(<SplitAutosaveHost>
+    <SplitAutosaveOutlet initialSplit={split} initialSplits={[split]} userId="account-a" fallback={<DashboardViewSkeleton kind="split" />} />
+  </SplitAutosaveHost>);
+  assert.equal(html.match(/<li /g)?.length, 4);
+  assert.doesNotMatch(html, /<button/);
+});
+
 test("navigation leaves Split immediately and its queued edits can finish or retry off-screen", async () => {
   const split = autosaveSplit();
   const splits = [split];
@@ -217,12 +228,13 @@ test("navigation leaves Split immediately and its queued edits can finish or ret
     const { requestNavigation } = useWorkspaceNavigation();
     return <>
       <button onClick={() => requestNavigation(() => setIsSplit(!isSplit))}>Switch destination</button>
-      {isSplit ? <SplitAutosaveOutlet initialSplit={split} initialSplits={splits} userId="account-a" /> : <h1>History</h1>}
+      {isSplit ? <SplitAutosaveOutlet initialSplit={split} initialSplits={splits} userId="account-a" fallback={<DashboardViewSkeleton kind="split" />} /> : <h1>History</h1>}
     </>;
   }
   let mounted: Mounted | undefined;
   try {
     mounted = await render(<SplitAutosaveHost><WorkspaceNavigationProvider variant="training"><Destination /></WorkspaceNavigationProvider></SplitAutosaveHost>);
+    assert.equal(mounted.container.querySelectorAll('li').length, 2, "the loaded folders replace the placeholders");
     await mounted.click(requiredElement(mounted.container, 'button[data-split-folder]'));
     await mounted.click(requiredElement(mounted.container, 'button[aria-label="Monday: Push"]'));
     const name = requiredElement<HTMLInputElement>(mounted.container, 'input[aria-label="Workout name"]');
