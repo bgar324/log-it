@@ -64,7 +64,7 @@ function MoveReorderContent<Id extends ReorderId>({ kind, items, slotLabels, onC
   return (
     <>
       <h2 className={styles.title}>Move {kind}s</h2>
-      <p aria-live="polite" className={styles.body} hidden={!selected}>
+      <p aria-live="polite" className="sr-only">
         {selected ? `${selected.title} selected. Choose a ${kind === "workout" ? "day" : "position"}.` : null}
       </p>
       <div ref={listRef} aria-label={kind === "workout" ? "Weekly workout order" : "Exercise order"} className={styles.list}>

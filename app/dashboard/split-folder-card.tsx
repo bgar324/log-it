@@ -2,7 +2,7 @@
 
 import type { WorkoutSplitTemplate } from "@/lib/workout-splits/shared";
 import { splitStyles } from "./split-system.styles";
-import { countLabel, describeSplitFolder, summarizeSplitFolder } from "./split-library.shared";
+import { describeSplitFolder, summarizeSplitFolder } from "./split-library.shared";
 import { SplitFolderArtwork } from "./split-folder-artwork";
 
 type SplitFolderCardProps = {
@@ -31,9 +31,7 @@ export function SplitFolderCard({ split, isActive, hasUnsavedChanges, isBusy, on
       >
         <SplitFolderArtwork variant={isActive ? "active" : "inactive"} />
         <span className={splitStyles.folderName}>{name}</span>
-        <span className={splitStyles.folderMeta}>
-          {hasUnsavedChanges ? "Unsaved changes" : `${countLabel(summary.trainingDayCount, "day")} · ${countLabel(summary.setCount, "set")}`}
-        </span>
+        {hasUnsavedChanges && <span className={splitStyles.folderMeta}>Unsaved changes</span>}
       </button>
     </li>
   );

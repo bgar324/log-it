@@ -60,6 +60,8 @@ test("the split library is the root, with creation last and opening separate fro
     assert.equal(mounted.container.querySelector("li:last-child button")?.textContent, "New split");
     const otherFolder = mounted.container.querySelector<HTMLButtonElement>('[data-split-folder="plan-b"]');
     assert.ok(otherFolder);
+    assert.equal(otherFolder.textContent, "Plan B");
+    assert.match(otherFolder.getAttribute("aria-label") ?? "", /7 training days · 0 planned sets/);
     await mounted.click(otherFolder);
 
     // Opening a folder lands directly in its day editor.
@@ -92,6 +94,7 @@ test("day edits stay dirty across a trip back to the library and only the open s
     await act(async () => document.dispatchEvent(new window.KeyboardEvent("keydown", { key: "Escape", bubbles: true })));
     const dirtyFolder = mounted.container.querySelector('[data-split-folder="plan-b"]');
     const cleanFolder = mounted.container.querySelector('[data-split-folder="plan-a"]');
+    assert.match(dirtyFolder?.textContent ?? "", /Unsaved changes/);
     assert.match(dirtyFolder?.getAttribute("aria-label") ?? "", /Unsaved changes\./);
     assert.doesNotMatch(cleanFolder?.getAttribute("aria-label") ?? "", /Unsaved changes\./);
     // Opening a folder never activates it, so the unsaved split cannot become

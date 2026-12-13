@@ -140,7 +140,6 @@ export function DashboardViewSkeleton({ kind }: DashboardViewSkeletonProps) {
               <div className={splitStyles.folderOpen}>
                 <SplitFolderArtwork variant="inactive" />
                 <span className={splitStyles.folderName}><SkeletonLine className="h-[1lh] w-20" /></span>
-                <span className={splitStyles.folderMeta}><SkeletonLine className="h-[1lh] w-24" /></span>
               </div>
             </li>
           ))}

@@ -67,17 +67,16 @@ test("week reordering moves a workout with two taps", async () => {
     assert.ok(source);
     await mounted.click(source);
 
+    const announcement = dialog.querySelector('[aria-live="polite"]');
+    assert.ok(announcement);
+    assert.ok(announcement.classList.contains("sr-only"));
+    assert.match(announcement.textContent ?? "", /Push selected/);
+
     const destination = dialog.querySelector<HTMLElement>(
       'button[aria-label="Move Push to Tuesday"]',
     );
     assert.ok(destination);
     await mounted.click(destination);
-
-    const save = Array.from(dialog.querySelectorAll<HTMLElement>("button")).find(
-      (button) => button.textContent?.trim() === "Apply order",
-    );
-    assert.ok(save);
-    await mounted.click(save);
 
     assert.deepEqual(savedOrder, ["TUESDAY", "MONDAY", "WEDNESDAY"]);
   } finally {
