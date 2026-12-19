@@ -10,6 +10,7 @@ import { toDatabaseDateFromInput } from "@/lib/workout-utils";
 // import { MonthlyActivityCalendar } from "@/app/components/activity-calendar";
 import { useStoredWorkoutDraft } from "@/app/workouts/new/_hooks/use-stored-workout-draft";
 import { clearSavedWorkoutNotice, useWorkoutSave } from "@/app/workouts/new/workout-save";
+import { usePendingDeletedWorkoutIds } from "@/app/workouts/workout-delete";
 import type { DashboardClientData, DashboardView } from "../dashboard-types";
 import { countLabel } from "../dashboard-client.shared";
 import styles from "../home.module.css";
@@ -52,6 +53,10 @@ export function DashboardOverviewView({ overview, todayPlan, greetingName, weigh
     if (userId && overview.asOfDate !== currentDay) router.refresh();
   }, [currentDay, overview.asOfDate, router, userId]);
   const save = useWorkoutSave(userId);
+  const pendingDeletedIds = usePendingDeletedWorkoutIds();
+  const serverLoggedWorkoutId = overview.loggedWorkoutId && !pendingDeletedIds.has(overview.loggedWorkoutId)
+    ? overview.loggedWorkoutId
+    : null;
   const optimisticTodaySave = save &&
     save.request.workoutId === null &&
     (save.status === "saving" || save.status === "saved") &&
@@ -59,17 +64,17 @@ export function DashboardOverviewView({ overview, todayPlan, greetingName, weigh
       ? save
       : null;
   useEffect(() => {
-    if (userId && save?.status === "saved" && overview.loggedWorkoutId === save.workoutId) {
+    if (userId && save?.status === "saved" && serverLoggedWorkoutId === save.workoutId) {
       clearSavedWorkoutNotice(userId, save.workoutId);
     }
-  }, [overview.loggedWorkoutId, save, userId]);
+  }, [save, serverLoggedWorkoutId, userId]);
   const hasSubmittedWorkout = save?.request.workoutId === null;
   const { draft } = useStoredWorkoutDraft(weightUnit, userId, hasSubmittedWorkout);
   const todayDraft = draft?.performedAt === currentDay && !optimisticTodaySave ? draft : null;
   const draftName = todayDraft?.workoutType.trim() || todayDraft?.title.trim() || "workout";
   const date = toDatabaseDateFromInput(overview.asOfDate);
   const hasPlan = todayPlan.workoutTypeSlug !== null && !todayPlan.isRestDay;
-  const completed = overview.loggedWorkoutId ?? (optimisticTodaySave?.status === "saved" ? optimisticTodaySave.workoutId : null);
+  const completed = serverLoggedWorkoutId ?? (optimisticTodaySave?.status === "saved" ? optimisticTodaySave.workoutId : null);
   const isCompleted = Boolean(completed || optimisticTodaySave);
   const primary = todayDraft
     ? { label: `Continue ${draftName}`, href: "/workouts/new?from=dashboard" }

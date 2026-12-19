@@ -1,13 +1,14 @@
 import "next/dist/server/node-environment";
 import assert from "node:assert/strict";
 import test, { afterEach, beforeEach } from "node:test";
-import { isBenFeatureEnabled } from "../../../lib/posthog-feature-flags";
+import { clearBenFeatureCache, isBenFeatureEnabled } from "../../../lib/posthog-feature-flags";
 
 let restore: () => void;
 
 beforeEach(() => {
   const previousToken = process.env.NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN;
   const previousHost = process.env.NEXT_PUBLIC_POSTHOG_HOST;
+  const previousAllowlist = process.env.BEN_ENABLED_USER_IDS;
   const previousFetch = globalThis.fetch;
   const previousIncrementalCache = Object.getOwnPropertyDescriptor(
     globalThis,
@@ -36,6 +37,11 @@ beforeEach(() => {
     } else {
       process.env.NEXT_PUBLIC_POSTHOG_HOST = previousHost;
     }
+    if (previousAllowlist === undefined) {
+      delete process.env.BEN_ENABLED_USER_IDS;
+    } else {
+      process.env.BEN_ENABLED_USER_IDS = previousAllowlist;
+    }
     globalThis.fetch = previousFetch;
     if (previousIncrementalCache) {
       Object.defineProperty(globalThis, "__incrementalCache", previousIncrementalCache);
@@ -46,6 +52,8 @@ beforeEach(() => {
 
   process.env.NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN = "test-token";
   process.env.NEXT_PUBLIC_POSTHOG_HOST = "https://posthog.example";
+  delete process.env.BEN_ENABLED_USER_IDS;
+  clearBenFeatureCache();
 });
 
 afterEach(() => restore());
@@ -121,3 +129,18 @@ for (const failure of ["thrown", "non-OK", "malformed"] as const) {
     assert.equal(calls, 2);
   });
 }
+
+test("BEN_ENABLED_USER_IDS resolves synchronously with zero PostHog requests", async () => {
+  let calls = 0;
+  globalThis.fetch = async () => {
+    calls += 1;
+    return flagResponse(true);
+  };
+  process.env.BEN_ENABLED_USER_IDS = "user-1, user-9";
+  assert.equal(await isBenFeatureEnabled({ ...user }), true);
+  assert.equal(
+    await isBenFeatureEnabled({ id: "user-2", email: "other@example.com", username: "other" }),
+    false,
+  );
+  assert.equal(calls, 0);
+});

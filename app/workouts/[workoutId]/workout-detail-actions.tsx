@@ -14,7 +14,7 @@ import { InlineFeedback, type Feedback } from "@/app/components/inline-feedback"
 import { DeleteConfirmDialog } from "@/app/components/delete-confirm-dialog";
 import posthog from "posthog-js";
 import { copyTextToClipboard } from "@/lib/clipboard";
-import { invalidateWorkoutDetails } from "@/app/dashboard/workout-detail-cache";
+import { startWorkoutDelete } from "@/app/workouts/workout-delete";
 import { styles } from "./workout-detail.styles";
 
 type WorkoutDetailActionsProps = {
@@ -68,26 +68,13 @@ export function WorkoutDetailActions({
     }
   }
 
-  async function deleteWorkout() {
+  function deleteWorkout() {
     if (busyRef.current) return;
     busyRef.current = true;
-    setStatus("deleting");
+    setConfirmOpen(false);
     setDeleteError(null);
-    try {
-      const response = await fetch(`/api/workouts/${workoutId}`, { method: "DELETE" });
-      const payload: unknown = await response.json();
-      if (!response.ok) {
-        throw new Error(payload && typeof payload === "object" && "error" in payload && typeof payload.error === "string" ? payload.error : "Unable to delete workout.");
-      }
-      invalidateWorkoutDetails(workoutId);
-      posthog.capture("workout_deleted");
-      router.push("/dashboard?view=workouts");
-      router.refresh();
-    } catch (error) {
-      setDeleteError(userMessage(error, "Couldn’t delete this workout."));
-      busyRef.current = false;
-      setStatus("idle");
-    }
+    startWorkoutDelete(workoutId, workoutLabel, router.refresh);
+    router.replace("/dashboard?view=workouts");
   }
 
   function handleDelete() {

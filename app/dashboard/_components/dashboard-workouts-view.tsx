@@ -8,6 +8,7 @@ import type {
   DashboardWorkoutFilters,
 } from "../dashboard-types";
 import type { WorkoutTableRow } from "../dashboard-client.shared";
+import { usePendingDeletedWorkoutIds } from "@/app/workouts/workout-delete";
 import { DashboardDaySessions } from "./dashboard-day-sessions";
 import { DashboardDayStrip, type RecordedDay } from "./dashboard-day-strip";
 import {
@@ -234,7 +235,17 @@ export function DashboardWorkoutsView({
   onLoadMore,
   onRetry,
 }: DashboardWorkoutsViewProps) {
-  const history = useMemo(() => indexLoadedHistory(workoutMonths), [workoutMonths]);
+  const pendingDeletedIds = usePendingDeletedWorkoutIds();
+  const visibleMonths = useMemo(() => {
+    if (pendingDeletedIds.size === 0) return workoutMonths;
+    return workoutMonths
+      .map((month) => ({
+        ...month,
+        entries: month.entries.filter((entry) => !pendingDeletedIds.has(entry.id)),
+      }))
+      .filter((month) => month.entries.length > 0);
+  }, [workoutMonths, pendingDeletedIds]);
+  const history = useMemo(() => indexLoadedHistory(visibleMonths), [visibleMonths]);
   const recordedMonths = useMemo(
     () => recordedMonthKeys ? new Set(recordedMonthKeys) : history.byMonth,
     [recordedMonthKeys, history.byMonth],

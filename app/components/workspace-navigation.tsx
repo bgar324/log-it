@@ -1,7 +1,6 @@
 "use client";
 
 import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "./workspace-ui/alert-dialog";
 import { installLegacyWorkspaceHistory } from "./workspace-legacy-history";
 import { LegacyDialog } from "./ui/legacy-dialog";
 import { actionDanger, actionOutline } from "./action.styles";
@@ -19,7 +18,7 @@ const WorkspaceNavigationContext = createContext<NavigationBoundary>({
   syncNavigation: () => {},
 });
 
-export function WorkspaceNavigationProvider({ children, variant = "workspace" }: { children: ReactNode; variant?: "workspace" | "training" }) {
+export function WorkspaceNavigationProvider({ children }: { children: ReactNode; variant?: "training" }) {
   // Workout and Plan are mutually exclusive editors. The synchronous guard
   // lives outside React's update queue so a navigation cannot outrun it.
   const editorRef = useRef<UnsavedEditor | null>(null);
@@ -118,38 +117,20 @@ export function WorkspaceNavigationProvider({ children, variant = "workspace" }:
 
   return <WorkspaceNavigationContext.Provider value={value}>
     {children}
-    {variant === "training" ? (
-      <LegacyDialog
-        open={open}
-        onOpenChange={setOpen}
-        title={pending?.editor.busy ? "Saving changes" : "Leave without saving?"}
-        overlayClassName="training-guard-overlay"
-        contentClassName="training-guard-panel"
-      >
-        <h2>{pending?.editor.busy ? "Saving changes" : "Leave without saving?"}</h2>
-        <p>{pending?.editor.busy ? "Wait for the save to finish before leaving." : `Your changes to this ${pending?.editor.label ?? "view"} have not been saved.`}</p>
-        <div className="training-guard-actions">
-          <button type="button" className={actionOutline} onClick={() => setOpen(false)}>Keep editing</button>
-          {!pending?.editor.busy ? <button type="button" className={actionDanger} onClick={leaveWithoutSaving}>Discard changes</button> : null}
-        </div>
-      </LegacyDialog>
-    ) : <AlertDialog open={open} onOpenChange={setOpen}>
-      <AlertDialogContent onCloseAutoFocus={event => {
-        event.preventDefault();
-        if (pending?.trigger?.isConnected) pending.trigger.focus({ preventScroll: true });
-      }}>
-        <AlertDialogHeader>
-          <AlertDialogTitle>{pending?.editor.busy ? "Saving changes" : "Leave without saving?"}</AlertDialogTitle>
-          <AlertDialogDescription>{pending?.editor.busy
-            ? "Wait for the save to finish before leaving."
-            : `Your changes to this ${pending?.editor.label ?? "view"} have not been saved.`}</AlertDialogDescription>
-        </AlertDialogHeader>
-        <AlertDialogFooter>
-          <AlertDialogCancel>Keep editing</AlertDialogCancel>
-          {!pending?.editor.busy ? <AlertDialogAction variant="destructive" onClick={leaveWithoutSaving}>Leave without saving</AlertDialogAction> : null}
-        </AlertDialogFooter>
-      </AlertDialogContent>
-    </AlertDialog>}
+    <LegacyDialog
+      open={open}
+      onOpenChange={setOpen}
+      title={pending?.editor.busy ? "Saving changes" : "Leave without saving?"}
+      overlayClassName="training-guard-overlay"
+      contentClassName="training-guard-panel"
+    >
+      <h2>{pending?.editor.busy ? "Saving changes" : "Leave without saving?"}</h2>
+      <p>{pending?.editor.busy ? "Wait for the save to finish before leaving." : `Your changes to this ${pending?.editor.label ?? "view"} have not been saved.`}</p>
+      <div className="training-guard-actions">
+        <button type="button" className={actionOutline} onClick={() => setOpen(false)}>Keep editing</button>
+        {!pending?.editor.busy ? <button type="button" className={actionDanger} onClick={leaveWithoutSaving}>Discard changes</button> : null}
+      </div>
+    </LegacyDialog>
   </WorkspaceNavigationContext.Provider>;
 }
 

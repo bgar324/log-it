@@ -70,24 +70,65 @@ async function evaluateBenFeature(
 const getCachedBenFeature = unstable_cache(
   evaluateBenFeature,
   ["logit-ben-capability-v1"],
-  { revalidate: 60 },
+  { revalidate: 86_400 },
 );
 
+const BEN_MEMORY_TTL_MS = 86_400 * 1000;
+const memoryCache = new Map<string, { value: boolean; expiresAt: number }>();
+const inflightRefresh = new Map<string, Promise<boolean>>();
+
+function isInBenAllowlist(userId: string) {
+  const allowlist = process.env.BEN_ENABLED_USER_IDS?.trim();
+  if (!allowlist) return null;
+  return Boolean(userId && allowlist.split(",").some((entry) => entry.trim() === userId));
+}
+
+export function clearBenFeatureCache() {
+  memoryCache.clear();
+  inflightRefresh.clear();
+}
+
 export const isBenFeatureEnabled = cache(async (user: FeatureFlagUser) => {
+  // Zero-latency path when immutable account IDs are configured on the server.
+  const allowlisted = isInBenAllowlist(user.id);
+  if (allowlisted !== null) {
+    return allowlisted;
+  }
+
   const projectToken = process.env.NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN;
   const host = process.env.NEXT_PUBLIC_POSTHOG_HOST;
   if (!projectToken || !host) {
     return false;
   }
 
+  const cacheKey = `${host}|${projectToken}|${user.id}|${user.email}|${user.username}`;
+  const cached = memoryCache.get(cacheKey);
+  if (cached) {
+    if (Date.now() >= cached.expiresAt && !inflightRefresh.has(cacheKey)) {
+      const refresh = getCachedBenFeature(host, projectToken, user.id, user.email, user.username)
+        .then((value) => {
+          memoryCache.set(cacheKey, { value, expiresAt: Date.now() + BEN_MEMORY_TTL_MS });
+          return value;
+        })
+        .catch(() => cached.value)
+        .finally(() => {
+          inflightRefresh.delete(cacheKey);
+        });
+      inflightRefresh.set(cacheKey, refresh);
+    }
+    return cached.value;
+  }
+
   try {
-    return await getCachedBenFeature(
+    const value = await getCachedBenFeature(
       host,
       projectToken,
       user.id,
       user.email,
       user.username,
     );
+    memoryCache.set(cacheKey, { value, expiresAt: Date.now() + BEN_MEMORY_TTL_MS });
+    return value;
   } catch {
     return false;
   }

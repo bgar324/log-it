@@ -43,44 +43,45 @@ export default async function WorkoutDetailPage({
 
   // Ben only decides whether Nutrition is a tab; the training screen below is
   // what every reader gets.
-  const benEnabled = await isBenFeatureEnabled(user);
-
-  const workout = await prisma.workoutLog.findFirst({
-    where: {
-      id: workoutId,
-      userId: user.id,
-    },
-    select: {
-      id: true,
-      title: true,
-      workoutType: true,
-      performedAt: true,
-      totalWeightLb: true,
-      bodyWeightLb: true,
-      exercises: {
-        orderBy: {
-          order: "asc",
-        },
-        select: {
-          id: true,
-          order: true,
-          name: true,
-          sets: {
-            orderBy: {
-              order: "asc",
-            },
-            select: {
-              id: true,
-              order: true,
-              reps: true,
-              weightLb: true,
-              durationSeconds: true,
+  const [benEnabled, workout] = await Promise.all([
+    isBenFeatureEnabled(user),
+    prisma.workoutLog.findFirst({
+      where: {
+        id: workoutId,
+        userId: user.id,
+      },
+      select: {
+        id: true,
+        title: true,
+        workoutType: true,
+        performedAt: true,
+        totalWeightLb: true,
+        bodyWeightLb: true,
+        exercises: {
+          orderBy: {
+            order: "asc",
+          },
+          select: {
+            id: true,
+            order: true,
+            name: true,
+            sets: {
+              orderBy: {
+                order: "asc",
+              },
+              select: {
+                id: true,
+                order: true,
+                reps: true,
+                weightLb: true,
+                durationSeconds: true,
+              },
             },
           },
         },
       },
-    },
-  });
+    }),
+  ]);
 
   if (!workout) {
     notFound();

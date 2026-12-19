@@ -20,9 +20,10 @@ export default async function ExerciseDetailPage({
   const user = await requireSessionUser();
   // Ben only decides whether Nutrition is a tab; the training screen below is
   // what every reader gets.
-  const benEnabled = await isBenFeatureEnabled(user);
-
-  const data = await loadExerciseDetailPageData(rawExerciseKey);
+  const [benEnabled, data] = await Promise.all([
+    isBenFeatureEnabled(user),
+    loadExerciseDetailPageData(rawExerciseKey),
+  ]);
 
   const screen = (
     <main className={styles.shell}>

@@ -2,7 +2,7 @@
 
 import dynamic from "next/dynamic";
 import { Save } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { userMessage } from "@/lib/user-message";
 import { InlineFeedback, type Feedback } from "@/app/components/inline-feedback";
 import posthog from "posthog-js";
@@ -171,9 +171,10 @@ export function DashboardNutritionPanel({
     formatInputNumber(nutrition.today.bodyWeight),
   );
   const [chartMode, setChartMode] = useState<ChartMode>("day");
-  const [isSaving, setIsSaving] = useState(false);
   const [feedback, setFeedback] = useState<Feedback | null>(null);
   const [activeRecallKey, setActiveRecallKey] = useState<string | null>(null);
+  const saveSeqRef = useRef(0);
+  const skipInputSyncRef = useRef(false);
   const unitLabel = getWeightUnitLabel(weightUnit);
   const chartRows = nutrition.chart[chartMode];
   const historyRows = nutrition.history.filter(
@@ -192,6 +193,10 @@ export function DashboardNutritionPanel({
   }
 
   useEffect(() => {
+    if (skipInputSyncRef.current) {
+      skipInputSyncRef.current = false;
+      return;
+    }
     setCaloriesInput(`${nutrition.today.calories || ""}`);
     setProteinInput(formatInputNumber(nutrition.today.proteinGrams));
     setBmrInput(`${nutrition.bmrCalories ?? ""}`);
@@ -206,12 +211,55 @@ export function DashboardNutritionPanel({
   }
 
   async function handleSave() {
-    if (isSaving) {
+    const calories = caloriesInput.trim() ? Number.parseInt(caloriesInput, 10) : 0;
+    const proteinGrams = proteinInput.trim() ? Number.parseFloat(proteinInput) : 0;
+    const bmrCalories = bmrInput.trim() ? Number.parseInt(bmrInput, 10) : null;
+    const bodyWeight = bodyWeightInput.trim() ? Number.parseFloat(bodyWeightInput) : null;
+
+    if (
+      !Number.isFinite(calories) || calories < 0 ||
+      !Number.isFinite(proteinGrams) || proteinGrams < 0 ||
+      (bmrCalories !== null && (!Number.isFinite(bmrCalories) || bmrCalories < 0)) ||
+      (bodyWeight !== null && (!Number.isFinite(bodyWeight) || bodyWeight < 0))
+    ) {
+      setFeedback({ tone: "error", message: "Enter valid non-negative numbers." });
       return;
     }
 
+    const previousNutrition = nutrition;
+    const seq = ++saveSeqRef.current;
+    const calorieDeltaFromBmr = bmrCalories === null ? null : calories - bmrCalories;
+    const optimisticToday = {
+      ...nutrition.today,
+      calories,
+      proteinGrams,
+      bodyWeight,
+      calorieDeltaFromBmr,
+    };
+    const hasTodayRow = nutrition.history.some((row) => row.dateKey === nutrition.today.dateKey);
+    const optimisticHistory = hasTodayRow
+      ? nutrition.history.map((row) => (row.dateKey === nutrition.today.dateKey ? optimisticToday : row))
+      : [optimisticToday, ...nutrition.history];
+    const optimisticNutrition: NutritionData = {
+      ...nutrition,
+      bmrCalories,
+      today: optimisticToday,
+      history: optimisticHistory,
+      chart: {
+        day: nutrition.chart.day.map((point) =>
+          point.key === nutrition.today.dateKey
+            ? { ...point, calories, proteinGrams, calorieTarget: bmrCalories }
+            : { ...point, calorieTarget: bmrCalories },
+        ),
+        week: nutrition.chart.week.map((point) => ({ ...point, calorieTarget: bmrCalories })),
+        month: nutrition.chart.month.map((point) => ({ ...point, calorieTarget: bmrCalories })),
+      },
+    };
+
     setFeedback(null);
-    setIsSaving(true);
+    setActiveRecallKey(null);
+    skipInputSyncRef.current = true;
+    onNutritionChange(optimisticNutrition);
 
     try {
       const response = await fetch("/api/nutrition", {
@@ -220,7 +268,7 @@ export function DashboardNutritionPanel({
           "Content-Type": "application/json",
         },
         body: JSON.stringify({
-          date: nutrition.today.dateKey,
+          date: previousNutrition.today.dateKey,
           calories: caloriesInput,
           proteinGrams: proteinInput,
           bmrCalories: bmrInput,
@@ -235,12 +283,17 @@ export function DashboardNutritionPanel({
         );
       }
 
-      onNutritionChange(payload.nutrition);
+      if (seq === saveSeqRef.current) {
+        skipInputSyncRef.current = true;
+        onNutritionChange(payload.nutrition);
+      }
       posthog.capture("nutrition_targets_updated");
     } catch (error) {
-      setFeedback({ tone: "error", message: userMessage(error, "Couldn’t save today’s nutrition.") });
-    } finally {
-      setIsSaving(false);
+      if (seq === saveSeqRef.current) {
+        skipInputSyncRef.current = true;
+        onNutritionChange(previousNutrition);
+        setFeedback({ tone: "error", message: userMessage(error, "Couldn’t save today’s nutrition.") });
+      }
     }
   }
 
@@ -262,7 +315,6 @@ export function DashboardNutritionPanel({
                 className={styles.nutritionRecallRow}
                 data-nutrition-recall-row={option.key}
                 aria-pressed={activeRecallKey === option.key}
-                disabled={isSaving}
                 onClick={() => applyRecall(option)}
               >
                 <span className={styles.nutritionRecallLabel}>{option.label}</span>
@@ -281,7 +333,6 @@ export function DashboardNutritionPanel({
               className={styles.nutritionInput}
               inputMode="numeric"
               value={caloriesInput}
-              disabled={isSaving}
               onChange={(event) => {
                 setCaloriesInput(event.target.value.replace(/\D/g, ""));
                 setActiveRecallKey(null);
@@ -294,7 +345,6 @@ export function DashboardNutritionPanel({
               className={styles.nutritionInput}
               inputMode="decimal"
               value={proteinInput}
-              disabled={isSaving}
               onChange={(event) => {
                 setProteinInput(event.target.value.replace(/[^0-9.]/g, ""));
                 setActiveRecallKey(null);
@@ -307,7 +357,6 @@ export function DashboardNutritionPanel({
               className={styles.nutritionInput}
               inputMode="numeric"
               value={bmrInput}
-              disabled={isSaving}
               onChange={(event) => setBmrInput(event.target.value.replace(/\D/g, ""))}
             />
           </label>
@@ -317,7 +366,6 @@ export function DashboardNutritionPanel({
               className={styles.nutritionInput}
               inputMode="decimal"
               value={bodyWeightInput}
-              disabled={isSaving}
               onChange={(event) => setBodyWeightInput(event.target.value.replace(/[^0-9.]/g, ""))}
             />
           </label>
@@ -328,12 +376,10 @@ export function DashboardNutritionPanel({
           <button
             type="button"
             className={styles.nutritionSaveButton}
-            disabled={isSaving}
-            aria-busy={isSaving}
             onClick={handleSave}
           >
             <Save className={styles.nutritionButtonIcon} />
-            {isSaving ? "Saving..." : "Save"}
+            Save
           </button>
         </div>
       </section>

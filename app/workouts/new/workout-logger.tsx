@@ -98,11 +98,8 @@ export function WorkoutLogger({
   // One clock for the whole session: it outlives the exercise card that shows
   // it, so a rest started on bench is still running on rows.
   const restTimer = useRestTimer();
-  const [isSaving, setIsSaving] = useState(false);
   const [saveFeedback, setSaveFeedback] = useState<Feedback | null>(null);
   const [hasSaveConflict, setHasSaveConflict] = useState(false);
-  const saveControllerRef = useRef<AbortController | null>(null);
-  useEffect(() => () => saveControllerRef.current?.abort(), []);
   const [isReorderDialogOpen, setIsReorderDialogOpen] = useState(false);
   const [sheet, setSheet] = useState<"tools" | "exercises" | null>(null);
   const [isResetConfirmOpen, setIsResetConfirmOpen] = useState(false);
@@ -206,7 +203,7 @@ export function WorkoutLogger({
   useWorkspaceUnsavedChanges(
     isEditMode && draft.hasUnsavedEdits && !draft.editProtected,
     "workout",
-    isSaving,
+    false,
     discardUnsavedChanges,
   );
 
@@ -218,7 +215,8 @@ export function WorkoutLogger({
       splitTemplateData?.exercises.length !== 0);
   const olderRecovery = !isEditMode && draft.hasRecoveredDraft && draft.performedAt !== todayDateKey && acceptedRecoveryDate !== draft.performedAt;
   const recoveryState = recovery.state;
-  if (!isEditMode && (recoveryState.status === "checking" || recoveryState.status === "saved")) {
+  const requiresRecoveryCheck = olderRecovery || Boolean(conflictSnapshot);
+  if (!isEditMode && ((requiresRecoveryCheck && recoveryState.status === "checking") || recoveryState.status === "saved")) {
     return <NewWorkoutLoading />;
   }
   if (!isEditMode && (olderRecovery || recoveryState.status === "conflict" || recoveryState.status === "error")) {
@@ -396,10 +394,6 @@ export function WorkoutLogger({
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-
-    if (saveControllerRef.current) {
-      return;
-    }
 
     const payload = buildWorkoutLoggerPayload({
       exercises: draft.exercises,

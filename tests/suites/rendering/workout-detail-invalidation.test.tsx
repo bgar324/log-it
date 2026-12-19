@@ -13,6 +13,7 @@ import {
   invalidateWorkoutDetails,
   readWorkoutDetail,
 } from "@/app/dashboard/workout-detail-cache";
+import { clearWorkoutDeleteState } from "@/app/workouts/workout-delete";
 import { WorkoutDetailActions } from "@/app/workouts/[workoutId]/workout-detail-actions";
 import {
   buildWorkoutLoggerPayload,
@@ -267,6 +268,7 @@ test("deleting a workout stops the history from serving its cached sets", async 
     "a deleted workout leaves nothing cached to serve",
   );
 
+  clearWorkoutDeleteState();
   await visitHistory();
   assert.equal(detailRequests.length, 2, "the history asks the server again");
 });
