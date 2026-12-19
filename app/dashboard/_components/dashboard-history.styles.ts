@@ -13,7 +13,7 @@ export const historyStyles = {
   monthSheetOverlay: trainingCompactSheetOverlay,
   monthSheet: `${trainingCompactSheetPanel} history-month-sheet`,
   monthYearAction: actionQuiet,
-  monthChoice: `${actionChoice} min-h-12 justify-center`,
+  monthChoice: `${actionChoice} relative min-h-12 justify-center`,
 
   // Horizontal browser: the month's recorded days, oldest left, newest right.
   strip: daySelectorStyles.strip,

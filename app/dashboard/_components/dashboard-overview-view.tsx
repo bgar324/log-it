@@ -9,7 +9,7 @@ import { formatWeightWithUnit, type WeightUnit } from "@/lib/weight-unit";
 import { toDatabaseDateFromInput } from "@/lib/workout-utils";
 // import { MonthlyActivityCalendar } from "@/app/components/activity-calendar";
 import { useStoredWorkoutDraft } from "@/app/workouts/new/_hooks/use-stored-workout-draft";
-import { useWorkoutSave } from "@/app/workouts/new/workout-save";
+import { clearSavedWorkoutNotice, useWorkoutSave } from "@/app/workouts/new/workout-save";
 import type { DashboardClientData, DashboardView } from "../dashboard-types";
 import { countLabel } from "../dashboard-client.shared";
 import styles from "../home.module.css";
@@ -52,13 +52,25 @@ export function DashboardOverviewView({ overview, todayPlan, greetingName, weigh
     if (userId && overview.asOfDate !== currentDay) router.refresh();
   }, [currentDay, overview.asOfDate, router, userId]);
   const save = useWorkoutSave(userId);
+  const optimisticTodaySave = save &&
+    save.request.workoutId === null &&
+    (save.status === "saving" || save.status === "saved") &&
+    (save.request.draft.performedAt === overview.asOfDate || save.request.draft.performedAt === currentDay)
+      ? save
+      : null;
+  useEffect(() => {
+    if (userId && save?.status === "saved" && overview.loggedWorkoutId === save.workoutId) {
+      clearSavedWorkoutNotice(userId, save.workoutId);
+    }
+  }, [overview.loggedWorkoutId, save, userId]);
   const hasSubmittedWorkout = save?.request.workoutId === null;
   const { draft } = useStoredWorkoutDraft(weightUnit, userId, hasSubmittedWorkout);
-  const todayDraft = draft?.performedAt === currentDay ? draft : null;
+  const todayDraft = draft?.performedAt === currentDay && !optimisticTodaySave ? draft : null;
   const draftName = todayDraft?.workoutType.trim() || todayDraft?.title.trim() || "workout";
   const date = toDatabaseDateFromInput(overview.asOfDate);
   const hasPlan = todayPlan.workoutTypeSlug !== null && !todayPlan.isRestDay;
-  const completed = overview.loggedWorkoutId;
+  const completed = overview.loggedWorkoutId ?? (optimisticTodaySave?.status === "saved" ? optimisticTodaySave.workoutId : null);
+  const isCompleted = Boolean(completed || optimisticTodaySave);
   const primary = todayDraft
     ? { label: `Continue ${draftName}`, href: "/workouts/new?from=dashboard" }
     : completed
@@ -74,17 +86,24 @@ export function DashboardOverviewView({ overview, todayPlan, greetingName, weigh
       <div className={styles.mainColumn}>
         <section className={styles.today} aria-label="Today's workout">
           <p className={styles.lead}>
-            Hi, <strong>{greetingName}</strong>.{completed || todayPlan.isRestDay || hasPlan ? <br /> : null}
-            {completed ? <>Your training is <strong>logged for today.</strong></>
+            Hi, <strong>{greetingName}</strong>.{isCompleted || todayPlan.isRestDay || hasPlan ? <br /> : null}
+            {isCompleted ? <>Your training is <strong>logged for today.</strong></>
                 : todayPlan.isRestDay ? <>Today is a <strong>rest day.</strong></>
                   : hasPlan ? <>You have <strong>{todayPlan.workoutType}</strong> today.</>
                     : null}
           </p>
-          {!hasSubmittedWorkout && <Link href={primary.href} prefetch={true} className={styles.primary} data-completed={Boolean(completed) && !draft}>
-            <span>{primary.label}</span>
-            {completed && !draft ? <Check size={19} strokeWidth={1.8} /> : <ChevronRight aria-hidden="true" size={19} strokeWidth={1.8} />}
-          </Link>}
-          {!hasPlan && !todayPlan.isRestDay && !completed && !draft ? (
+          {optimisticTodaySave && !completed ? (
+            <button type="button" className={styles.primary} data-completed="true" disabled aria-disabled="true">
+              <span>Open workout</span>
+              <Check aria-hidden="true" size={19} strokeWidth={1.8} />
+            </button>
+          ) : (
+            <Link href={primary.href} prefetch={true} className={styles.primary} data-completed={Boolean(completed) && !todayDraft}>
+              <span>{primary.label}</span>
+              {completed && !todayDraft ? <Check aria-hidden="true" size={19} strokeWidth={1.8} /> : <ChevronRight aria-hidden="true" size={19} strokeWidth={1.8} />}
+            </Link>
+          )}
+          {!hasPlan && !todayPlan.isRestDay && !isCompleted && !todayDraft ? (
             <button type="button" className={styles.quiet} onClick={() => onNavigateToView("split")}>Set up a split <ArrowRight size={16} /></button>
           ) : null}
         </section>
@@ -109,7 +128,7 @@ export function DashboardOverviewView({ overview, todayPlan, greetingName, weigh
             {overview.todaySession.map((exercise) => (
               <div key={exercise.id} className={styles.exercise}>
                 <h3 className={styles.exerciseName}>{exercise.name}</h3>
-                <p className={styles.exerciseSentence}>{planSentence(exercise, weightUnit, Boolean(completed))}</p>
+                <p className={styles.exerciseSentence}>{planSentence(exercise, weightUnit, isCompleted)}</p>
               </div>
             ))}
           </div>

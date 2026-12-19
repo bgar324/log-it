@@ -725,7 +725,7 @@ export function WorkoutLogger({
               </button>
               <button type="button" data-next-exercise={next ? "" : undefined} aria-label={next ? undefined : submitLabel}
                 className={`${actionFilled} min-w-0 flex-1 ${next ? "justify-between" : "[--button-bg:var(--app-complete-action)] [--button-text:var(--app-complete-action-ink)]"}`}
-                disabled={!next && Boolean(backgroundSave && !failedSave)}
+                disabled={!next && backgroundSave?.status === "saving"}
                 onClick={() => next ? exerciseFocus.goForward() : formRef.current?.requestSubmit()}>
                 {!next ? <Save aria-hidden="true" className="size-4 shrink-0" /> : null}
                 <span className="truncate">{next ? next.exercise.name.trim() || `Exercise ${exerciseFocus.focusedIndex + 2}` : "Save"}</span>

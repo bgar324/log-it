@@ -6,7 +6,7 @@ import { DashboardOverviewView } from "@/app/dashboard/_components/dashboard-ove
 import { WorkoutLogger } from "@/app/workouts/new/workout-logger";
 import { useWorkoutLoggerDraft } from "@/app/workouts/new/_hooks/use-workout-logger-draft";
 import { WORKOUT_DRAFT_STORAGE_KEY, type WorkoutDraftSnapshot } from "@/app/workouts/new/workout-logger.types";
-import { rollOverWorkout } from "@/app/workouts/new/workout-save";
+import { clearSavedWorkoutNotice, rollOverWorkout, startWorkoutSave } from "@/app/workouts/new/workout-save";
 import { formatDatabaseDateValue, getCurrentPacificDate } from "@/lib/workout-utils";
 import { render } from "./render";
 
@@ -253,4 +253,111 @@ test("day rollover saves only checked rows, omits empty exercises, and releases 
   }]);
   assert.equal(window.localStorage.getItem(WORKOUT_DRAFT_STORAGE_KEY), null);
   await act(async () => { pending.resolve(Response.json({ id: "yesterday" })); });
+});
+
+test("saving a workout for today optimistically renders completed Home state without a saving banner", async () => {
+  const { WorkoutSaveStatus } = await import("@/app/components/workout-save-status");
+  const { WorkspaceNavigationProvider } = await import("@/app/components/workspace-navigation");
+  const pending = Promise.withResolvers<Response>();
+  globalThis.fetch = async () => pending.promise;
+
+  const todayDraft: WorkoutDraftSnapshot = {
+    title: "Lower",
+    workoutType: "Lower",
+    performedAt: today,
+    exercises: [{ name: "Squat", sets: [{ reps: "5", weightLb: "225", durationSeconds: "", usesBodyweight: false }] }],
+  };
+  const overviewWithPlan = {
+    asOfDate: today,
+    activityDays: [],
+    loggedWorkoutId: null as string | null,
+    todayPlan: plan,
+    todaySession: [{
+      id: "ex-1",
+      name: "Squat",
+      plannedSets: 3,
+      lastPerformedLabel: "Dec 12",
+      lastWeight: 220,
+      lastReps: 5,
+      suggestedTopSet: { weight: 225, reps: 5, confidence: "high" as const },
+    }],
+  };
+
+  const mounted = await render(
+    <WorkspaceNavigationProvider variant="training">
+      <WorkoutSaveStatus account={user.id} />
+      <DashboardOverviewView
+        userId={user.id}
+        overview={overviewWithPlan}
+        todayPlan={plan}
+        greetingName="Ben"
+        weightUnit="LB"
+        onNavigateToView={() => {}}
+      />
+    </WorkspaceNavigationProvider>,
+  );
+
+  try {
+    await act(async () => {
+      startWorkoutSave(
+        user.id,
+        {
+          workoutId: null,
+          editorHref: "/workouts/new",
+          draft: todayDraft,
+          weightUnit: "LB",
+          allowRestDayOverride: false,
+          ownedDraft: null,
+        },
+        {
+          title: todayDraft.title,
+          workoutType: todayDraft.workoutType,
+          performedAt: todayDraft.performedAt,
+          weightUnit: "LB",
+          exercises: [{ name: "Squat", sets: [{ reps: 5, weightLb: "225", durationSeconds: null }] }],
+        },
+        () => {},
+      );
+    });
+
+    // No "Saving workout…" top banner while in flight.
+    assert.equal(mounted.container.querySelector('[aria-label="Workout save"]'), null);
+    assert.doesNotMatch(mounted.container.textContent ?? "", /Saving workout/);
+
+    // Home optimistically shows completed downstream state.
+    assert.match(mounted.container.textContent ?? "", /Your training is logged for today\./);
+    const pendingButton = mounted.findByText("button", "Open workout");
+    assert.ok(pendingButton);
+    assert.equal(pendingButton.getAttribute("data-completed"), "true");
+    assert.match(mounted.container.textContent ?? "", /Planned · 3 sets/);
+    assert.doesNotMatch(mounted.container.textContent ?? "", /Top set/);
+
+    // Server resolves before RSC refresh updates overview.loggedWorkoutId: transitions to live link.
+    await act(async () => {
+      pending.resolve(Response.json({ id: "saved-today" }));
+    });
+    const openLink = mounted.findByText("a", "Open workout");
+    assert.ok(openLink);
+    assert.equal(openLink.getAttribute("href"), "/workouts/saved-today?from=dashboard");
+    assert.equal(openLink.getAttribute("data-completed"), "true");
+
+    // Once server overview catches up, notice clears cleanly.
+    await mounted.rerender(
+      <WorkspaceNavigationProvider variant="training">
+        <WorkoutSaveStatus account={user.id} />
+        <DashboardOverviewView
+          userId={user.id}
+          overview={{ ...overviewWithPlan, loggedWorkoutId: "saved-today" }}
+          todayPlan={plan}
+          greetingName="Ben"
+          weightUnit="LB"
+          onNavigateToView={() => {}}
+        />
+      </WorkspaceNavigationProvider>,
+    );
+    clearSavedWorkoutNotice(user.id, "saved-today");
+    assert.equal(mounted.findByText("a", "Open workout")?.getAttribute("href"), "/workouts/saved-today?from=dashboard");
+  } finally {
+    mounted.unmount();
+  }
 });

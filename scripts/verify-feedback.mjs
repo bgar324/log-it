@@ -88,7 +88,8 @@ export async function verifyFeedback(page, { origin, sessionToken, workoutId, ar
     }
     mode = "hold";
     await page.click('button[aria-label="Save changes"]');
-    await page.waitForFunction(() => !location.pathname.endsWith("/edit") && document.querySelector('[aria-label="Workout save"] [role="status"]'));
+    await page.waitForFunction(() => !location.pathname.endsWith("/edit"));
+    assert.equal(await page.$('[aria-label="Workout save"] [role="status"]'), null);
     await assertNoToast();
     await awaitPending();
     mode = "fail";
@@ -107,7 +108,8 @@ export async function verifyFeedback(page, { origin, sessionToken, workoutId, ar
       await page.waitForSelector("[data-exercise-choice]", { hidden: true });
     }
     await page.click('button[aria-label="Save changes"]');
-    await page.waitForFunction(() => !location.pathname.endsWith("/edit") && document.querySelector('[aria-label="Workout save"] [role="status"]'));
+    await page.waitForFunction(() => !location.pathname.endsWith("/edit"));
+    assert.equal(await page.$('[aria-label="Workout save"] [role="status"]'), null);
     await awaitPending();
     mode = "fail";
     await respond(pending, 200, { id: workoutId, personalRecords: [{ name: "Verification bench press", e1rmLb: 225 }] });

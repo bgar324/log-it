@@ -657,7 +657,7 @@ select:not([multiple]) {
   padding-right: 3.25rem;
 }
 
-/* Canon icon action: a 2.75rem circle, same tap floor as every other button. */
+/* Canon icon action: a 2.75rem tap target, same floor as every other button. */
 .password-toggle {
   position: absolute;
   right: 0.2rem;
@@ -674,15 +674,12 @@ select:not([multiple]) {
   height: 2.75rem;
   padding: 0;
   cursor: pointer;
+  transition: color 140ms ease;
 }
 
-/*
- * A tint, not an opaque fill: the circle is taller than the field, so an opaque
- * background would paint over the input's border.
- */
 .password-toggle:hover {
   color: var(--text);
-  background: color-mix(in srgb, var(--text) 8%, transparent);
+  background: transparent;
 }
 
 .password-toggle:focus-visible {

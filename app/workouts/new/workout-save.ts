@@ -19,7 +19,7 @@ type SaveRequest = {
 };
 
 type SaveState = { request: SaveRequest } & (
-  { status: "saving" } | { status: "failed"; message: string }
+  { status: "saving" } | { status: "saved"; workoutId: string } | { status: "failed"; message: string }
 );
 
 type Payload = Parameters<typeof submitWorkoutLoggerPayload>[0]["payload"];
@@ -71,7 +71,7 @@ function setSave(account: string, state: SaveState | null) {
   saves.set(account, state);
   try {
     const storage = account.endsWith(":rollover") ? window.localStorage : window.sessionStorage;
-    if (state) storage.setItem(storageKey(account), JSON.stringify(state.request));
+    if (state && state.status !== "saved") storage.setItem(storageKey(account), JSON.stringify(state.request));
     else storage.removeItem(storageKey(account));
   } catch { /* Keep the request in memory if browser storage is unavailable. */ }
   for (const listener of listeners) listener();
@@ -88,6 +88,11 @@ export function isWorkoutSaveEditor(save: SaveState, pathname: string) {
 export function discardFailedWorkoutSave(account: string, workoutId: string | null) {
   const save = readSave(account);
   if (save?.status === "failed" && save.request.workoutId === workoutId) setSave(account, null);
+}
+
+export function clearSavedWorkoutNotice(account: string, workoutId: string) {
+  const save = readSave(account);
+  if (save?.status === "saved" && save.workoutId === workoutId) setSave(account, null);
 }
 
 export function workoutSaveReviewData(save: SaveState, unit: WeightUnit): WorkoutDraftSnapshot {
@@ -114,9 +119,13 @@ async function findSavedCopy(account: string, request: SaveRequest) {
   return null;
 }
 
-function finish(account: string, request: SaveRequest, refresh: () => void) {
+function finish(account: string, request: SaveRequest, refresh: () => void, workoutId: string | null = null) {
   if (request.workoutId === null && request.ownedDraft !== null) clearStoredWorkoutDraft(request.ownedDraft);
-  setSave(account, null);
+  if (request.workoutId === null && workoutId && !account.endsWith(":rollover")) {
+    setSave(account, { status: "saved", request, workoutId });
+  } else {
+    setSave(account, null);
+  }
   refresh();
 }
 
@@ -127,7 +136,7 @@ async function send(account: string, request: SaveRequest, payload: Payload, ref
     payload, account,
   }).catch(() => null);
   if (result?.response.ok) {
-    finish(slot, request, refresh);
+    finish(slot, request, refresh, typeof result.data.id === "string" ? result.data.id : null);
     posthog.capture(isEditMode ? "workout_updated" : "workout_created", {
       exercise_count: request.draft.exercises.length,
       set_count: request.draft.exercises.reduce((total, exercise) => total + exercise.sets.length, 0),
@@ -142,7 +151,7 @@ async function send(account: string, request: SaveRequest, payload: Payload, ref
     const workoutId = await findSavedCopy(account, request);
     if (workoutId) {
       invalidateWorkoutDetails(workoutId);
-      finish(slot, request, refresh);
+      finish(slot, request, refresh, workoutId);
       return;
     }
   }
@@ -152,7 +161,7 @@ async function send(account: string, request: SaveRequest, payload: Payload, ref
 export function startWorkoutSave(account: string, request: SaveRequest, payload: Payload, refresh: () => void, rollover = false) {
   const slot = rollover ? `${account}:rollover` : account;
   const current = readSave(slot);
-  if (current?.status === "saving" || (current && current.request.workoutId !== request.workoutId)) return false;
+  if (current?.status === "saving" || (current?.status === "failed" && current.request.workoutId !== request.workoutId)) return false;
   setSave(slot, { status: "saving", request });
   void send(account, request, payload, refresh, slot);
   return true;
@@ -176,7 +185,8 @@ export function retryWorkoutSave(account: string, refresh: () => void, rollover 
 
 export function rollOverWorkout(account: string, today: string, refresh: () => void) {
   const raw = readStoredWorkoutDraft();
-  if (!raw || readSave(account)?.request.ownedDraft === raw) return;
+  const current = readSave(account);
+  if (!raw || (current?.status !== "saved" && current?.request.ownedDraft === raw)) return;
   let value: unknown;
   try { value = JSON.parse(raw); } catch { return; }
   if (!value || typeof value !== "object" || !("account" in value) || value.account !== account ||

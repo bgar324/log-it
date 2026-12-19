@@ -446,7 +446,7 @@ export function DashboardWorkoutsView({
                   }}
                 >
                   {label}
-                  {hasWorkouts ? <span aria-hidden="true" className="absolute bottom-1.5 size-1 rounded-full bg-current" /> : null}
+                  {hasWorkouts ? <span aria-hidden="true" className="absolute bottom-1.5 left-1/2 size-1 -translate-x-1/2 rounded-full bg-current" /> : null}
                 </button>
               );
             })}
