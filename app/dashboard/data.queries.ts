@@ -1,4 +1,4 @@
-import { workoutDetailSelect } from "@/app/workspace/details/workspace-workout-detail.data";
+import { workoutDetailSelect } from "@/lib/workouts/workout-detail";
 import { Prisma } from "@prisma/client";
 import { requireSessionUser } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";

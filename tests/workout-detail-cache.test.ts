@@ -6,7 +6,7 @@ import {
   seedWorkoutDetails,
   workoutDetailGeneration,
 } from "../app/dashboard/workout-detail-cache";
-import type { WorkspaceWorkoutDetailProjection } from "../app/workspace/details/workspace-workout-detail.data";
+import type { WorkspaceWorkoutDetailProjection } from "../lib/workouts/workout-detail";
 
 const detail: WorkspaceWorkoutDetailProjection = {
   id: "workout-1",

@@ -1,4 +1,4 @@
-import type { WorkspaceWorkoutDetailProjection } from "@/app/workspace/details/workspace-workout-detail.data";
+import type { WorkspaceWorkoutDetailProjection } from "@/lib/workouts/workout-detail";
 import { userMessage } from "../../lib/user-message";
 import type { WeightUnit } from "@/lib/weight-unit";
 

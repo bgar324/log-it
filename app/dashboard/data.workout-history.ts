@@ -1,4 +1,4 @@
-import { projectWorkoutDetail } from "@/app/workspace/details/workspace-workout-detail.data";
+import { projectWorkoutDetail } from "@/lib/workouts/workout-detail";
 import { parseDateKey } from "@/lib/workout-splits/shared";
 import { prisma } from "@/lib/prisma";
 import {

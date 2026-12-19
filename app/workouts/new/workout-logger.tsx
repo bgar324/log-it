@@ -7,12 +7,6 @@ import { ArrowRight, Check, Ellipsis, ListOrdered, Plus, RotateCcw, Save, Trash2
 import { LegacyDialog } from "@/app/components/ui/legacy-dialog";
 import { InlineFeedback } from "@/app/components/inline-feedback";
 import { actionFilled, actionIconQuiet, actionOutline } from "@/app/components/action.styles";
-import dynamic from "next/dynamic";
-import type {
-  WorkspaceLoggedWorkoutNoticeProps,
-  WorkspaceRestDayNoticeProps,
-} from "@/app/workspace/logger/workspace-logger-notices";
-import type { WorkspaceWorkoutLoggerProps } from "@/app/workspace/logger/workspace-workout-logger";
 import type { Feedback } from "@/app/components/inline-feedback";
 import posthog from "posthog-js";
 import { BackButton } from "@/app/components/back-button";
@@ -41,10 +35,7 @@ import NewWorkoutLoading from "./loading";
 import { invalidateWorkoutDetails } from "@/app/dashboard/workout-detail-cache";
 import { useWorkoutLoggerInsights } from "./_hooks/use-workout-logger-insights";
 import { styles } from "./workout-logger.styles";
-import {
-  buildWorkoutLoggerPayload,
-  submitWorkoutLoggerPayload,
-} from "./workout-logger.submit";
+import { buildWorkoutLoggerPayload } from "./workout-logger.submit";
 import { discardFailedWorkoutSave, rollOverWorkout, startWorkoutSave, useWorkoutSave, workoutSaveReviewData } from "./workout-save";
 import {
   EXERCISE_SUGGESTION_DEBOUNCE_MS,
@@ -56,18 +47,6 @@ import {
 } from "./workout-logger.utils";
 
 export type { WorkoutLoggerInitialData } from "./workout-logger.utils";
-
-const WorkspaceWorkoutLogger = dynamic<WorkspaceWorkoutLoggerProps>(
-  () => import("@/app/workspace/logger/workspace-workout-logger").then(module => module.WorkspaceWorkoutLogger),
-);
-
-const WorkspaceRestDayNotice = dynamic<WorkspaceRestDayNoticeProps>(
-  () => import("@/app/workspace/logger/workspace-logger-notices").then(module => module.WorkspaceRestDayNotice),
-);
-
-const WorkspaceLoggedWorkoutNotice = dynamic<WorkspaceLoggedWorkoutNoticeProps>(
-  () => import("@/app/workspace/logger/workspace-logger-notices").then(module => module.WorkspaceLoggedWorkoutNotice),
-);
 
 type WorkoutLoggerMode = "create" | "edit";
 
@@ -90,7 +69,6 @@ type WorkoutLoggerProps = {
   returnHref?: string;
   analyticsUser: PostHogUser;
   benEnabled: boolean;
-  workspaceEnabled?: boolean;
 };
 
 export function WorkoutLogger({
@@ -110,7 +88,6 @@ export function WorkoutLogger({
   returnHref: suppliedReturnHref,
   analyticsUser,
   benEnabled,
-  workspaceEnabled = false,
   followToday = false,
 }: WorkoutLoggerProps) {
   const isEditMode = mode === "edit" && Boolean(workoutId);
@@ -136,7 +113,7 @@ export function WorkoutLogger({
   const [acceptedRecoveryDate, setAcceptedRecoveryDate] = useState<string | null>(null);
   const [conflictSnapshot, setConflictSnapshot] = useState<WorkoutDraftSnapshot | null>(null);
   const [requestedToday, setRequestedToday] = useState<string | null>(null);
-  const backgroundSave = useWorkoutSave(workspaceEnabled ? undefined : analyticsUser.id);
+  const backgroundSave = useWorkoutSave(analyticsUser.id);
   const workoutKey = isEditMode ? (workoutId ?? null) : null;
   const failedSave = backgroundSave?.status === "failed" && backgroundSave.request.workoutId === workoutKey ? backgroundSave : null;
   const editorSeed = useMemo(() => failedSave && isEditMode ? workoutSaveReviewData(failedSave, weightUnit) : initialData, [failedSave, initialData, isEditMode, weightUnit]);
@@ -155,8 +132,8 @@ export function WorkoutLogger({
     isEditMode,
     editKey: isEditMode && revision ? `${workoutId}:${revision}` : undefined,
     weightUnit,
-    account: workspaceEnabled ? undefined : analyticsUser.id,
-    beforeRestore: !workspaceEnabled && followToday ? () => rollOverWorkout(analyticsUser.id, todayDateKey, router.refresh) : undefined,
+    account: analyticsUser.id,
+    beforeRestore: followToday ? () => rollOverWorkout(analyticsUser.id, todayDateKey, router.refresh) : undefined,
   });
   const recoverySnapshot = conflictSnapshot ?? (!isEditMode && !draft.hasUnsavedEdits && acceptedRecoveryDate !== draft.performedAt ? draft.recoveredSnapshot : null);
   const recovery = useWorkoutDraftStatus(recoverySnapshot, weightUnit, analyticsUser.id);
@@ -211,7 +188,7 @@ export function WorkoutLogger({
     userId: analyticsUser.id,
     weightUnit,
     exercises: draft.exercises,
-    requestedExerciseIds: !draft.isRecoveryReady || requiresFreshSeed ? [] : workspaceEnabled ? undefined : draft.exercises
+    requestedExerciseIds: !draft.isRecoveryReady || requiresFreshSeed ? [] : draft.exercises
       .slice(exerciseFocus.focusedIndex, exerciseFocus.focusedIndex + 2)
       .map((exercise) => exercise.id),
     performedAt: draft.performedAt,
@@ -221,8 +198,8 @@ export function WorkoutLogger({
   });
 
   useEffect(() => {
-    if (!workspaceEnabled) clearAll();
-  }, [clearAll, exerciseFocus.focusedId, workspaceEnabled]);
+    clearAll();
+  }, [clearAll, exerciseFocus.focusedId]);
 
 
   // Only guard edits if the browser couldn't store a recoverable copy.
@@ -258,17 +235,7 @@ export function WorkoutLogger({
   }
 
   if (isRestDay && !hasRestDayOverride && !failedSave?.request.allowRestDayOverride &&
-    (!draft.hasRecoveredDraft || (!workspaceEnabled && draft.performedAt === initialData?.performedAt))) {
-    if (workspaceEnabled) {
-      return (
-        <WorkspaceRestDayNotice
-          benEnabled={benEnabled}
-          backHref={returnHref}
-          onLogUnscheduledWorkout={() => setHasRestDayOverride(true)}
-        />
-      );
-    }
-
+    (!draft.hasRecoveredDraft || draft.performedAt === initialData?.performedAt)) {
     return (
       <main className={styles.loggerShell}>
         <section className={styles.loggerStage}>
@@ -305,20 +272,6 @@ export function WorkoutLogger({
   if (loggedWorkoutId && !draft.hasRecoveredDraft && !isLoggedNoticeDismissed && !startAnotherWorkout) {
     const loggedLabel = loggedWorkoutType.trim() || "This workout";
     const loggedDate = formatWorkoutLoggerDateLabel(draft.performedAt);
-
-    if (workspaceEnabled) {
-      return (
-        <WorkspaceLoggedWorkoutNotice
-          benEnabled={benEnabled}
-          backHref={returnHref}
-          loggedWorkoutId={loggedWorkoutId}
-          loggedLabel={loggedLabel}
-          loggedDateLabel={loggedDate}
-          canLogAnotherWorkoutType={canLogAnotherWorkoutType}
-          onLogAnotherWorkout={() => setIsLoggedNoticeDismissed(true)}
-        />
-      );
-    }
 
     return (
       <main className={styles.loggerShell}>
@@ -409,7 +362,7 @@ export function WorkoutLogger({
   // silently re-dated. Discarding is a deliberate action, and it returns the
   // logger to whatever the server seeded for the selected date.
   function discardUnsavedChanges() {
-    if (!workspaceEnabled) discardFailedWorkoutSave(analyticsUser.id, workoutKey);
+    discardFailedWorkoutSave(analyticsUser.id, workoutKey);
     clearAll();
     clearAllExerciseInsights();
     draft.discardDraft();
@@ -454,7 +407,7 @@ export function WorkoutLogger({
       workoutType: draft.workoutType,
       performedAt: draft.performedAt,
       weightUnit,
-      requireWorkoutType: workspaceEnabled && isEditMode && workoutTypeOptions.length > 0,
+      requireWorkoutType: false,
     });
 
     if ("error" in payload) {
@@ -462,81 +415,17 @@ export function WorkoutLogger({
       return;
     }
 
-    if (!workspaceEnabled) {
-      const started = startWorkoutSave(analyticsUser.id, {
-        workoutId: workoutKey,
-        editorHref: window.location.pathname + window.location.search,
-        draft: createWorkoutDraftSnapshot(draft.title, draft.workoutType, draft.performedAt, draft.exercises),
-        weightUnit,
-        allowRestDayOverride: hasRestDayOverride || Boolean(failedSave?.request.allowRestDayOverride),
-        ownedDraft: isEditMode ? null : draft.getOwnedDraft(),
-      }, payload.value, router.refresh);
-      if (!started) return;
-      if (isEditMode) draft.markSaved();
-      router.replace(returnHref);
-      return;
-    }
-
-    if (!hasSaveConflict) setSaveFeedback(null);
-    setIsSaving(true);
-    const controller = new AbortController();
-    saveControllerRef.current = controller;
-
-    try {
-      const { response, data } = await submitWorkoutLoggerPayload({
-        allowRestDayOverride: hasRestDayOverride,
-        isEditMode,
-        workoutId,
-        payload: payload.value,
-        signal: controller.signal,
-      });
-      if (controller.signal.aborted) return;
-
-      if (!response.ok) {
-        const message =
-          data.error ??
-          (isEditMode ? "Unable to update workout." : "Unable to save workout.");
-
-        // Reconcile a rejected create before calling it unfinished: the server
-        // may already hold these exact sets after a lost save acknowledgement.
-        setHasSaveConflict(!isEditMode && response.status === 409);
-        if (!isEditMode && response.status === 409) {
-          recovery.retry();
-          setConflictSnapshot(createWorkoutDraftSnapshot(draft.title, draft.workoutType, draft.performedAt, draft.exercises));
-        }
-        setSaveFeedback({ tone: "error", message });
-        return;
-      }
-
-      draft.markSaved();
-
-      const resolvedWorkoutId = data.id ?? workoutId;
-      posthog.capture(isEditMode ? "workout_updated" : "workout_created", {
-        exercise_count: draft.exercises.length,
-        set_count: draft.exercises.reduce(
-          (total, exercise) => total + exercise.sets.length,
-          0,
-        ),
-        personal_record_count: data.personalRecords?.length ?? 0,
-        used_rest_day_override: hasRestDayOverride,
-      });
-
-      if (isEditMode && resolvedWorkoutId) {
-        router.replace(returnHref);
-      } else {
-        router.push(returnHref);
-      }
-      router.refresh();
-    } catch {
-      if (controller.signal.aborted) return;
-      setSaveFeedback({
-        tone: "error",
-        message: isEditMode ? "Unable to update workout. Try saving again." : "Unable to save workout. Try saving again.",
-      });
-    } finally {
-      saveControllerRef.current = null;
-      setIsSaving(false);
-    }
+    const started = startWorkoutSave(analyticsUser.id, {
+      workoutId: workoutKey,
+      editorHref: window.location.pathname + window.location.search,
+      draft: createWorkoutDraftSnapshot(draft.title, draft.workoutType, draft.performedAt, draft.exercises),
+      weightUnit,
+      allowRestDayOverride: hasRestDayOverride || Boolean(failedSave?.request.allowRestDayOverride),
+      ownedDraft: isEditMode ? null : draft.getOwnedDraft(),
+    }, payload.value, router.refresh);
+    if (!started) return;
+    if (isEditMode) draft.markSaved();
+    router.replace(returnHref);
   }
 
   const backHref = returnHref;
@@ -568,66 +457,6 @@ export function WorkoutLogger({
     onUpdateSet: (setId, field, value) => draft.updateSet(exercise.id, setId, field, value),
   }));
 
-
-  if (workspaceEnabled) {
-    const exerciseCount = draft.exercises.length;
-    const setCount = draft.exercises.reduce(
-      (total, exercise) => total + exercise.sets.length,
-      0,
-    );
-    const countSentence = `${exerciseCount} ${
-      exerciseCount === 1 ? "exercise" : "exercises"
-    } and ${setCount} ${setCount === 1 ? "set" : "sets"}`;
-    // The document's heading is the workout, not the action: the title the
-    // user gave it, else the type being trained, else the day itself.
-    const heading =
-      draft.title.trim() ||
-      (workoutTypeLabel
-        ? `${workoutTypeLabel} workout`
-        : isEditMode
-          ? "Workout"
-          : "Today's workout");
-    const contextSentence = isEditMode
-      ? `Saved for ${dateMeta}${
-          workoutTypeLabel ? ` as ${workoutTypeLabel}` : ""
-        }. ${countSentence}.`
-      : `Logging ${dateMeta}${
-          workoutTypeLabel ? ` from your ${workoutTypeLabel} day` : ""
-        }. ${countSentence} so far.`;
-
-    return (
-      <WorkspaceWorkoutLogger
-        saveFeedback={saveFeedback}
-        onDiscardSaveConflict={hasSaveConflict ? () => { handleDiscardDraft(); router.refresh(); } : undefined}
-        benEnabled={benEnabled}
-        backHref={backHref}
-        heading={heading}
-        contextSentence={contextSentence}
-        submitLabel={submitLabel}
-        isSaving={isSaving}
-        // A new workout autosaves its draft, so only edit mode can lose work
-        // by leaving: nothing there is stored until the save succeeds.
-        hasUnsavedChanges={isEditMode && draft.hasUnsavedEdits}
-        onDiscardChanges={discardUnsavedChanges}
-        exercises={exerciseEntries}
-        details={{
-          title: draft.title,
-          performedAt: draft.performedAt,
-          workoutType: draft.workoutType,
-          workoutTypeOptions,
-          showEditFields: isEditMode,
-          onTitleChange: draft.setTitle,
-          onPerformedAtChange: draft.setPerformedAt,
-          onWorkoutTypeChange: draft.setWorkoutType,
-        }}
-        onSubmit={handleSubmit}
-        onAddExercise={draft.addExercise}
-        onReorderExercises={draft.reorderExercisesById}
-        onResetFromSplit={hasSplitReset ? handleResetFromSplit : undefined}
-        onDiscardDraft={isEditMode ? undefined : handleDiscardDraft}
-      />
-    );
-  }
 
   const current = exerciseEntries[exerciseFocus.focusedIndex];
   const next = exerciseEntries[exerciseFocus.focusedIndex + 1];

@@ -3,12 +3,7 @@
 import { AppTabBar } from "@/app/_legacy/components/app-nav";
 import { navStyles } from "@/app/_legacy/components/app-nav.styles";
 import { BackButton } from "@/app/_legacy/components/back-button";
-import {
-  useWorkspaceBenEnabled,
-  useWorkspaceDesign,
-} from "@/app/components/workspace-design-context";
-import { WorkspaceFrame } from "@/app/components/workspace-frame";
-import { WorkspaceExerciseDetailSkeleton } from "@/app/workspace/details/workspace-detail-skeletons";
+import { useWorkspaceBenEnabled } from "@/app/components/workspace-design-context";
 import { styles } from "@/app/_legacy/exercises/[exerciseKey]/exercise-detail.styles";
 
 function SkeletonBlock({
@@ -36,25 +31,8 @@ function SessionRowSkeleton() {
   );
 }
 
-// The fallback has to draw the same chrome the page draws, or the frame the
-// user is looking at disappears for the length of the fetch. Which chrome that
-// is depends on the design flag, so the fallback reads it too — otherwise the
-// legacy tab bar flashes into the workspace on every detail navigation.
 export default function ExerciseDetailLoading() {
-  const workspaceDesign = useWorkspaceDesign();
   const benEnabled = useWorkspaceBenEnabled();
-
-  if (workspaceDesign) {
-    return (
-      <WorkspaceFrame
-        activeView="progress"
-        benEnabled={benEnabled}
-        backHref="/dashboard?view=progress"
-      >
-        <WorkspaceExerciseDetailSkeleton />
-      </WorkspaceFrame>
-    );
-  }
 
   return (
     <main className={styles.shell}>

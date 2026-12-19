@@ -2,7 +2,6 @@
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 @import "swiper/css";
-@import "./components/workspace-theme.css";
 @import "./components/interaction.css";
 @import "./components/training-theme.css";
 

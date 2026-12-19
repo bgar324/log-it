@@ -1,6 +1,4 @@
-import { notFound, redirect } from "next/navigation";
-import { isIonicEnabled } from "@/lib/ionic-feature-flag";
-import { isWorkspaceEnabled } from "@/lib/workspace-feature-flag";
+import { notFound } from "next/navigation";
 import { WorkoutLogger } from "@/app/workouts/new/workout-logger";
 import type { WorkoutLoggerInitialData } from "@/app/workouts/new/workout-logger.utils";
 import { requireSessionUser } from "@/lib/auth";
@@ -59,7 +57,6 @@ export default async function EditWorkoutPage({
   // screen. Other entry points retain their workout-detail return destination.
   const workoutReturn = resolveWorkoutReturn(await searchParams);
   const user = await requireSessionUser();
-  if (await isIonicEnabled(user)) redirect(`/ionic/workouts/${encodeURIComponent(workoutId)}/edit`);
 
   const [workout, split, benEnabled] = await Promise.all([
     prisma.workoutLog.findFirst({
@@ -128,8 +125,6 @@ export default async function EditWorkoutPage({
       })),
     })),
   };
-  const workspaceEnabled = isWorkspaceEnabled(user);
-
   return (
     <WorkoutLogger
       key={`${user.id}:${workout.id}`}
@@ -142,8 +137,7 @@ export default async function EditWorkoutPage({
       bodyWeightDisplay={bodyWeightDisplay}
       analyticsUser={user}
       benEnabled={benEnabled}
-      workspaceEnabled={workspaceEnabled}
-      returnHref={!workspaceEnabled && workoutReturn.query.startsWith("?from=workouts")
+      returnHref={workoutReturn.query.startsWith("?from=workouts")
         ? workoutReturn.href
         : `/workouts/${workout.id}${workoutReturn.query}`}
     />

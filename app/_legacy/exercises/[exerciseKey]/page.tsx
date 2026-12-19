@@ -1,15 +1,9 @@
-import { redirect } from "next/navigation";
 import { requireSessionUser } from "@/lib/auth";
-import { isIonicEnabled } from "@/lib/ionic-feature-flag";
-import { isWorkspaceEnabled } from "@/lib/workspace-feature-flag";
 import { AppShell } from "@/app/_legacy/components/app-nav";
 import { appNavUserFromSession } from "@/app/_legacy/components/app-nav.user";
 import { navStyles } from "@/app/_legacy/components/app-nav.styles";
 import { isBenFeatureEnabled } from "@/lib/posthog-feature-flags";
 import { BackButton } from "@/app/_legacy/components/back-button";
-import { WorkspaceFrame } from "@/app/components/workspace-frame";
-import { WorkspaceExerciseDetail } from "@/app/workspace/details/workspace-exercise-detail";
-import { toWorkspaceExerciseDetail } from "@/app/workspace/details/workspace-exercise-detail.data";
 import { ExerciseDetailChart } from "@/app/_legacy/exercises/[exerciseKey]/exercise-detail-chart";
 import { loadExerciseDetailPageData } from "@/app/exercises/[exerciseKey]/exercise-detail.data";
 import { SessionBreakdownList } from "@/app/_legacy/exercises/[exerciseKey]/session-breakdown-list";
@@ -23,25 +17,9 @@ export default async function ExerciseDetailPage({
   params: ExerciseDetailParams;
 }) {
   const { exerciseKey: rawExerciseKey } = await params;
-  const user = await requireSessionUser();
-  if (await isIonicEnabled(user)) redirect(`/ionic/exercises/${encodeURIComponent(rawExerciseKey)}`);
+  await requireSessionUser();
   const data = await loadExerciseDetailPageData(rawExerciseKey);
-  const workspaceEnabled = isWorkspaceEnabled(data.user);
   const benEnabled = await isBenFeatureEnabled(data.user);
-
-  // The workspace design owns the whole authenticated frame, so it returns
-  // before the legacy screen is built rather than being swapped inside it.
-  if (workspaceEnabled) {
-    return (
-      <WorkspaceFrame
-        activeView="progress"
-        benEnabled={benEnabled}
-        backHref="/dashboard?view=progress"
-      >
-        <WorkspaceExerciseDetail detail={toWorkspaceExerciseDetail(data)} />
-      </WorkspaceFrame>
-    );
-  }
 
   const screen = (
     <main className={styles.shell}>

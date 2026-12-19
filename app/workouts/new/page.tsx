@@ -1,6 +1,3 @@
-import { redirect } from "next/navigation";
-import { isIonicEnabled } from "@/lib/ionic-feature-flag";
-import { isWorkspaceEnabled } from "@/lib/workspace-feature-flag";
 import { WorkoutLogger } from "./workout-logger";
 import { requireSessionUser } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
@@ -32,12 +29,6 @@ export default async function NewWorkoutPage({
     searchParams,
     requireSessionUser(),
   ]);
-  if (await isIonicEnabled(user)) {
-    const query = new URLSearchParams();
-    if (params.date) query.set("date", params.date);
-    if (params.from) query.set("from", normalizeDashboardView(params.from));
-    redirect(`/ionic/workouts/new${query.size ? `?${query}` : ""}`);
-  }
   const explicitDate = parseDateKey(params.date ?? "");
   const selectedDate = explicitDate ?? getCurrentPacificDate();
   const splitSeedPromise = getWorkoutLoggerInitialDataForDate(user.id, selectedDate);
@@ -80,13 +71,8 @@ export default async function NewWorkoutPage({
     : plannedInitialData ?? { title: "Gym session", workoutType: "", performedAt: formatDatabaseDateValue(selectedDate), exercises: [] };
 
   // Return to the originating view, with Home as the default task exit.
-  const workspaceEnabled = isWorkspaceEnabled(user);
   const returnView = normalizeDashboardView(params.from);
-  const returnHref = toViewHref(
-    workspaceEnabled && returnView === "nutrition" && benEnabled
-      ? "dashboard"
-      : returnView,
-  );
+  const returnHref = toViewHref(returnView);
 
   return (
     <WorkoutLogger
@@ -99,10 +85,8 @@ export default async function NewWorkoutPage({
       loggedWorkoutId={loggedWorkout?.id ?? null}
       loggedWorkoutType={hasSplit ? splitSeed.day.workoutType : ""}
       canLogAnotherWorkoutType={hasSplit}
-      startAnotherWorkout={workspaceEnabled && params.another === "1" && hasSplit && Boolean(loggedWorkout)}
       analyticsUser={user}
       benEnabled={benEnabled}
-      workspaceEnabled={workspaceEnabled}
       returnHref={returnHref}
     />
   );

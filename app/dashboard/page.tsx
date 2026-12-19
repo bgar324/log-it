@@ -1,6 +1,4 @@
 import { redirect } from "next/navigation";
-import { isIonicEnabled } from "@/lib/ionic-feature-flag";
-import { isWorkspaceEnabled } from "@/lib/workspace-feature-flag";
 import { requireSessionUser } from "@/lib/auth";
 import { isBenFeatureEnabled } from "@/lib/posthog-feature-flags";
 import { getCurrentPacificDate } from "@/lib/workout-utils";
@@ -24,12 +22,9 @@ export default async function DashboardPage({
     requireSessionUser(),
   ]);
   const initialView = normalizeDashboardView(params.view);
-  if (await isIonicEnabled(user)) redirect(`/ionic/${initialView}`);
-  const workspaceEnabled = isWorkspaceEnabled(user);
   const benFlag = isBenFeatureEnabled(user);
-  if (workspaceEnabled && initialView === "nutrition" && await benFlag) redirect("/dashboard");
   // Retired Analysis links return Home before loading unused progress data.
-  if (!workspaceEnabled && initialView === "progress") redirect("/dashboard");
+  if (initialView === "progress") redirect("/dashboard");
   const now = getCurrentPacificDate();
   const data = createEmptyDashboardData(user, now);
   const [viewData, benEnabled] = await Promise.all([

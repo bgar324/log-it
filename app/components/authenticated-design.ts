@@ -1,6 +1,5 @@
 import { getSessionUser } from "@/lib/auth";
 import { isBenFeatureEnabled } from "@/lib/posthog-feature-flags";
-import { isWorkspaceEnabled } from "@/lib/workspace-feature-flag";
 import { loadHeaderAvatar } from "@/lib/profile-avatar-thumbnail";
 export async function loadAuthenticatedDesign() {
   // React cache shares these reads with the protected page in this request,
@@ -12,5 +11,5 @@ export async function loadAuthenticatedDesign() {
     isBenFeatureEnabled(user),
     loadHeaderAvatar(user),
   ]);
-  return { enabled: isWorkspaceEnabled(user), benEnabled, avatar, userId: user.id };
+  return { enabled: false, benEnabled, avatar, userId: user.id };
 }

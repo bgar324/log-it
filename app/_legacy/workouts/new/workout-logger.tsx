@@ -3,12 +3,6 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import dynamic from "next/dynamic";
-import type {
-  WorkspaceLoggedWorkoutNoticeProps,
-  WorkspaceRestDayNoticeProps,
-} from "@/app/workspace/logger/workspace-logger-notices";
-import type { WorkspaceWorkoutLoggerProps } from "@/app/workspace/logger/workspace-workout-logger";
 import type { Feedback } from "@/app/components/inline-feedback";
 import posthog from "posthog-js";
 import { BackButton } from "@/app/_legacy/components/back-button";
@@ -44,18 +38,6 @@ import {
 
 export type { WorkoutLoggerInitialData } from "@/app/workouts/new/workout-logger.utils";
 
-const WorkspaceWorkoutLogger = dynamic<WorkspaceWorkoutLoggerProps>(
-  () => import("@/app/workspace/logger/workspace-workout-logger").then(module => module.WorkspaceWorkoutLogger),
-);
-
-const WorkspaceRestDayNotice = dynamic<WorkspaceRestDayNoticeProps>(
-  () => import("@/app/workspace/logger/workspace-logger-notices").then(module => module.WorkspaceRestDayNotice),
-);
-
-const WorkspaceLoggedWorkoutNotice = dynamic<WorkspaceLoggedWorkoutNoticeProps>(
-  () => import("@/app/workspace/logger/workspace-logger-notices").then(module => module.WorkspaceLoggedWorkoutNotice),
-);
-
 type WorkoutLoggerMode = "create" | "edit";
 
 type WorkoutLoggerProps = {
@@ -74,7 +56,6 @@ type WorkoutLoggerProps = {
   returnHref?: string;
   analyticsUser: PostHogUser;
   benEnabled: boolean;
-  workspaceEnabled?: boolean;
 };
 
 export function WorkoutLogger({
@@ -93,7 +74,6 @@ export function WorkoutLogger({
   returnHref = "/dashboard",
   analyticsUser,
   benEnabled,
-  workspaceEnabled = false,
 }: WorkoutLoggerProps) {
   const isEditMode = mode === "edit" && Boolean(workoutId);
   const router = useRouter();
@@ -149,16 +129,6 @@ export function WorkoutLogger({
       splitTemplateData?.exercises.length !== 0);
 
   if (isRestDay && !draft.hasRecoveredDraft && !hasRestDayOverride) {
-    if (workspaceEnabled) {
-      return (
-        <WorkspaceRestDayNotice
-          benEnabled={benEnabled}
-          backHref={returnHref}
-          onLogUnscheduledWorkout={() => setHasRestDayOverride(true)}
-        />
-      );
-    }
-
     return (
       <main className={styles.loggerShell}>
         <section className={styles.loggerStage}>
@@ -211,20 +181,6 @@ export function WorkoutLogger({
   if (loggedWorkoutId && !draft.hasRecoveredDraft && !isLoggedNoticeDismissed && !startAnotherWorkout) {
     const loggedLabel = loggedWorkoutType.trim() || "This workout";
     const loggedDate = formatWorkoutLoggerDateLabel(draft.performedAt);
-
-    if (workspaceEnabled) {
-      return (
-        <WorkspaceLoggedWorkoutNotice
-          benEnabled={benEnabled}
-          backHref={returnHref}
-          loggedWorkoutId={loggedWorkoutId}
-          loggedLabel={loggedLabel}
-          loggedDateLabel={loggedDate}
-          canLogAnotherWorkoutType={canLogAnotherWorkoutType}
-          onLogAnotherWorkout={() => setIsLoggedNoticeDismissed(true)}
-        />
-      );
-    }
 
     return (
       <main className={styles.loggerShell}>
@@ -400,7 +356,7 @@ export function WorkoutLogger({
       if (isEditMode && resolvedWorkoutId) {
         router.replace(`/workouts/${resolvedWorkoutId}`);
       } else {
-        router.push(workspaceEnabled ? returnHref : "/workouts");
+        router.push("/workouts");
       }
       router.refresh();
     } catch {
@@ -455,74 +411,6 @@ export function WorkoutLogger({
     onRemoveSet: setId => draft.removeSet(exercise.id, setId),
     onUpdateSet: (setId, field, value) => draft.updateSet(exercise.id, setId, field, value),
   }));
-
-  if (workspaceEnabled) {
-    const exerciseCount = draft.exercises.length;
-    const setCount = draft.exercises.reduce(
-      (total, exercise) => total + exercise.sets.length,
-      0,
-    );
-    const countSentence = `${exerciseCount} ${
-      exerciseCount === 1 ? "exercise" : "exercises"
-    } and ${setCount} ${setCount === 1 ? "set" : "sets"}`;
-    // The document's heading is the workout, not the action: the title the
-    // user gave it, else the type being trained, else the day itself.
-    const heading =
-      draft.title.trim() ||
-      (workoutTypeLabel
-        ? `${workoutTypeLabel} workout`
-        : isEditMode
-          ? "Workout"
-          : "Today's workout");
-    const contextSentence = isEditMode
-      ? `Saved for ${dateMeta}${
-          workoutTypeLabel ? ` as ${workoutTypeLabel}` : ""
-        }. ${countSentence}.`
-      : `Logging ${dateMeta}${
-          workoutTypeLabel ? ` from your ${workoutTypeLabel} day` : ""
-        }. ${countSentence} so far.`;
-
-    return (
-      <WorkspaceWorkoutLogger
-        saveFeedback={saveFeedback}
-        onDiscardSaveConflict={hasSaveConflict ? () => { handleDiscardDraft(); router.refresh(); } : undefined}
-        benEnabled={benEnabled}
-        backHref={backHref}
-        heading={heading}
-        contextSentence={contextSentence}
-        submitLabel={submitLabel}
-        isSaving={isSaving}
-        // A new workout autosaves its draft, so only edit mode can lose work
-        // by leaving: nothing there is stored until the save succeeds.
-        hasUnsavedChanges={isEditMode && draft.hasUnsavedEdits}
-        onDiscardChanges={discardUnsavedChanges}
-        exercises={exerciseEntries}
-        details={{
-          title: draft.title,
-          performedAt: draft.performedAt,
-          workoutType: draft.workoutType,
-          workoutTypeOptions,
-          showEditFields: isEditMode,
-          onTitleChange: draft.setTitle,
-          onPerformedAtChange: draft.setPerformedAt,
-          onWorkoutTypeChange: draft.setWorkoutType,
-        }}
-        onSubmit={handleSubmit}
-        onAddExercise={draft.addExercise}
-        onReorderExercises={draft.reorderExercisesById}
-        onResetFromSplit={hasSplitReset ? handleResetFromSplit : undefined}
-        onDiscardDraft={isEditMode ? undefined : handleDiscardDraft}
-        staleDraft={
-          isDraftDateStale
-            ? {
-                dateLabel: dateMeta,
-                onMoveToToday: () => draft.setPerformedAt(todayDateKey),
-              }
-            : undefined
-        }
-      />
-    );
-  }
 
   return (
     <main className={styles.loggerShell} aria-busy={isSaving}>

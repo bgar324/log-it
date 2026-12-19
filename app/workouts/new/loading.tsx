@@ -1,23 +1,14 @@
 "use client";
 
-import {
-  useWorkspaceBenEnabled,
-  useWorkspaceDesign,
-} from "@/app/components/workspace-design-context";
-import { WorkspaceLoggerSkeleton } from "@/app/workspace/logger/workspace-logger-skeleton";
+import { useWorkspaceBenEnabled } from "@/app/components/workspace-design-context";
 import { styles } from "./workout-logger.styles";
 
 const skeleton = "block motion-skeleton";
 const skeletonFill = { background: "color-mix(in srgb, var(--text) 10%, transparent)" };
 
 export default function NewWorkoutLoading(_props: { editMode?: boolean } = {}) {
-  const isWorkspaceDesign = useWorkspaceDesign();
   const benEnabled = useWorkspaceBenEnabled();
   const setRow = benEnabled ? styles.loggingSetGridWithoutTime : styles.loggingSetGrid;
-
-  if (isWorkspaceDesign) {
-    return <WorkspaceLoggerSkeleton />;
-  }
 
   return (
     <main className={styles.loggerShell} aria-hidden="true">

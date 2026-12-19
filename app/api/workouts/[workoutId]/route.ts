@@ -10,7 +10,7 @@ import {
   getInvalidRequestOriginError,
   isTrustedMutationRequest,
 } from "@/lib/request-security";
-import { loadWorkspaceWorkoutDetail } from "@/app/workspace/details/workspace-workout-detail.data";
+import { loadWorkspaceWorkoutDetail } from "@/lib/workouts/workout-detail";
 
 type RouteContext = {
   params: Promise<{ workoutId: string }>;

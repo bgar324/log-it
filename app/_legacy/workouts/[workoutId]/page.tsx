@@ -1,5 +1,4 @@
-import { notFound, redirect } from "next/navigation";
-import { isIonicEnabled } from "@/lib/ionic-feature-flag";
+import { notFound } from "next/navigation";
 import { AppShell } from "@/app/_legacy/components/app-nav";
 import { appNavUserFromSession } from "@/app/_legacy/components/app-nav.user";
 import { navStyles } from "@/app/_legacy/components/app-nav.styles";
@@ -13,11 +12,6 @@ import {
   formatWeightWithUnit,
 } from "@/lib/weight-unit";
 import { formatDatabaseDateLabel } from "@/lib/workout-utils";
-import { isWorkspaceEnabled } from "@/lib/workspace-feature-flag";
-import { WorkspaceFrame } from "@/app/components/workspace-frame";
-import { WorkspaceWorkoutDetail } from "@/app/workspace/details/workspace-workout-detail";
-import { WorkspaceWorkoutDetailActions } from "@/app/workspace/details/workspace-workout-detail-actions";
-import { loadWorkspaceWorkoutDetail } from "@/app/workspace/details/workspace-workout-detail.data";
 import { WorkoutDetailActions } from "@/app/_legacy/workouts/[workoutId]/workout-detail-actions";
 import { styles } from "@/app/_legacy/workouts/[workoutId]/workout-detail.styles";
 
@@ -38,41 +32,6 @@ export default async function WorkoutDetailPage({
 }) {
   const { workoutId } = await params;
   const user = await requireSessionUser();
-  if (await isIonicEnabled(user)) redirect(`/ionic/workouts/${encodeURIComponent(workoutId)}`);
-
-  // The workspace design owns the whole authenticated frame, so it returns
-  // before the legacy screen is built rather than being swapped inside it. It
-  // also reads the same projection the detail sheet's GET handler returns, so
-  // a preview and the page it previews cannot disagree.
-  if (isWorkspaceEnabled(user)) {
-    const [detail, benEnabled] = await Promise.all([
-      loadWorkspaceWorkoutDetail(user.id, workoutId, user.preferredWeightUnit),
-      isBenFeatureEnabled(user),
-    ]);
-
-    if (!detail) {
-      notFound();
-    }
-
-    return (
-      <WorkspaceFrame
-        activeView="workouts"
-        benEnabled={benEnabled}
-        backHref="/dashboard?view=workouts"
-        accessory={
-          <WorkspaceWorkoutDetailActions
-            key={detail.id}
-            editHref={detail.editHref}
-            workoutId={detail.id}
-            workoutExport={detail.exportText}
-            workoutLabel={`${detail.title}, ${detail.summaryMeta}`}
-          />
-        }
-      >
-        <WorkspaceWorkoutDetail detail={detail} />
-      </WorkspaceFrame>
-    );
-  }
 
   const [workout, benEnabled] = await Promise.all([
     prisma.workoutLog.findFirst({

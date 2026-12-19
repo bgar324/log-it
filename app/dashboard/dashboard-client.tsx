@@ -33,42 +33,13 @@ import {
 import { useDashboardProfileForm } from "./_hooks/use-dashboard-profile-form";
 import { useDashboardProgress } from "./_hooks/use-dashboard-progress";
 import { useDashboardTodayPlan } from "./_hooks/use-dashboard-today-plan";
-import { useWorkspaceDesign } from "@/app/components/workspace-design-context";
 import { useWorkspaceNavigation } from "@/app/components/workspace-navigation";
-import { WorkspaceViewError, WorkspaceViewSkeleton } from "@/app/components/workspace-view-state";
 
-const WorkspaceDashboardShell = dynamic(() =>
-  import("@/app/components/workspace-frame").then((m) => m.WorkspaceDashboardShell),
-);
-const WorkspaceOverviewView = dynamic(() =>
-  import("@/app/workspace/views/workspace-overview-view").then((m) => m.WorkspaceOverviewView),
-);
-const WorkspaceWorkoutsView = dynamic(() =>
-  import("@/app/workspace/views/workspace-workouts-view").then((m) => m.WorkspaceWorkoutsView),
-);
-const WorkspaceWorkoutFiltersControl = dynamic(() =>
-  import("@/app/workspace/views/workspace-workouts-view").then((m) => m.WorkspaceWorkoutFiltersControl),
-);
-const WorkspaceProgressView = dynamic(() =>
-  import("@/app/workspace/views/workspace-progress-view").then((m) => m.WorkspaceProgressView),
-);
-const WorkspaceProfileView = dynamic(() =>
-  import("@/app/workspace/views/workspace-profile-view").then((m) => m.WorkspaceProfileView),
-);
-const WorkspaceSettingsView = dynamic(() =>
-  import("@/app/workspace/views/workspace-settings-view").then((m) => m.WorkspaceSettingsView),
-);
-const WorkspaceNutritionPanel = dynamic(() =>
-  import("@/app/workspace/views/workspace-nutrition-panel").then((m) => m.WorkspaceNutritionPanel),
-);
-const WorkspaceSplitManager = dynamic(() =>
-  import("@/app/workspace/split/workspace-split-manager").then((m) => m.WorkspaceSplitManager),
-);
 const DashboardNutritionPanel = dynamic(() =>
   import("./_components/dashboard-nutrition-panel").then((m) => m.DashboardNutritionPanel),
 );
 
-function LegacyViewError({ message, onRetry }: { message: string; onRetry: () => void }) {
+function ViewError({ message, onRetry }: { message: string; onRetry: () => void }) {
   return <div className={styles.panel}><p className={styles.empty}>{message}</p><button type="button" className={styles.retryButton} onClick={onRetry}>Retry</button></div>;
 }
 
@@ -107,12 +78,10 @@ function createInitialLoadedDashboardViews(initialView: DashboardView) {
 }
 
 /**
- * Analysis lives only in the dormant workspace design. The owner's interface
- * has no such surface, so that view — including the `exercises` aliases that
- * normalize onto it — resolves to Home instead of an empty panel.
+ * Analysis/progress is retired. That view — including the `exercises` aliases
+ * that normalize onto it — resolves to Home instead of an empty panel.
  */
-function resolveSupportedView(view: DashboardView, workspaceEnabled: boolean): DashboardView {
-  if (workspaceEnabled) return view;
+function resolveSupportedView(view: DashboardView): DashboardView {
   if (view === "settings") return "profile";
   return view === "progress" ? "dashboard" : view;
 }
@@ -155,16 +124,8 @@ export function DashboardClient({
 }: DashboardClientProps) {
   const router = useRouter();
   const { requestNavigation } = useWorkspaceNavigation();
-  const workspaceEnabled = useWorkspaceDesign();
-  const Shell = workspaceEnabled ? WorkspaceDashboardShell : DashboardShell;
-  const OverviewView = workspaceEnabled ? WorkspaceOverviewView : DashboardOverviewView;
-  const WorkoutsView = workspaceEnabled ? WorkspaceWorkoutsView : DashboardWorkoutsView;
-  const NutritionPanel = workspaceEnabled ? WorkspaceNutritionPanel : DashboardNutritionPanel;
-  const ProfileView = workspaceEnabled ? WorkspaceProfileView : DashboardProfileView;
-  const ViewSkeleton = workspaceEnabled ? WorkspaceViewSkeleton : DashboardViewSkeleton;
-  const ViewError = workspaceEnabled ? WorkspaceViewError : LegacyViewError;
-  const viewClassName = workspaceEnabled ? "space-y-6" : "view-transition-shell";
-  const resolvedInitialView = resolveSupportedView(initialView, workspaceEnabled);
+  const viewClassName = "view-transition-shell";
+  const resolvedInitialView = resolveSupportedView(initialView);
   const [activeView, setActiveView] = useState(resolvedInitialView);
   const [dashboardData, setDashboardData] = useState(() => {
     if (typeof window !== "undefined") {
@@ -453,7 +414,7 @@ export function DashboardClient({
   }, [activeView, loadViewData]);
 
   useEffect(() => {
-    if (workspaceEnabled || activeView !== "dashboard" || !loadedViews.has("dashboard")) {
+    if (activeView !== "dashboard" || !loadedViews.has("dashboard")) {
       return;
     }
     let cancelled = false;
@@ -483,7 +444,7 @@ export function DashboardClient({
     }
     const id = window.setTimeout(warmPrimaryViews, 0);
     return () => { cancelled = true; window.clearTimeout(id); };
-  }, [activeView, dashboardData.overview, displayWeightUnit, loadedViews, loadViewData, userId, workspaceEnabled]);
+  }, [activeView, dashboardData.overview, displayWeightUnit, loadedViews, loadViewData, userId]);
 
   useEffect(() => {
     if (
@@ -516,10 +477,10 @@ export function DashboardClient({
       const requested = normalizeDashboardView(
         new URL(window.location.href).searchParams.get("view") ?? undefined,
       );
-      const view = resolveSupportedView(requested, workspaceEnabled);
-      // Browser traversal onto a view this design does not have lands on Home,
+      const view = resolveSupportedView(requested);
+      // Browser traversal onto a retired view lands on Home,
       // and the address bar is corrected so a reload agrees with the screen.
-      if ((workspaceEnabled && benEnabled && view === "nutrition") || view !== requested) {
+      if (view !== requested) {
         setActiveView("dashboard");
         router.replace("/dashboard");
         return;
@@ -532,26 +493,20 @@ export function DashboardClient({
     return () => {
       window.removeEventListener("popstate", handlePopState);
     };
-  }, [loadViewData, workspaceEnabled, benEnabled, router]);
+  }, [loadViewData, router]);
 
   useEffect(() => {
-    if (workspaceEnabled) return;
     const previous = window.history.scrollRestoration;
     window.history.scrollRestoration = "manual";
     return () => { window.history.scrollRestoration = previous; };
-  }, [workspaceEnabled]);
+  }, []);
 
   useLayoutEffect(() => {
-    if (!workspaceEnabled) window.scrollTo({ top: 0, left: 0, behavior: "instant" });
-  }, [activeView, workspaceEnabled]);
+    window.scrollTo({ top: 0, left: 0, behavior: "instant" });
+  }, [activeView]);
 
   function navigateToView(requestedView: DashboardView) {
-    const view = resolveSupportedView(requestedView, workspaceEnabled);
-    if (workspaceEnabled && benEnabled && view === "nutrition") {
-      setActiveView("dashboard");
-      router.push("/dashboard");
-      return;
-    }
+    const view = resolveSupportedView(requestedView);
     if (view === activeView) {
       window.scrollTo({ top: 0, left: 0, behavior: "instant" });
       return;
@@ -576,7 +531,7 @@ export function DashboardClient({
   }
 
   return (
-    <Shell
+    <DashboardShell
       activeView={activeView}
       title={VIEW_TITLES[activeView]}
       user={navUser}
@@ -584,30 +539,17 @@ export function DashboardClient({
       sidebarCollapsed={sidebarCollapsed}
       onToggleSidebar={() => setSidebarCollapsed((collapsed) => !collapsed)}
       onNavigate={navigateToView}
-      renderHeaderAccessory={() =>
-        workspaceEnabled && activeView === "workouts" ? (
-          <WorkspaceWorkoutFiltersControl
-            filters={workoutFilters}
-            workoutTypes={workoutTypes}
-            filteredCount={filteredWorkoutCount}
-            hasFilters={hasWorkoutFilters}
-            onChange={setWorkoutFilters}
-            onClear={() => setWorkoutFilters(emptyWorkoutFilters)}
-          />
-        ) : null
-      }
     >
       {activeView === "dashboard" ? (
-        <div key="dashboard" className={viewClassName} aria-busy={!workspaceEnabled && activeViewIsLoading && !loadedViews.has("dashboard")}>
-          {!workspaceEnabled && activeViewIsLoading && !loadedViews.has("dashboard") ? <span role="status" className="sr-only">Loading home…</span> : null}
+        <div key="dashboard" className={viewClassName} aria-busy={activeViewIsLoading && !loadedViews.has("dashboard")}>
+          {activeViewIsLoading && !loadedViews.has("dashboard") ? <span role="status" className="sr-only">Loading home…</span> : null}
           {activeViewError ? (
             <ViewError message={activeViewError} onRetry={() => void loadViewData("dashboard", { showError: true, showLoading: true })} />
           ) : activeViewIsLoading && !loadedViews.has("dashboard") ? (
-            <ViewSkeleton kind="dashboard" />
+            <DashboardViewSkeleton kind="dashboard" />
           ) : (
-            <OverviewView
+            <DashboardOverviewView
               overview={dashboardData.overview}
-              workouts={dashboardData.workouts}
               todayPlan={todayPlan}
               greetingName={greetingName}
               weightUnit={displayWeightUnit}
@@ -619,9 +561,9 @@ export function DashboardClient({
       ) : null}
 
       {activeView === "workouts" ? (
-        <div key="workouts" className={viewClassName} aria-busy={!workspaceEnabled && activeViewIsLoading && !loadedViews.has("workouts")}>
-          {!workspaceEnabled && activeViewIsLoading && !loadedViews.has("workouts") ? <span role="status" className="sr-only">Loading history…</span> : null}
-          <WorkoutsView
+        <div key="workouts" className={viewClassName} aria-busy={activeViewIsLoading && !loadedViews.has("workouts")}>
+          {activeViewIsLoading && !loadedViews.has("workouts") ? <span role="status" className="sr-only">Loading history…</span> : null}
+          <DashboardWorkoutsView
             workoutMonths={dashboardData.workoutMonths}
             recordedMonthKeys={dashboardData.workoutHistory.recordedMonthKeys}
             asOfDate={dashboardData.overview.asOfDate}
@@ -652,29 +594,15 @@ export function DashboardClient({
         </div>
       ) : null}
 
-      {workspaceEnabled && activeView === "progress" ? (
-        <div key="progress" className={viewClassName}>
-          <WorkspaceProgressView
-            progress={dashboardData.progress}
-            exercises={dashboardData.exercises}
-            weightUnit={displayWeightUnit}
-            state={progressState}
-            isLoading={activeViewIsLoading && !loadedViews.has("progress")}
-            error={activeViewError}
-            onRetry={() => void loadViewData("progress", { showError: true, showLoading: true })}
-          />
-        </div>
-      ) : null}
-
       {activeView === "nutrition" ? (
-        <div key="nutrition" className={viewClassName} aria-busy={!workspaceEnabled && activeViewIsLoading && !loadedViews.has("nutrition")}>
-          {!workspaceEnabled && activeViewIsLoading && !loadedViews.has("nutrition") ? <span role="status" className="sr-only">Loading nutrition…</span> : null}
+        <div key="nutrition" className={viewClassName} aria-busy={activeViewIsLoading && !loadedViews.has("nutrition")}>
+          {activeViewIsLoading && !loadedViews.has("nutrition") ? <span role="status" className="sr-only">Loading nutrition…</span> : null}
           {activeViewError ? (
             <ViewError message={activeViewError} onRetry={() => void loadViewData("nutrition", { showError: true, showLoading: true })} />
           ) : activeViewIsLoading && !loadedViews.has("nutrition") ? (
-            <ViewSkeleton kind="nutrition" />
+            <DashboardViewSkeleton kind="nutrition" />
           ) : (
-            <NutritionPanel
+            <DashboardNutritionPanel
               nutrition={dashboardData.nutrition}
               weightUnit={displayWeightUnit}
               onNutritionChange={handleNutritionChange}
@@ -684,15 +612,13 @@ export function DashboardClient({
       ) : null}
 
       {activeView === "split" ? (
-        <div key="split" className={viewClassName} aria-busy={!workspaceEnabled && activeViewIsLoading && !loadedViews.has("split")}>
-          {!workspaceEnabled && activeViewIsLoading && !loadedViews.has("split") ? <span role="status" className="sr-only">Loading splits…</span> : null}
-          <section className={workspaceEnabled ? "min-w-0" : styles.plainSection}>
+        <div key="split" className={viewClassName} aria-busy={activeViewIsLoading && !loadedViews.has("split")}>
+          {activeViewIsLoading && !loadedViews.has("split") ? <span role="status" className="sr-only">Loading splits…</span> : null}
+          <section className={styles.plainSection}>
             {activeViewError ? (
               <ViewError message={activeViewError} onRetry={() => void loadViewData("split", { showError: true, showLoading: true })} />
             ) : activeViewIsLoading && !loadedViews.has("split") ? (
-              <ViewSkeleton kind="split" />
-            ) : workspaceEnabled ? (
-              <WorkspaceSplitManager initialSplit={dashboardData.split} initialSplits={dashboardData.splits} />
+              <DashboardViewSkeleton kind="split" />
             ) : (
               <SplitAutosaveOutlet
                 userId={userId}
@@ -707,15 +633,9 @@ export function DashboardClient({
 
       {activeView === "profile" ? (
         <div key="profile" className={viewClassName}>
-          <ProfileView state={profileFormState} />
+          <DashboardProfileView state={profileFormState} />
         </div>
       ) : null}
-
-      {workspaceEnabled && activeView === "settings" ? (
-        <div key="settings" className={viewClassName}>
-          <WorkspaceSettingsView state={profileFormState} />
-        </div>
-      ) : null}
-    </Shell>
+    </DashboardShell>
   );
 }

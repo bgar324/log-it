@@ -9,16 +9,14 @@ import { WorkoutSaveStatus } from "./workout-save-status";
 type WorkspaceDesign = { enabled: boolean; benEnabled: boolean; avatar?: HeaderAvatar | null; userId?: string };
 const WorkspaceDesignContext = createContext<WorkspaceDesign>({ enabled: false, benEnabled: false });
 
-export function WorkspaceDesignProvider({ enabled, benEnabled, avatar = null, userId, children }: WorkspaceDesign & { children: ReactNode }) {
-  const value = useMemo(() => ({ enabled, benEnabled, avatar, userId }), [enabled, benEnabled, avatar, userId]);
-  // The training design is the default. Ben only controls separate capabilities.
+export function WorkspaceDesignProvider({ enabled = false, benEnabled, avatar = null, userId, children }: Partial<Pick<WorkspaceDesign, "enabled">> & Omit<WorkspaceDesign, "enabled"> & { children: ReactNode }) {
+  const value = useMemo(() => ({ enabled: Boolean(enabled), benEnabled, avatar, userId }), [enabled, benEnabled, avatar, userId]);
+  // The training design is the sole authenticated interface. Ben only controls separate capabilities.
   return <WorkspaceDesignContext.Provider value={value}>
-    {enabled
-      ? <div data-workspace-design="nova" className="workspace-theme min-h-svh"><WorkspaceNavigationProvider>{children}</WorkspaceNavigationProvider></div>
-      : <div data-training-design="true" className="training-app"><WorkspaceNavigationProvider variant="training">
-          {userId && <WorkoutSaveStatus account={userId} />}
-          {children}
-        </WorkspaceNavigationProvider></div>}
+    <div data-training-design="true" className="training-app"><WorkspaceNavigationProvider variant="training">
+      {userId && <WorkoutSaveStatus account={userId} />}
+      {children}
+    </WorkspaceNavigationProvider></div>
   </WorkspaceDesignContext.Provider>;
 }
 
