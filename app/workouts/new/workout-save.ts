@@ -25,9 +25,23 @@ type SaveState = { request: SaveRequest } & (
 type Payload = Parameters<typeof submitWorkoutLoggerPayload>[0]["payload"];
 
 const saves = new Map<string, SaveState | null>();
+const retryTimers = new Map<string, ReturnType<typeof setTimeout>>();
+const SAVE_RETRY_DELAYS_MS = [1000, 3000, 8000, 20000] as const;
 const listeners = new Set<() => void>();
 const storageKey = (account: string) => `logit-workout-save-v1:${account}`;
 const noSave = () => null;
+
+function clearRetryTimer(slot: string) {
+  const timer = retryTimers.get(slot);
+  if (timer !== undefined) {
+    clearTimeout(timer);
+    retryTimers.delete(slot);
+  }
+}
+
+function isRetryableStatus(status: number | undefined) {
+  return status === undefined || status === 408 || status === 409 || status === 429 || status >= 500;
+}
 
 function subscribe(listener: () => void) {
   listeners.add(listener);
@@ -86,6 +100,7 @@ export function isWorkoutSaveEditor(save: SaveState, pathname: string) {
 }
 
 export function discardFailedWorkoutSave(account: string, workoutId: string | null) {
+  clearRetryTimer(account);
   const save = readSave(account);
   if (save?.status === "failed" && save.request.workoutId === workoutId) setSave(account, null);
 }
@@ -120,6 +135,7 @@ async function findSavedCopy(account: string, request: SaveRequest) {
 }
 
 function finish(account: string, request: SaveRequest, refresh: () => void, workoutId: string | null = null) {
+  clearRetryTimer(account);
   if (request.workoutId === null && request.ownedDraft !== null) clearStoredWorkoutDraft(request.ownedDraft);
   if (request.workoutId === null && workoutId && !account.endsWith(":rollover")) {
     setSave(account, { status: "saved", request, workoutId });
@@ -129,7 +145,7 @@ function finish(account: string, request: SaveRequest, refresh: () => void, work
   refresh();
 }
 
-async function send(account: string, request: SaveRequest, payload: Payload, refresh: () => void, slot = account) {
+async function send(account: string, request: SaveRequest, payload: Payload, refresh: () => void, slot = account, attempt = 0) {
   const isEditMode = request.workoutId !== null;
   const result = await submitWorkoutLoggerPayload({
     isEditMode, workoutId: request.workoutId ?? undefined, allowRestDayOverride: request.allowRestDayOverride,
@@ -145,7 +161,8 @@ async function send(account: string, request: SaveRequest, payload: Payload, ref
     });
     return;
   }
-  const reconcile = !isEditMode && (!result || result.response.status === 409 || result.response.status >= 500);
+  const status = result?.response.status;
+  const reconcile = !isEditMode && isRetryableStatus(status);
   const message = userMessage(result?.data.error, isEditMode ? "Couldn’t save your changes." : "Couldn’t save this workout.");
   if (reconcile) {
     const workoutId = await findSavedCopy(account, request);
@@ -155,6 +172,17 @@ async function send(account: string, request: SaveRequest, payload: Payload, ref
       return;
     }
   }
+  const delay = isRetryableStatus(status) ? SAVE_RETRY_DELAYS_MS[attempt] : undefined;
+  if (delay !== undefined && typeof setTimeout === "function") {
+    clearRetryTimer(slot);
+    const timer = setTimeout(() => {
+      retryTimers.delete(slot);
+      void send(account, request, payload, refresh, slot, attempt + 1);
+    }, delay);
+    retryTimers.set(slot, timer);
+    return;
+  }
+  clearRetryTimer(slot);
   setSave(slot, { status: "failed", request, message });
 }
 
@@ -162,6 +190,7 @@ export function startWorkoutSave(account: string, request: SaveRequest, payload:
   const slot = rollover ? `${account}:rollover` : account;
   const current = readSave(slot);
   if (current?.status === "saving" || (current?.status === "failed" && current.request.workoutId !== request.workoutId)) return false;
+  clearRetryTimer(slot);
   setSave(slot, { status: "saving", request });
   void send(account, request, payload, refresh, slot);
   return true;

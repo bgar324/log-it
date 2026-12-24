@@ -158,7 +158,7 @@ export const styles = {
   setsStack: "flex flex-col gap-2 overflow-x-visible py-[2px]",
   setRowGroup: "flex flex-col gap-[0.15rem]",
   swipeSet: "w-full min-w-0 [&>.swiper-wrapper]:items-stretch! [&>.swiper-wrapper]:ease-[var(--ui-motion-ease)]! motion-reduce:[&>.swiper-wrapper]:duration-0!",
-  swipeSetDelete: "flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-full border-0 bg-[#c52b28] p-0 text-white [touch-action:manipulation]",
+  swipeSetDelete: "flex h-16 w-[52px] shrink-0 cursor-pointer items-center justify-center rounded-[var(--app-logger-control-radius)] border-0 bg-[#c52b28] p-0 text-white [touch-action:manipulation]",
   setHeader: "text-xs text-[var(--muted)]",
   setRow: cn(
     "grid grid-cols-[2.75rem_minmax(0,1fr)_4rem_3.5rem] items-center gap-[0.36rem] bg-transparent",

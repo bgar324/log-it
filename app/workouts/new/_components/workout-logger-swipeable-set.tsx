@@ -64,7 +64,7 @@ export function WorkoutLoggerSwipeableSet({
           {children}
         </SwiperSlide>
         {canDelete ? (
-          <SwiperSlide style={{ width: "3.5rem", height: "auto", display: "flex", alignItems: "center", justifyContent: "flex-end" }} aria-hidden={!revealed}>
+          <SwiperSlide style={{ width: "3.75rem", height: "auto", display: "flex", alignItems: "flex-end", justifyContent: "flex-end", paddingBottom: "0.25rem", paddingRight: "0.25rem" }} aria-hidden={!revealed}>
             <button
               type="button"
               className={styles.swipeSetDelete}
