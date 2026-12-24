@@ -9,16 +9,15 @@ export function DashboardEntrySkeleton({ status, children }: { status: string; c
       <div className={navStyles.topBar} aria-hidden="true">
         <div className={navStyles.utilityRow}>
           <span className="motion-skeleton size-10 rounded-full" />
-          <span className="motion-skeleton size-10 rounded-full" />
         </div>
       </div>
       <div className="mx-auto w-full max-w-[72rem] px-5 pt-6 pb-[var(--app-dock-height)] min-[900px]:px-8">
         {children ?? <HomeSkeleton />}
       </div>
       <div className={navStyles.tabBar} aria-hidden="true">
-        {Array.from({ length: 4 }, (_, index) => (
-          <span key={index} className="grid h-12 flex-1 place-items-center">
-            <span className="motion-skeleton size-[1.35rem] rounded-md" />
+        {Array.from({ length: 3 }, (_, index) => (
+          <span key={index} className="grid h-11 w-14 shrink-0 place-items-center">
+            <span className="motion-skeleton size-[1.25rem] rounded-md" />
           </span>
         ))}
       </div>
