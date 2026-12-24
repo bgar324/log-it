@@ -158,6 +158,7 @@ export default async function EditWorkoutPage({
         ),
         usesBodyweight: setItem.weightLb === null,
         durationSeconds: setItem.durationSeconds ? `${setItem.durationSeconds}` : "",
+        done: true,
       })),
     })),
   };
