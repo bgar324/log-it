@@ -9,6 +9,7 @@ const AUTH_ERROR_MESSAGES: Record<string, string> = {
   invalid_email: "Use a valid email address.",
   invalid_username:
     "Username must be 3-24 chars and only letters, numbers, or underscores.",
+  invalid_name: "Please enter a valid first and last name.",
   weak_password: "Password must be at least 8 characters.",
   account_exists: "An account with that email or username already exists.",
   invalid_credentials: "Username or password is incorrect.",
@@ -85,6 +86,16 @@ function RegisterForm() {
           autoComplete="family-name"
         />
       </div>
+
+      {/* Honeypot field to catch automated spam signups. */}
+      <input
+        type="text"
+        name="website"
+        tabIndex={-1}
+        autoComplete="off"
+        aria-hidden="true"
+        className="sr-only"
+      />
 
       <Field
         id="username"
