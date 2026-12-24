@@ -13,8 +13,8 @@ export const navStyles = {
   topBarAccessory: "flex shrink-0 items-center gap-2",
   utilityIcon: "size-[1.25rem]",
   // Direct destinations retain 44px targets at 320px without a second row.
-  tabBar: "fixed left-5 right-5 bottom-[var(--app-dock-bottom)] z-30 isolate flex items-center overflow-x-auto rounded-[var(--app-radius)] border border-[var(--app-line)] bg-[color-mix(in_srgb,var(--app-surface-raised)_94%,transparent)] p-1 shadow-[0_8px_35px_color-mix(in_srgb,#000_14%,transparent)] backdrop-blur-xl [scrollbar-width:none] [&::-webkit-scrollbar]:hidden min-[900px]:hidden",
-  tabItem: "relative inline-flex h-12 w-full min-w-11 flex-1 cursor-pointer items-center justify-center rounded-full border-0 bg-transparent p-0 text-[var(--muted)] no-underline [touch-action:manipulation] active:scale-95 data-[active=true]:text-[var(--text)]",
-  tabIcon: "size-[1.35rem]",
+  tabBar: "fixed left-1/2 bottom-[var(--app-dock-bottom)] z-30 isolate flex w-fit max-w-[calc(100%-2.5rem)] -translate-x-1/2 items-center gap-1 overflow-x-auto rounded-full border border-[var(--app-line)] bg-[color-mix(in_srgb,var(--app-surface-raised)_92%,transparent)] px-1.5 py-1 shadow-[0_8px_32px_color-mix(in_srgb,#000_20%,transparent)] backdrop-blur-xl [scrollbar-width:none] [&::-webkit-scrollbar]:hidden min-[900px]:hidden",
+  tabItem: "relative inline-flex h-11 w-14 min-w-11 shrink-0 cursor-pointer items-center justify-center rounded-full border-0 bg-transparent p-0 text-[var(--muted)] no-underline [touch-action:manipulation] transition-[background-color,color,transform] duration-[var(--ui-motion-state)] active:scale-95 data-[active=true]:bg-[var(--app-accent-soft)] data-[active=true]:text-[var(--text)]",
+  tabIcon: "size-[1.25rem]",
   mainInset: "pb-[var(--app-dock-height)] min-[900px]:pb-0",
 } as const;

@@ -285,10 +285,10 @@ export function WorkoutLogger({
           <section className={styles.card}>
             <h1 className={styles.title}>{loggedLabel} was logged on {loggedDate}.</h1>
             <Link
-              href={`/workouts/${loggedWorkoutId}`}
+              href={`/workouts/${loggedWorkoutId}/edit`}
               className={styles.saveButton}
             >
-              Open workout
+              Edit workout
             </Link>
             {canLogAnotherWorkoutType ? (
               <button

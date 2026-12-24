@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { usePacificDay } from "@/app/hooks/use-pacific-day";
-import { ArrowRight, Check, ChevronRight } from "lucide-react";
+import { ArrowRight, ChevronRight, Pencil } from "lucide-react";
 import { formatWeightWithUnit, type WeightUnit } from "@/lib/weight-unit";
 import { toDatabaseDateFromInput } from "@/lib/workout-utils";
 // import { MonthlyActivityCalendar } from "@/app/components/activity-calendar";
@@ -12,7 +12,6 @@ import { useStoredWorkoutDraft } from "@/app/workouts/new/_hooks/use-stored-work
 import { clearSavedWorkoutNotice, useWorkoutSave } from "@/app/workouts/new/workout-save";
 import { usePendingDeletedWorkoutIds } from "@/app/workouts/workout-delete";
 import type { DashboardClientData, DashboardView } from "../dashboard-types";
-import { countLabel } from "../dashboard-client.shared";
 import styles from "../home.module.css";
 
 function planSentence(
@@ -21,17 +20,14 @@ function planSentence(
   completed: boolean,
 ) {
   const result = (weight: number | null, reps: number) =>
-    `${weight === null ? "bodyweight" : formatWeightWithUnit(weight, weightUnit, { maximumFractionDigits: 1 })} × ${countLabel(reps, "rep")}`;
-  const previous = exercise.lastReps !== null || exercise.lastPerformedLabel ? (
-    <span className="block">Last{exercise.lastPerformedLabel ? ` · ${exercise.lastPerformedLabel}` : ""}
-      {exercise.lastReps !== null && <> · <strong>{result(exercise.lastWeight, exercise.lastReps)}</strong></>}
-    </span>
-  ) : null;
-  const sets = countLabel(exercise.plannedSets, "set");
+    `${weight === null ? "bodyweight" : formatWeightWithUnit(weight, weightUnit, { maximumFractionDigits: 1 }).replace(` ${weightUnit === "KG" ? "kg" : "lb"}`, "")} x ${reps}`;
+  const hasPrevious = exercise.lastReps !== null || exercise.lastPerformedLabel;
   const target = exercise.suggestedTopSet;
   const suggest = !completed && target && (target.confidence === "medium" || target.confidence === "high");
-  return <>{previous}{completed ? "Planned" : "Today"} · {sets}
-    {suggest && <> · Top set <strong>{result(target.weight, target.reps)}</strong></>}
+  if (!hasPrevious && !suggest) return "Not logged yet";
+  return <>
+    {hasPrevious ? <>Last logged{exercise.lastPerformedLabel ? ` ${exercise.lastPerformedLabel}` : ""}{exercise.lastReps !== null ? `; ${result(exercise.lastWeight, exercise.lastReps)}` : ""}</> : null}
+    {suggest ? <>{hasPrevious ? "; " : ""}aim for {result(target.weight, target.reps)}</> : null}
   </>;
 }
 
@@ -79,7 +75,7 @@ export function DashboardOverviewView({ overview, todayPlan, greetingName, weigh
   const primary = todayDraft
     ? { label: `Continue ${draftName}`, href: "/workouts/new?from=dashboard" }
     : completed
-      ? { label: "Open workout", href: `/workouts/${completed}?from=dashboard` }
+      ? { label: "Edit workout", href: `/workouts/${completed}/edit?from=dashboard` }
       : { label: todayPlan.isRestDay ? "Log an unscheduled workout" : "Start workout", href: "/workouts/new?from=dashboard" };
 
   return (
@@ -92,20 +88,20 @@ export function DashboardOverviewView({ overview, todayPlan, greetingName, weigh
         <section className={styles.today} aria-label="Today's workout">
           <p className={styles.lead}>
             Hi, <strong>{greetingName}</strong>.{isCompleted || todayPlan.isRestDay || hasPlan ? <br /> : null}
-            {isCompleted ? <>Your training is <strong>logged for today.</strong></>
+            {isCompleted ? <>Your workout is <strong>logged.</strong></>
                 : todayPlan.isRestDay ? <>Today is a <strong>rest day.</strong></>
                   : hasPlan ? <>You have <strong>{todayPlan.workoutType}</strong> today.</>
                     : null}
           </p>
           {optimisticTodaySave && !completed ? (
             <button type="button" className={styles.primary} data-completed="true" disabled aria-disabled="true">
-              <span>Open workout</span>
-              <Check aria-hidden="true" size={19} strokeWidth={1.8} />
+              <span>Edit workout</span>
+              <Pencil aria-hidden="true" size={18} strokeWidth={1.8} />
             </button>
           ) : (
             <Link href={primary.href} prefetch={true} className={styles.primary} data-completed={Boolean(completed) && !todayDraft}>
               <span>{primary.label}</span>
-              {completed && !todayDraft ? <Check aria-hidden="true" size={19} strokeWidth={1.8} /> : <ChevronRight aria-hidden="true" size={19} strokeWidth={1.8} />}
+              {completed && !todayDraft ? <Pencil aria-hidden="true" size={18} strokeWidth={1.8} /> : <ChevronRight aria-hidden="true" size={19} strokeWidth={1.8} />}
             </Link>
           )}
           {!hasPlan && !todayPlan.isRestDay && !isCompleted && !todayDraft ? (
@@ -130,12 +126,15 @@ export function DashboardOverviewView({ overview, todayPlan, greetingName, weigh
             <h2>Today&apos;s exercises</h2>
           </div>
           <div className={styles.planList}>
-            {overview.todaySession.map((exercise) => (
-              <div key={exercise.id} className={styles.exercise}>
-                <h3 className={styles.exerciseName}>{exercise.name}</h3>
-                <p className={styles.exerciseSentence}>{planSentence(exercise, weightUnit, isCompleted)}</p>
-              </div>
-            ))}
+            {overview.todaySession.map((exercise) => {
+              const sentence = planSentence(exercise, weightUnit, isCompleted);
+              return (
+                <div key={exercise.id} className={styles.exercise}>
+                  <h3 className={styles.exerciseName}>{exercise.name}</h3>
+                  {sentence ? <p className={styles.exerciseSentence}>{sentence}</p> : null}
+                </div>
+              );
+            })}
           </div>
         </section>
       ) : null}

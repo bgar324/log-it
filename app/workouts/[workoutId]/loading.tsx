@@ -78,7 +78,6 @@ export default function WorkoutDetailLoading() {
             <article key={exerciseIndex} className={styles.exerciseCard}>
               <header className={styles.exerciseHead}>
                 <SkeletonBlock className={`${styles.exerciseName} w-[min(100%,16rem)]`} />
-                <SkeletonBlock className={`${styles.exerciseMeta} w-[min(100%,18rem)]`} />
               </header>
 
               <div className={styles.setList}>

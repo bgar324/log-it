@@ -1,7 +1,9 @@
+import { unstable_cache } from "next/cache";
 import { notFound } from "next/navigation";
 import { WorkoutLogger } from "@/app/workouts/new/workout-logger";
 import type { WorkoutLoggerInitialData } from "@/app/workouts/new/workout-logger.utils";
 import { requireSessionUser } from "@/lib/auth";
+import { getNutritionDataTag, getWorkoutDataTag } from "@/lib/cache-tags";
 import { prisma } from "@/lib/prisma";
 import { isBenFeatureEnabled } from "@/lib/posthog-feature-flags";
 import { resolveBodyWeightLbForDate } from "@/lib/body-weight";
@@ -45,6 +47,76 @@ function createWorkoutTypeOptions(
   return Array.from(options.values());
 }
 
+function loadCachedWorkoutEditData(userId: string, workoutId: string) {
+  return unstable_cache(
+    async () => {
+      const workout = await prisma.workoutLog.findFirst({
+        where: {
+          id: workoutId,
+          userId,
+        },
+        select: {
+          id: true,
+          updatedAt: true,
+          title: true,
+          workoutType: true,
+          performedAt: true,
+          exercises: {
+            orderBy: {
+              order: "asc",
+            },
+            select: {
+              name: true,
+              sets: {
+                orderBy: {
+                  order: "asc",
+                },
+                select: {
+                  reps: true,
+                  weightLb: true,
+                  durationSeconds: true,
+                },
+              },
+            },
+          },
+        },
+      });
+
+      if (!workout) {
+        return null;
+      }
+
+      const bodyWeightLb = await resolveBodyWeightLbForDate(
+        prisma,
+        userId,
+        workout.performedAt,
+      );
+
+      return {
+        id: workout.id,
+        updatedAt: workout.updatedAt.toISOString(),
+        title: workout.title,
+        workoutType: workout.workoutType,
+        performedAt: formatDatabaseDateValue(workout.performedAt),
+        bodyWeightLb: toWeightNumber(bodyWeightLb),
+        exercises: workout.exercises.map((exercise) => ({
+          name: exercise.name,
+          sets: exercise.sets.map((setItem) => ({
+            reps: setItem.reps,
+            weightLb: toWeightNumber(setItem.weightLb),
+            durationSeconds: setItem.durationSeconds,
+          })),
+        })),
+      };
+    },
+    ["workout-edit-data", userId, workoutId],
+    {
+      revalidate: 60,
+      tags: [getWorkoutDataTag(userId), getNutritionDataTag(userId)],
+    },
+  )();
+}
+
 export default async function EditWorkoutPage({
   params,
   searchParams,
@@ -53,43 +125,12 @@ export default async function EditWorkoutPage({
   searchParams?: Promise<WorkoutReturnSearchParams>;
 }) {
   const { workoutId } = await params;
-  // A direct History edit returns to its selected day, without an extra detail
-  // screen. Other entry points retain their workout-detail return destination.
+  // Return directly to the caller (Home or History) without an intermediate detail screen.
   const workoutReturn = resolveWorkoutReturn(await searchParams);
   const user = await requireSessionUser();
 
   const [workout, split, benEnabled] = await Promise.all([
-    prisma.workoutLog.findFirst({
-      where: {
-        id: workoutId,
-        userId: user.id,
-      },
-      select: {
-        id: true,
-        updatedAt: true,
-        title: true,
-        workoutType: true,
-        performedAt: true,
-        exercises: {
-          orderBy: {
-            order: "asc",
-          },
-          select: {
-            name: true,
-            sets: {
-              orderBy: {
-                order: "asc",
-              },
-              select: {
-                reps: true,
-                weightLb: true,
-                durationSeconds: true,
-              },
-            },
-          },
-        },
-      },
-    }),
+    loadCachedWorkoutEditData(user.id, workoutId),
     getUserWorkoutSplit(user.id),
     isBenFeatureEnabled(user),
   ]);
@@ -98,26 +139,21 @@ export default async function EditWorkoutPage({
     notFound();
   }
 
-  const bodyWeightLb = await resolveBodyWeightLbForDate(
-    prisma,
-    user.id,
-    workout.performedAt,
-  );
   const bodyWeightDisplay = convertStoredWeightToDisplay(
-    bodyWeightLb,
+    workout.bodyWeightLb,
     user.preferredWeightUnit,
   );
 
   const initialData: WorkoutLoggerInitialData = {
     title: workout.title,
     workoutType: workout.workoutType ?? "",
-    performedAt: formatDatabaseDateValue(workout.performedAt),
+    performedAt: workout.performedAt,
     exercises: workout.exercises.map((exercise) => ({
       name: exercise.name,
       sets: exercise.sets.map((setItem) => ({
         reps: `${setItem.reps}`,
         weightLb: formatWeightInputValueFromPounds(
-          toWeightNumber(setItem.weightLb),
+          setItem.weightLb,
           user.preferredWeightUnit,
         ),
         usesBodyweight: setItem.weightLb === null,
@@ -128,7 +164,7 @@ export default async function EditWorkoutPage({
   return (
     <WorkoutLogger
       key={`${user.id}:${workout.id}`}
-      revision={workout.updatedAt.toISOString()}
+      revision={workout.updatedAt}
       mode="edit"
       workoutId={workout.id}
       initialData={initialData}
@@ -137,9 +173,7 @@ export default async function EditWorkoutPage({
       bodyWeightDisplay={bodyWeightDisplay}
       analyticsUser={user}
       benEnabled={benEnabled}
-      returnHref={workoutReturn.query.startsWith("?from=workouts")
-        ? workoutReturn.href
-        : `/workouts/${workout.id}${workoutReturn.query}`}
+      returnHref={workoutReturn.href}
     />
   );
 }

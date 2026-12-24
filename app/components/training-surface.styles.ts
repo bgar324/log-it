@@ -1,5 +1,5 @@
 // Surface treatment is shared; each screen owns only its layout and stacking.
-export const trainingPanel = "rounded-[var(--app-radius)] border border-[var(--app-line)] bg-[var(--surface)]";
+export const trainingPanel = "rounded-[var(--app-radius)] bg-[var(--surface)]";
 export const trainingDetailPanel = `${trainingPanel} p-5 min-[760px]:p-6`;
 
 export const trainingSheetOverlay = "fixed inset-0 flex items-end justify-center bg-black/40";

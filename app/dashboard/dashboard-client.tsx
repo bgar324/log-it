@@ -489,6 +489,9 @@ export function DashboardClient({
       setActiveView(view);
     }
 
+    // Reconcile if Next.js restored a cached segment whose initialView lags the URL
+    // after client-side pushState tab switches.
+    if (window.location.pathname === "/dashboard") handlePopState();
     window.addEventListener("popstate", handlePopState);
     return () => {
       window.removeEventListener("popstate", handlePopState);

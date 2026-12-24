@@ -204,7 +204,7 @@ test("Split renders folder placeholders before the autosave portal attaches", ()
   const html = renderToStaticMarkup(<SplitAutosaveHost>
     <SplitAutosaveOutlet initialSplit={split} initialSplits={[split]} userId="account-a" fallback={<DashboardViewSkeleton kind="split" />} />
   </SplitAutosaveHost>);
-  assert.equal(html.match(/<li /g)?.length, 4);
+  assert.equal(html.match(/<li /g)?.length, 3);
   assert.doesNotMatch(html, /<button/);
 });
 

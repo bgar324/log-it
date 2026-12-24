@@ -325,20 +325,20 @@ test("saving a workout for today optimistically renders completed Home state wit
     assert.doesNotMatch(mounted.container.textContent ?? "", /Saving workout/);
 
     // Home optimistically shows completed downstream state.
-    assert.match(mounted.container.textContent ?? "", /Your training is logged for today\./);
-    const pendingButton = mounted.findByText("button", "Open workout");
+    assert.match(mounted.container.textContent ?? "", /Your workout is logged\./);
+    const pendingButton = mounted.findByText("button", "Edit workout");
     assert.ok(pendingButton);
     assert.equal(pendingButton.getAttribute("data-completed"), "true");
-    assert.match(mounted.container.textContent ?? "", /Planned · 3 sets/);
-    assert.doesNotMatch(mounted.container.textContent ?? "", /Top set/);
+    assert.match(mounted.container.textContent ?? "", /Last logged Dec 12; 220 x 5/);
+    assert.doesNotMatch(mounted.container.textContent ?? "", /Planned|aim for|sets/);
 
     // Server resolves before RSC refresh updates overview.loggedWorkoutId: transitions to live link.
     await act(async () => {
       pending.resolve(Response.json({ id: "saved-today" }));
     });
-    const openLink = mounted.findByText("a", "Open workout");
+    const openLink = mounted.findByText("a", "Edit workout");
     assert.ok(openLink);
-    assert.equal(openLink.getAttribute("href"), "/workouts/saved-today?from=dashboard");
+    assert.equal(openLink.getAttribute("href"), "/workouts/saved-today/edit?from=dashboard");
     assert.equal(openLink.getAttribute("data-completed"), "true");
 
     // Once server overview catches up, notice clears cleanly.
@@ -356,7 +356,7 @@ test("saving a workout for today optimistically renders completed Home state wit
       </WorkspaceNavigationProvider>,
     );
     clearSavedWorkoutNotice(user.id, "saved-today");
-    assert.equal(mounted.findByText("a", "Open workout")?.getAttribute("href"), "/workouts/saved-today?from=dashboard");
+    assert.equal(mounted.findByText("a", "Edit workout")?.getAttribute("href"), "/workouts/saved-today/edit?from=dashboard");
   } finally {
     mounted.unmount();
   }

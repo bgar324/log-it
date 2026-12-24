@@ -30,12 +30,12 @@ test("a completed planned workout has no second log action", async () => {
     />,
   );
   try {
-    assert.ok(mounted.all("a").some((link) => link.getAttribute("href") === "/workouts/logged-pull?from=dashboard"));
+    assert.ok(mounted.all("a").some((link) => link.getAttribute("href") === "/workouts/logged-pull/edit?from=dashboard"));
     assert.equal(mounted.findByText("a", "Log another workout"), undefined);
     assert.equal(mounted.container.querySelector('a[href^="/workouts/new"]'), null);
     const planText = mounted.container.querySelector("section[aria-label=\"Today's exercises\"]")?.textContent ?? "";
-    assert.ok(planText.includes("Sep 15") && planText.includes("90 lb"));
-    assert.ok(!planText.includes("95 lb"), "a saved session must not be presented with another target for today");
+    assert.ok(planText.includes("Sep 15") && planText.includes("90 x 5"));
+    assert.ok(!planText.includes("95 x 6"), "a saved session must not be presented with another target for today");
   } finally {
     mounted.unmount();
   }
@@ -60,7 +60,7 @@ test("the plan distinguishes past performance from suggested work and handles bo
   );
   try {
     const text = mounted.container.querySelector("section[aria-label=\"Today's exercises\"]")?.textContent ?? "";
-    for (const value of ["Sep 15", "90 lb", "5 reps", "95 lb", "6 reps", "Sep 12", "bodyweight", "8 reps", "9 reps", "2 sets"]) {
+    for (const value of ["Sep 15", "90 x 5", "95 x 6", "Sep 12", "bodyweight x 8", "bodyweight x 9"]) {
       assert.ok(text.includes(value), `missing recorded or suggested value: ${value}`);
     }
     assert.doesNotMatch(text, /\b0 lb\b/, "bodyweight must not be presented as a zero external load");
@@ -88,9 +88,8 @@ test("low-confidence and absent predictions leave the plan factual", async () =>
   );
   try {
     const text = mounted.container.querySelector("section[aria-label=\"Today's exercises\"]")?.textContent ?? "";
-    assert.ok(text.includes("Sep 15") && text.includes("90 lb") && text.includes("5 reps"));
-    assert.ok(text.includes("2 sets") && text.includes("3 sets"));
-    assert.ok(!text.includes("95 lb") && !text.includes("6 reps") && !text.includes("aim for"));
+    assert.ok(text.includes("Last logged Sep 15; 90 x 5"));
+    assert.ok(!text.includes("95 x 6") && !text.includes("aim for"));
   } finally {
     mounted.unmount();
   }

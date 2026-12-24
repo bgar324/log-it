@@ -6,7 +6,7 @@ import {
   actionOutline,
   actionQuiet,
 } from "@/app/components/action.styles";
-import { trainingDetailPanel } from "@/app/components/training-surface.styles";
+import { trainingPanel } from "@/app/components/training-surface.styles";
 
 export const styles = {
   shell: "flex min-h-dvh justify-center bg-[var(--bg)] px-5 pb-10 pt-4 min-[760px]:p-8",
@@ -26,20 +26,19 @@ export const styles = {
   dangerActionButton: actionDanger,
   actionButtonIcon: "h-4 w-4 shrink-0 stroke-current",
   actionButtonLabel: "whitespace-nowrap",
-  summaryCard: "py-3 min-[760px]:py-5",
+  summaryCard: "py-2 min-[760px]:py-4",
   titleMeta: "m-0 text-[0.8125rem] text-[var(--muted)]",
-  exerciseCard: trainingDetailPanel,
+  exerciseCard: `${trainingPanel} flex min-w-0 flex-col gap-2 p-4`,
   title: "m-0 text-[clamp(2rem,7.5vw,2.5rem)] font-[550] leading-[1.1] tracking-[-0.04em]",
-  summaryLine: "mb-0 mt-4 text-[0.9375rem] leading-relaxed text-[var(--text)]",
-  summaryMeta: "mb-0 mt-1 text-[0.8125rem] leading-relaxed text-[var(--muted)]",
-  exerciseList: "flex flex-col gap-3",
-  exerciseHead: "flex flex-col gap-1",
-  exerciseName: "m-0 text-[1.1875rem] font-[520] leading-tight tracking-[-0.025em]",
-  exerciseMeta: "m-0 text-[0.8125rem] leading-relaxed text-[var(--muted)]",
-  setList: "mt-4 flex flex-col",
-  setRow: "grid grid-cols-[3.4rem_minmax(0,1fr)_auto] items-baseline gap-2 border-t border-[color:var(--app-line)] py-3 first:border-t-0",
-  setOrder: "text-[0.8125rem] text-[var(--muted)]",
-  setDetail: "min-w-0 text-[0.9375rem] text-[var(--text)] [font-variant-numeric:tabular-nums]",
-  setDuration: "whitespace-nowrap text-[0.8125rem] text-[var(--muted)]",
+  summaryLine: "mb-0 mt-2 text-[0.9375rem] leading-relaxed text-[var(--text)]",
+  summaryMeta: "mb-0 mt-0.5 text-[0.8125rem] leading-relaxed text-[var(--muted)]",
+  exerciseList: "flex flex-col gap-[0.6rem]",
+  exerciseHead: "flex min-w-0 items-center justify-between gap-[0.6rem]",
+  exerciseName: "m-0 min-w-0 text-[1.0625rem] font-[560] leading-[1.25] tracking-[-0.02em] text-[var(--text)]",
+  setList: "mt-1 flex flex-col",
+  setRow: "grid grid-cols-[3.2rem_minmax(0,1fr)_auto] items-baseline gap-[0.5rem] border-b border-[color:var(--app-line)] py-[0.35rem] last:border-b-0",
+  setOrder: "text-[0.75rem] text-[var(--muted)]",
+  setDetail: "min-w-0 text-[0.9375rem] text-[var(--text)] [font-variant-numeric:lining-nums_tabular-nums]",
+  setDuration: "whitespace-nowrap text-[0.75rem] text-[var(--muted)]",
   skeletonBlock: "block rounded-md motion-skeleton",
 } as const;

@@ -121,8 +121,12 @@ export function AppTabBar({ activeView, onNavigate, benEnabled = false }: {
           >
             {item.view === "dashboard" && activeView === item.view ? (
               <svg aria-hidden="true" viewBox="0 0 24 24" className={navStyles.tabIcon}>
-                <path fill="currentColor" d="M2 10a3 3 0 0 1 1-2.3l7-6a3 3 0 0 1 4 0l7 6a3 3 0 0 1 1 2.3v9a3 3 0 0 1-3 3H5a3 3 0 0 1-3-3z" />
-                <path fill="var(--app-surface-raised)" d="M9 22v-8a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v8z" />
+                <path
+                  fill="currentColor"
+                  fillRule="evenodd"
+                  clipRule="evenodd"
+                  d="M2 10a3 3 0 0 1 1-2.3l7-6a3 3 0 0 1 4 0l7 6a3 3 0 0 1 1 2.3v9a3 3 0 0 1-3 3H5a3 3 0 0 1-3-3z M9 22v-8a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v8z"
+                />
               </svg>
             ) : <Icon className={navStyles.tabIcon} strokeWidth={1.9} aria-hidden="true" />}
           </Link>

@@ -122,7 +122,7 @@ export function DashboardViewSkeleton({ kind }: DashboardViewSkeletonProps) {
     return (
       <section className={splitStyles.libraryStage} aria-hidden="true">
         <ul className={splitStyles.libraryGrid}>
-          {Array.from({ length: 3 }, (_, index) => (
+          {Array.from({ length: 2 }, (_, index) => (
             <li key={index} className={splitStyles.folderShell}>
               <div className={splitStyles.folderOpen}>
                 <SplitFolderArtwork variant="inactive" />
