@@ -35,13 +35,15 @@ export async function loadRecentLogs(userId: string, take: number) {
         wl."performedAt",
         COUNT(DISTINCT we.id)::int AS "exerciseCount",
         COUNT(ws.id)::int AS "setCount"
-      FROM "WorkoutLog" wl
+      FROM (
+        SELECT id, title, "workoutType", "totalWeightLb", "performedAt", "createdAt"
+        FROM "WorkoutLog" WHERE "userId" = ${userId}
+        ORDER BY "performedAt" DESC, "createdAt" DESC, id DESC LIMIT ${take}
+      ) wl
       LEFT JOIN "WorkoutExercise" we ON we."workoutLogId" = wl.id
       LEFT JOIN "WorkoutSet" ws ON ws."workoutExerciseId" = we.id
-      WHERE wl."userId" = ${userId}
-      GROUP BY wl.id, wl.title, wl."workoutType", wl."totalWeightLb", wl."performedAt"
-      ORDER BY wl."performedAt" DESC
-      LIMIT ${take}
+      GROUP BY wl.id, wl.title, wl."workoutType", wl."totalWeightLb", wl."performedAt", wl."createdAt"
+      ORDER BY wl."performedAt" DESC, wl."createdAt" DESC, wl.id DESC
     `;
   } catch (error) {
     if (!isPrismaSchemaMismatchError(error)) {
@@ -87,6 +89,12 @@ export type WorkoutLogPageOptions = {
   filters: DashboardWorkoutFilters;
 };
 
+export function hasWorkoutHistoryFilters(filters: DashboardWorkoutFilters) {
+  return Boolean(
+    filters.dateFrom || filters.dateTo || filters.workoutType || filters.titleQuery.trim(),
+  );
+}
+
 function createWorkoutLogWhere(
   userId: string,
   filters: DashboardWorkoutFilters,
@@ -128,7 +136,11 @@ export async function loadWorkoutLogPage(
   options: WorkoutLogPageOptions,
 ) {
   const where = createWorkoutLogWhere(userId, options.filters);
-  const [logs, totalCount, workoutTypeGroups] = await Promise.all([
+  // The picker and lifetime count describe the whole account even on a
+  // filtered page. Only a filtered page needs a separate matching count.
+  const filtered = hasWorkoutHistoryFilters(options.filters);
+  const includeMonths = !filtered && options.offset === 0;
+  const [logs, matchingCount, [index]] = await Promise.all([
     prisma.workoutLog.findMany({
       where,
       orderBy: [
@@ -140,19 +152,15 @@ export async function loadWorkoutLogPage(
       take: options.limit,
       select: workoutDetailSelect,
     }),
-    prisma.workoutLog.count({ where }),
-    prisma.workoutLog.groupBy({
-      by: ["workoutType"],
-      where: {
-        userId,
-        workoutType: {
-          not: null,
-        },
-      },
-      orderBy: {
-        workoutType: "asc",
-      },
-    }),
+    filtered ? prisma.workoutLog.count({ where }) : undefined,
+    prisma.$queryRaw<{ workouts: number; types: string[] | null; months: string[] | null }[]>`
+      SELECT COUNT(*)::int AS workouts,
+        array_agg(DISTINCT "workoutType" ORDER BY "workoutType")
+          FILTER (WHERE "workoutType" IS NOT NULL) AS types,
+        ${includeMonths ? Prisma.sql`array_agg(DISTINCT to_char("performedAt", 'YYYY-MM')
+          ORDER BY to_char("performedAt", 'YYYY-MM'))` : Prisma.sql`NULL::text[]`} AS months
+      FROM "WorkoutLog" WHERE "userId" = ${userId}
+    `,
   ]);
 
   return {
@@ -169,9 +177,11 @@ export async function loadWorkoutLogPage(
         0,
       ),
     })),
-    totalCount,
-    workoutTypes: workoutTypeGroups
-      .map((row) => row.workoutType?.trim() ?? "")
+    totalCount: matchingCount ?? index.workouts,
+    lifetimeCount: index.workouts,
+    recordedMonthKeys: includeMonths ? index.months ?? [] : undefined,
+    workoutTypes: (index.types ?? [])
+      .map((type) => type.trim())
       .filter(Boolean),
   };
 }
@@ -246,12 +256,11 @@ export async function loadExerciseSummaryRows(userId: string) {
   return buildExerciseSummaryRecords(exerciseLogs);
 }
 
-export async function loadWorkoutCalendarSummary(userId: string) {
+export async function loadWorkoutCalendarSummary(userId: string, start: Date, end: Date) {
+  const range = { gte: start, lte: end };
   try {
     const rows = await prisma.workoutCalendarDay.findMany({
-      where: {
-        userId,
-      },
+      where: { userId, date: range },
       orderBy: {
         date: "asc",
       },
@@ -274,9 +283,7 @@ export async function loadWorkoutCalendarSummary(userId: string) {
   }
 
   const logs = await prisma.workoutLog.findMany({
-    where: {
-      userId,
-    },
+    where: { userId, performedAt: range },
     select: {
       performedAt: true,
     },

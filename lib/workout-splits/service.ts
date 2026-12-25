@@ -31,7 +31,7 @@ export async function getUserWorkoutSplit(userId: string) {
   return unstable_cache(
     async () => {
       const split = await findStoredWorkoutSplit(userId);
-      return serializeWorkoutSplit(split as StoredWorkoutSplit | null);
+      return serializeWorkoutSplit(split);
     },
     ["user-workout-split", userId],
     {
@@ -45,9 +45,7 @@ export async function getUserWorkoutSplits(userId: string) {
   return unstable_cache(
     async () => {
       const splits = await findStoredWorkoutSplits(userId);
-      return (splits as StoredWorkoutSplit[]).map((split) =>
-        serializeWorkoutSplit(split),
-      );
+      return splits.map(serializeWorkoutSplit);
     },
     ["user-workout-splits", userId],
     {
@@ -55,6 +53,12 @@ export async function getUserWorkoutSplits(userId: string) {
       tags: [getSplitDataTag(userId)],
     },
   )();
+}
+
+export async function getWorkoutSplitLibrary(userId: string) {
+  const splits = await getUserWorkoutSplits(userId);
+  const split = splits.find(item => item.isActive) ?? serializeWorkoutSplit(null);
+  return { split, splits };
 }
 
 export async function getWorkoutSplitSeedForDate(
@@ -66,7 +70,7 @@ export async function getWorkoutSplitSeedForDate(
   return unstable_cache(
     async () => {
       const weekday = getWeekdayForDate(date);
-      const split = (await findStoredWorkoutSplitDay(userId, weekday)) as StoredWorkoutSplit | null;
+      const split = await findStoredWorkoutSplitDay(userId, weekday);
 
       return {
         split: {

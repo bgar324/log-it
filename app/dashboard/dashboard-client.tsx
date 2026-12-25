@@ -6,7 +6,7 @@ import { startTransition, useCallback, useEffect, useLayoutEffect, useMemo, useR
 import type { AppNavUser } from "@/app/components/app-nav";
 import { useIdentifyPostHogUser } from "@/app/hooks/use-posthog-user";
 import { dashboardLoadError, userMessage } from "@/lib/user-message";
-import { SplitAutosaveOutlet } from "./split-autosave-host";
+import { loadSplitManager, SplitAutosaveOutlet } from "./split-autosave-host";
 import { VIEW_TITLES, toViewHref } from "./dashboard-client.shared";
 import { styles } from "./dashboard.styles";
 import type {
@@ -420,6 +420,7 @@ export function DashboardClient({
     let cancelled = false;
     const warmPrimaryViews = () => {
       const history = loadViewData("workouts", { showLoading: false, showError: true });
+      void loadSplitManager().catch(() => {}); // Retry on actual navigation.
       void loadViewData("split", { showLoading: false, showError: true });
       // Only completed workouts need History's saved exercise names/order.
       // New plans can warm immediately, even while other views are pending.

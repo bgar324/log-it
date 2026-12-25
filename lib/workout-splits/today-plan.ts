@@ -1,4 +1,4 @@
-import { getWorkoutSplitSeedForDate } from "./service";
+import { getWorkoutSplitSeedForDate, type WorkoutSplitSeedForDate } from "./service";
 import { isRestDayWorkoutTypeSlug } from "./shared";
 
 export type TodayPlan = {
@@ -26,7 +26,10 @@ export const UNAVAILABLE_TODAY_PLAN: TodayPlan = {
 };
 
 export async function loadTodayPlan(userId: string, date: Date): Promise<TodayPlan> {
-  const splitSeed = await getWorkoutSplitSeedForDate(userId, date);
+  return todayPlanFromSeed(await getWorkoutSplitSeedForDate(userId, date));
+}
+
+export function todayPlanFromSeed(splitSeed: WorkoutSplitSeedForDate): TodayPlan {
 
   if (!splitSeed.split.id) {
     return NO_SPLIT_TODAY_PLAN;

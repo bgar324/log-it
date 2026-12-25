@@ -116,5 +116,5 @@ export function decimalString(value: unknown) {
 }
 
 export function assertTransactionOptions(options: unknown) {
-  assert.deepEqual(options, { timeout: 20_000, maxWait: 5_000 });
+  assert.deepEqual(options, { timeout: 20_000, maxWait: 5_000, isolationLevel: "Serializable" });
 }

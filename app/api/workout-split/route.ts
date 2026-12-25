@@ -11,8 +11,7 @@ import {
   activateUserWorkoutSplit,
   createDefaultUserWorkoutSplit,
   deleteUserWorkoutSplit,
-  getUserWorkoutSplit,
-  getUserWorkoutSplits,
+  getWorkoutSplitLibrary,
   saveUserWorkoutSplit,
 } from "@/lib/workout-splits/service";
 import {
@@ -82,11 +81,7 @@ export async function GET() {
   }
 
   try {
-    const [split, splits] = await Promise.all([
-      getUserWorkoutSplit(user.id),
-      getUserWorkoutSplits(user.id),
-    ]);
-    return NextResponse.json({ split, splits }, { status: 200 });
+    return NextResponse.json(await getWorkoutSplitLibrary(user.id), { status: 200 });
   } catch (error) {
     console.error("workout split read failure:", error);
     return toSplitWriteErrorResponse(error, "Unable to load workout split.");

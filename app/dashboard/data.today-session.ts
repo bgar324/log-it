@@ -1,6 +1,6 @@
 import { prisma } from "@/lib/prisma";
 import { convertStoredWeightToDisplay, type WeightUnit } from "@/lib/weight-unit";
-import { getWorkoutSplitSeedForDate } from "@/lib/workout-splits/service";
+import { getWorkoutSplitSeedForDate, type WorkoutSplitSeedForDate } from "@/lib/workout-splits/service";
 import { isRestDayWorkoutTypeSlug } from "@/lib/workout-splits/shared";
 import { normalizeExerciseName } from "@/lib/workout-utils";
 import { predictExercisePerformance, type PredictionSession } from "@/lib/workouts/prediction";
@@ -10,7 +10,7 @@ import { shortDate } from "./data.formatters";
 
 type PlannedExercise = DashboardClientData["overview"]["todaySession"][number];
 type HistoryRow = {
-  id: string;
+  sets: { reps: number; weightLb: number | null }[];
   normalizedName: string;
   workoutId: string;
   workoutTitle: string;
@@ -23,9 +23,10 @@ export async function loadTodaySession(
   userId: string,
   weightUnit: WeightUnit,
   now: Date,
+  seed?: WorkoutSplitSeedForDate,
 ): Promise<PlannedExercise[]> {
   try {
-    const splitSeed = await getWorkoutSplitSeedForDate(userId, now);
+    const splitSeed = seed ?? await getWorkoutSplitSeedForDate(userId, now);
     if (!splitSeed.split.id || isRestDayWorkoutTypeSlug(splitSeed.day.workoutTypeSlug)) return [];
     const planned = splitSeed.day.exercises.filter(exercise => exercise.exerciseDisplayName.trim());
     if (planned.length === 0) return [];
@@ -37,7 +38,11 @@ export async function loadTodaySession(
         select: { normalizedName: true, lastPerformedAt: true },
       }),
       prisma.$queryRaw<HistoryRow[]>`
-        SELECT id, "normalizedName", "workoutId", "workoutTitle", "performedAt", "exerciseOrder"
+        SELECT "normalizedName", "workoutId", "workoutTitle", "performedAt", "exerciseOrder",
+          ARRAY(
+            SELECT json_build_object('reps', ws.reps, 'weightLb', ws."weightLb")
+            FROM "WorkoutSet" ws WHERE ws."workoutExerciseId" = recent.id ORDER BY ws."order"
+          ) AS sets
         FROM (
           SELECT we.id, we."normalizedName", we."order" AS "exerciseOrder",
             wl.id AS "workoutId", wl.title AS "workoutTitle", wl."performedAt",
@@ -56,17 +61,6 @@ export async function loadTodaySession(
         ORDER BY "normalizedName", "performedAt" DESC, "workoutId" DESC, "exerciseOrder" ASC
       `,
     ]);
-    const sets = await prisma.workoutSet.findMany({
-      where: { workoutExerciseId: { in: history.map(log => log.id) } },
-      orderBy: { order: "asc" },
-      select: { workoutExerciseId: true, reps: true, weightLb: true },
-    });
-    const setsByLog = new Map<string, typeof sets>();
-    for (const set of sets) {
-      const group = setsByLog.get(set.workoutExerciseId) ?? [];
-      group.push(set);
-      setsByLog.set(set.workoutExerciseId, group);
-    }
     const histories = new Map<string, Map<string, PredictionSession>>();
     for (const log of history) {
       const sessions = histories.get(log.normalizedName) ?? new Map<string, PredictionSession>();
@@ -77,7 +71,7 @@ export async function loadTodaySession(
         exerciseOrder: log.exerciseOrder,
         sets: [],
       };
-      for (const set of setsByLog.get(log.id) ?? []) {
+      for (const set of log.sets) {
         if (set.reps === null) continue;
         session.sets.push({
           setIndex: session.sets.length + 1,

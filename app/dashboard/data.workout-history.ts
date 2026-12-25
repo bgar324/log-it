@@ -56,48 +56,27 @@ export function parseWorkoutHistoryRequest(searchParams: URLSearchParams): Worko
   };
 }
 
-export function hasWorkoutHistoryFilters(filters: DashboardWorkoutFilters) {
-  return Boolean(
-    filters.dateFrom ||
-      filters.dateTo ||
-      filters.workoutType ||
-      filters.titleQuery.trim(),
-  );
-}
+export { hasWorkoutHistoryFilters } from "./data.queries";
 
 // Lifetime counts from the maintained read model, with a zeroed fallback in the
 // same spirit as the other loaders: a missing summary table must not take the
 // workouts view down with it.
-export async function loadWorkoutLifetimeTotals(userId: string) {
+async function loadExerciseLifetimeTotals(userId: string) {
   try {
-    const [workouts, exercises] = await Promise.all([
-      prisma.workoutLog.count({ where: { userId } }),
-      prisma.exerciseSummary.aggregate({
-        where: { userId },
-        _count: { _all: true },
-        _sum: { setCount: true },
-      }),
-    ]);
+    const exercises = await prisma.exerciseSummary.aggregate({
+      where: { userId },
+      _count: { _all: true },
+      _sum: { setCount: true },
+    });
 
     return {
-      workouts,
       exercises: exercises._count._all,
       sets: exercises._sum.setCount ?? 0,
     };
   } catch (error) {
     console.error("workout lifetime totals failure:", error);
-    return { workouts: 0, exercises: 0, sets: 0 };
+    return { exercises: 0, sets: 0 };
   }
-}
-
-async function loadRecordedMonthKeys(userId: string) {
-  const rows = await prisma.$queryRaw<{ monthKey: string }[]>`
-    SELECT DISTINCT to_char("performedAt", 'YYYY-MM') AS "monthKey"
-    FROM "WorkoutLog"
-    WHERE "userId" = ${userId}
-    ORDER BY "monthKey"
-  `;
-  return rows.map(({ monthKey }) => monthKey);
 }
 
 export async function loadWorkoutHistorySection(
@@ -105,18 +84,13 @@ export async function loadWorkoutHistorySection(
   weightUnit: WeightUnit,
   request: WorkoutHistoryRequest = EMPTY_WORKOUT_HISTORY_REQUEST,
 ) {
-  const [page, lifetime, recordedMonthKeys] = await Promise.all([
+  const [page, exerciseTotals] = await Promise.all([
     loadWorkoutLogPage(userId, {
       offset: request.offset,
       limit: WORKOUT_HISTORY_PAGE_SIZE,
       filters: request.filters,
     }),
-    loadWorkoutLifetimeTotals(userId),
-    // The training picker needs the full month index, not the full workout
-    // history. Subsequent pages retain the index from the first response.
-    request.offset === 0 && !hasWorkoutHistoryFilters(request.filters)
-      ? loadRecordedMonthKeys(userId)
-      : undefined,
+    loadExerciseLifetimeTotals(userId),
   ]);
   const logSummaries = mapWorkoutSummaries(page.logs, weightUnit, {
     monthLabel,
@@ -160,10 +134,10 @@ export async function loadWorkoutHistorySection(
       nextOffset,
       hasMore: nextOffset < page.totalCount,
       workoutTypes: page.workoutTypes,
-      recordedMonthKeys,
+      recordedMonthKeys: page.recordedMonthKeys,
       // Lifetime totals travel with this view so the workouts summary is never
       // blank on a direct link; `totalCount` above follows the active filters.
-      lifetime,
+      lifetime: { workouts: page.lifetimeCount, ...exerciseTotals },
     },
   };
 }

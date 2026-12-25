@@ -13,11 +13,9 @@ const dates = ["2026-09-15", "2026-09-11", "2026-09-08", "2026-09-04"];
 test("Home uses the existing predictor and carries confidence without inventing a progression", async (context) => {
   let count = 1;
   const originalSummary = prisma.exerciseSummary.findMany;
-  const originalSets = prisma.workoutSet.findMany;
   const originalQuery = prisma.$queryRaw;
   context.after(() => {
     Reflect.set(prisma.exerciseSummary, "findMany", originalSummary);
-    Reflect.set(prisma.workoutSet, "findMany", originalSets);
     Reflect.set(prisma, "$queryRaw", originalQuery);
   });
   context.mock.method(splitService, "getWorkoutSplitSeedForDate", async () => ({
@@ -30,11 +28,8 @@ test("Home uses the existing predictor and carries confidence without inventing 
   Reflect.set(prisma, "$queryRaw", async () => dates.slice(0, count).map((date, i) => ({
     id: `exercise-${i}`, normalizedName: "v-bar pushdown", workoutId: `workout-${i}`,
     workoutTitle: "Pull", performedAt: new Date(`${date}T00:00:00Z`), exerciseOrder: 1,
+    sets: [{ reps: 7, weightLb: 130 }, { reps: 8, weightLb: 130 }],
   })));
-  Reflect.set(prisma.workoutSet, "findMany", async () => dates.slice(0, count).flatMap((_, i) => [
-    { workoutExerciseId: `exercise-${i}`, reps: 7, weightLb: 130 },
-    { workoutExerciseId: `exercise-${i}`, reps: 8, weightLb: 130 },
-  ]));
   const sessions = (): PredictionSession[] => dates.slice(0, count).map((date, i) => ({
     workoutId: `workout-${i}`, workoutTitle: "Pull", performedAt: new Date(`${date}T00:00:00Z`), exerciseOrder: 1,
     sets: [{ setIndex: 1, reps: 7, weightLb: 130 }, { setIndex: 2, reps: 8, weightLb: 130 }],

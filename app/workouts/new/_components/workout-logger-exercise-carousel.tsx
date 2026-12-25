@@ -1,6 +1,6 @@
 "use client";
 
-import { useLayoutEffect, useRef } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { useReducedMotion } from "@/app/hooks/use-reduced-motion";
 import type SwiperInstance from "swiper";
 import { A11y } from "swiper/modules";
@@ -25,6 +25,16 @@ export function WorkoutLoggerExerciseCarousel({
   const index = Math.max(0, entries.findIndex(entry => entry.exercise.id === focusedId));
   // Only structural changes remount Swiper; typing never resets its position.
   const identity = entries.map(entry => entry.exercise.id).join("\0");
+
+  // Keep every slide Swiper can cross, including a partially completed jump.
+  // Only the starting card and the new target need live set gestures.
+  const settled = { identity, origin: index, first: index, last: index };
+  const [path, setPath] = useState(settled);
+  if (path.identity !== identity || (reducedMotion && (path.first !== index || path.last !== index))) {
+    setPath(settled);
+  } else if (index < path.first || index > path.last) {
+    setPath({ ...path, first: Math.min(path.first, index), last: Math.max(path.last, index) });
+  }
 
   useLayoutEffect(() => {
     const swiper = swiperRef.current;
@@ -87,20 +97,30 @@ export function WorkoutLoggerExerciseCarousel({
         swiperRef.current = swiper;
         swiper.slideTo(index, 0, false);
       }}
+      onTransitionEnd={swiper => {
+        // Interruptions also emit transitionEnd, but for the old target.
+        if (swiper.activeIndex === index && path.first !== path.last) setPath(settled);
+      }}
       onBeforeDestroy={swiper => { if (swiperRef.current === swiper) swiperRef.current = null; }}
     >
-      {entries.map(entry => (
+      {entries.map((entry, position) => (
         <SwiperSlide
           key={entry.exercise.id}
           data-exercise-active={entry.exercise.id === focusedId ? "true" : "false"}
           aria-hidden={entry.exercise.id !== focusedId}
         >
-          <fieldset className={styles.exerciseSlideContent} disabled={entry.exercise.id !== focusedId}>
-            <WorkoutLoggerExerciseCard {...entry} active={entry.exercise.id === focusedId} />
-            {entry.insightState?.status === "ready" && entry.insightState.data?.recentTopWeights ? (
-              <WorkoutLoggerPerformance points={entry.insightState.data.recentTopWeights} weightUnit={entry.weightUnit} />
-            ) : null}
-          </fieldset>
+          {position >= path.first && position <= path.last ? (
+            <fieldset className={styles.exerciseSlideContent} disabled={entry.exercise.id !== focusedId}>
+              <WorkoutLoggerExerciseCard
+                {...entry}
+                active={entry.exercise.id === focusedId}
+                preview={position !== path.origin && position !== index}
+              />
+              {entry.insightState?.status === "ready" && entry.insightState.data?.recentTopWeights ? (
+                <WorkoutLoggerPerformance points={entry.insightState.data.recentTopWeights} weightUnit={entry.weightUnit} />
+              ) : null}
+            </fieldset>
+          ) : null}
         </SwiperSlide>
       ))}
     </Swiper>

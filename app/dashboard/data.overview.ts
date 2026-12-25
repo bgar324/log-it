@@ -1,5 +1,6 @@
 import { convertStoredWeightToDisplay, type WeightUnit } from "@/lib/weight-unit";
-import { loadTodayPlan } from "@/lib/workout-splits/today-plan";
+import { todayPlanFromSeed } from "@/lib/workout-splits/today-plan";
+import { getWorkoutSplitSeedForDate } from "@/lib/workout-splits/service";
 import { findLoggedWorkoutForDateAndType } from "@/lib/workouts/service";
 import type { DashboardClientData } from "./dashboard-types";
 import { monthDateLabel, monthLabel, timelineDateLabel } from "./data.formatters";
@@ -14,12 +15,16 @@ export async function loadDashboardOverviewSection(
   now: Date,
 ) {
   const asOfDate = formatDatabaseDateValue(now);
-  const activityStart = formatDatabaseDateValue(new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - 2, 1)));
-  const [recentLogs, todayPlan, todaySession, calendar] = await Promise.all([
+  const activityStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - 2, 1));
+  const seed = getWorkoutSplitSeedForDate(userId, now);
+  const plan = seed.then(todayPlanFromSeed);
+  const [recentLogs, todayPlan, todaySession, calendar, loggedWorkout] = await Promise.all([
     loadRecentLogs(userId, 5),
-    loadTodayPlan(userId, now),
-    loadTodaySession(userId, weightUnit, now),
-    loadWorkoutCalendarSummary(userId),
+    plan,
+    seed.then(value => loadTodaySession(userId, weightUnit, now, value)),
+    loadWorkoutCalendarSummary(userId, activityStart, now),
+    // Rest days and accounts without a split can open an unscheduled workout.
+    plan.then(day => findLoggedWorkoutForDateAndType(userId, now, day.isRestDay ? null : day.workoutTypeSlug)),
   ]);
 
   const workouts = mapWorkoutSummaries(recentLogs, weightUnit, {
@@ -37,14 +42,6 @@ export async function loadDashboardOverviewSection(
     setCount: log.setCount,
     volume: log.volume,
   }));
-  // Scheduled days use the planned identity. On rest days or without a split,
-  // Home can open a completed unscheduled session for today.
-  const loggedWorkoutTypeSlug = todayPlan.isRestDay ? null : todayPlan.workoutTypeSlug;
-  const loggedWorkout = await findLoggedWorkoutForDateAndType(
-    userId,
-    now,
-    loggedWorkoutTypeSlug,
-  );
   const loggedWorkoutId = loggedWorkout?.id ?? null;
   // Legacy rendering only calls a planned, non-rest day logged, so it keeps
   // those conditions instead of reading the identity match alone.
@@ -56,9 +53,7 @@ export async function loadDashboardOverviewSection(
   return {
     overview: {
       asOfDate,
-      activityDays: calendar
-        .filter((day) => day.dateKey >= activityStart && day.dateKey <= asOfDate)
-        .map((day) => ({ date: day.dateKey, count: day.count })),
+      activityDays: calendar.map((day) => ({ date: day.dateKey, count: day.count })),
       loggedWorkoutId,
       todayPlan: {
         ...todayPlan,

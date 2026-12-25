@@ -4,11 +4,16 @@ function padDatePart(value: number, length = 2) {
   return String(value).padStart(length, "0");
 }
 
-function createFormatter(options: Intl.DateTimeFormatOptions, locale = "en-US") {
-  return new Intl.DateTimeFormat(locale, {
-    timeZone: "UTC",
-    ...options,
-  });
+const dateFormats = new Map<string, Intl.DateTimeFormat>();
+
+function getFormatter(options: Intl.DateTimeFormatOptions, locale: string) {
+  const key = JSON.stringify([locale, options]);
+  let formatter = dateFormats.get(key);
+  if (!formatter) {
+    formatter = new Intl.DateTimeFormat(locale, { timeZone: "UTC", ...options });
+    if (dateFormats.size < 32) dateFormats.set(key, formatter);
+  }
+  return formatter;
 }
 
 export function createDatabaseDate(year: number, month: number, day: number) {
@@ -43,7 +48,7 @@ export function formatDatabaseDateLabel(
   options: Intl.DateTimeFormatOptions,
   locale = "en-US",
 ) {
-  return createFormatter(options, locale).format(normalizeDatabaseDate(value));
+  return getFormatter(options, locale).format(normalizeDatabaseDate(value));
 }
 
 export function formatDatabaseCompactDateLabel(value: Date) {

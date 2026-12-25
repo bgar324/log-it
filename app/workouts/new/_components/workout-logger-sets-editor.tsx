@@ -4,7 +4,7 @@ import { Check, Square } from "lucide-react";
 import { formatWeightInputValueFromPounds, type WeightUnit } from "@/lib/weight-unit";
 import { formatLoggedSetSnapshot, formatWorkoutLoggerDateLabel } from "../workout-logger.formatters";
 import type { ExerciseInsight } from "../workout-logger.types";
-import { useRef, useState } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import { useReorderMotion } from "@/app/hooks/use-reorder-motion";
 import { retainMotionExit } from "@/app/components/retain-motion-exit";
 import { Popover, PopoverContent, PopoverTrigger } from "@/app/components/ui/popover";
@@ -20,6 +20,7 @@ import {
 import { WorkoutLoggerConfirmDialog } from "./workout-logger-confirm-dialog";
 
 export type WorkoutLoggerSetsEditorProps = {
+  preview?: boolean;
   exercise: ExerciseDraft;
   insight?: ExerciseInsight;
   weightUnit: WeightUnit;
@@ -35,7 +36,12 @@ export type WorkoutLoggerSetsEditorProps = {
   ) => void;
 };
 
+function SetPreview({ children }: { children: ReactNode }) {
+  return children;
+}
+
 export function WorkoutLoggerSetsEditor({
+  preview = false,
   exercise,
   insight, weightUnit, allowPrefill,
   weightUnitLabel,
@@ -44,6 +50,7 @@ export function WorkoutLoggerSetsEditor({
   onRemoveSet,
   onUpdateSet,
 }: WorkoutLoggerSetsEditorProps) {
+  const SetRow = preview ? SetPreview : WorkoutLoggerSwipeableSet;
   const bodyWeightLabel =
     bodyWeightDisplay === null ? null : `${Number(bodyWeightDisplay.toFixed(1))}`;
   const grid = showOptionalSetControls ? styles.loggingSetGrid : styles.loggingSetGridWithoutTime;
@@ -98,7 +105,7 @@ export function WorkoutLoggerSetsEditor({
 
         return (
           <div key={setItem.id} data-motion-id={setItem.id} className={`${styles.setRowGroup}${initialSetIds.has(setItem.id) ? "" : " motion-insert"}`}>
-          <WorkoutLoggerSwipeableSet
+          <SetRow
             setNumber={setIndex + 1}
             canDelete={exercise.sets.length > 1}
             revealed={revealedSetId === setItem.id}
@@ -222,7 +229,7 @@ export function WorkoutLoggerSetsEditor({
                 }}
               >{done ? <Check aria-hidden="true" size={20} /> : <Square aria-hidden="true" size={21} strokeWidth={1.75} />}</button>
             </div>
-          </WorkoutLoggerSwipeableSet>
+          </SetRow>
 
           </div>
         );

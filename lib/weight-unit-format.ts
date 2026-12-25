@@ -47,6 +47,9 @@ export function roundStoredWeightToGymIncrement(valueLb: number, unit: WeightUni
   return Number(displayWeightToPounds(roundedDisplayWeight, unit).toFixed(4));
 }
 
+// History formats every recorded set twice (display and clipboard).
+const weightFormats = new Map<string, Intl.NumberFormat>();
+
 export function formatWeightValue(
   value: number,
   options?: {
@@ -54,10 +57,15 @@ export function formatWeightValue(
     maximumFractionDigits?: number;
   },
 ) {
-  return new Intl.NumberFormat("en-US", {
-    minimumFractionDigits: options?.minimumFractionDigits ?? 0,
-    maximumFractionDigits: options?.maximumFractionDigits ?? DEFAULT_MAX_FRACTION_DIGITS,
-  }).format(value);
+  const minimumFractionDigits = options?.minimumFractionDigits ?? 0;
+  const maximumFractionDigits = options?.maximumFractionDigits ?? DEFAULT_MAX_FRACTION_DIGITS;
+  const key = `${minimumFractionDigits}:${maximumFractionDigits}`;
+  let format = weightFormats.get(key);
+  if (!format) {
+    format = new Intl.NumberFormat("en-US", { minimumFractionDigits, maximumFractionDigits });
+    if (weightFormats.size < 32) weightFormats.set(key, format);
+  }
+  return format.format(value);
 }
 
 export function formatWeightWithUnit(

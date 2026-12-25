@@ -14,10 +14,11 @@ const SEARCH_KEY = "exercise-picker";
 
 export type WorkoutLoggerExerciseCardProps = WorkoutLoggerExerciseEntry & {
   active: boolean;
+  preview: boolean;
 };
 
 export function WorkoutLoggerExerciseCard({
-  active, exercise, weightUnitLabel, bodyWeightDisplay,
+  active, preview, exercise, weightUnitLabel, bodyWeightDisplay,
   showOptionalSetControls, onApplySearchResult, insightState, weightUnit, allowPrefill,
   onRemoveSet, onUpdateSet,
 }: WorkoutLoggerExerciseCardProps) {
@@ -125,6 +126,7 @@ export function WorkoutLoggerExerciseCard({
         </div>
       </LegacyDialog>
       <WorkoutLoggerSetsEditor
+        preview={preview}
         exercise={exercise}
         insight={insight}
         weightUnit={weightUnit}

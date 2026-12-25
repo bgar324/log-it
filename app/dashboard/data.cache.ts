@@ -1,7 +1,7 @@
 import { unstable_cache } from "next/cache";
 import type { WeightUnit } from "@/lib/weight-unit";
 import { getNutritionDataTag, getSplitDataTag, getWorkoutDataTag } from "@/lib/cache-tags";
-import { getUserWorkoutSplit, getUserWorkoutSplits } from "@/lib/workout-splits/service";
+import { getWorkoutSplitLibrary } from "@/lib/workout-splits/service";
 import { getCurrentPacificDate } from "@/lib/workout-utils";
 import type { DashboardClientData, DashboardView } from "./dashboard-types";
 import { dateKey } from "./data.formatters";
@@ -112,23 +112,6 @@ function loadCachedProgressSection(
   )();
 }
 
-function loadCachedSplitSection(userId: string) {
-  return unstable_cache(
-    async () => {
-      const [split, splits] = await Promise.all([
-        getUserWorkoutSplit(userId),
-        getUserWorkoutSplits(userId),
-      ]);
-      return { split, splits };
-    },
-    ["split-view", userId],
-    {
-      revalidate: 300,
-      tags: [getSplitDataTag(userId)],
-    },
-  )();
-}
-
 export async function loadOverviewPageData(
   userId: string,
   weightUnit: WeightUnit,
@@ -159,7 +142,7 @@ export async function loadNutritionPageData(
 }
 
 export async function loadSplitPageData(userId: string) {
-  const result = await loadCachedSplitSection(userId);
+  const result = await getWorkoutSplitLibrary(userId);
 
   return {
     split: result.split ?? createDefaultSplit(),
@@ -191,7 +174,7 @@ export async function loadDashboardViewData(
   }
 
   if (view === "split") {
-    return loadCachedSplitSection(userId);
+    return getWorkoutSplitLibrary(userId);
   }
 
   return {};
